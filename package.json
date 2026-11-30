@@ -1,0 +1,20 @@
+{
+  "name": "joongangart-demo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "중앙아트 디지털 악보몰 — 기획 시안(프로토타입)과 기획 문서",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/lib.test.mjs",
+    "serve": "npx --yes serve -l 4173 ."
+  },
+  "dependencies": {
+    "lucide-react": "0.468.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2"
+  }
+}

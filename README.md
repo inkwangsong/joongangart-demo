@@ -1,11 +1,42 @@
-# 중앙아트 디지털 악보몰 — 시안
+# 중앙아트 디지털 악보몰 — 기획 시안과 문서
 
-중앙아트 J&A MUSIC 디지털 악보 판매 사이트의 기획 시안입니다.
+중앙아트 J&A MUSIC의 디지털 악보(낱곡 PDF) 판매 사이트 기획 시안입니다.
+**서버 없이 브라우저에서만 도는 프로토타입**이며, 데이터는 모두 예시입니다.
 
-- `index.html` — 안내 페이지
-- `sheet.html` — 고객 사이트 프로토타입 (13개 화면)
-- `admin.html` — 관리자 페이지 프로토타입 (13개 메뉴)
-- `review.html` — 회의용 요약
-- `docs.html` — 통합 기획 문서 (8개 문서)
+- 배포: https://inkwangsong.github.io/joongangart-demo/
+- 개발자는 [개발 착수 안내](https://inkwangsong.github.io/joongangart-demo/docs.html#kickoff)부터 보세요.
 
-관리자 로그인: `admin@joongangart.com` / `joongang2026!`
+## 페이지
+
+| 파일 | 내용 |
+|---|---|
+| `index.html` | 안내(허브) |
+| `sheet.html` | 고객 사이트 시안 |
+| `admin.html` | 관리자 시안 — 로그인 화면의 ‘테스트 계정’ 버튼 |
+| `pitch.html` | 소개 페이지(화면 · 영상) |
+| `docs.html` | 기획 문서 13종 — 개발 착수 안내 · 요구사항 · 기능 · 유저플로우 · 정책 · 상세 기획서 · 서버 · API 명세 · QA 계획서 · 기술 검토서 등 |
+| `openapi.yaml` | API 정의(OpenAPI 3.1) |
+
+## 코드
+
+```
+src/shop.jsx        고객 시안 (React 18, 한 파일)
+src/admin.jsx       관리자 시안 (한 파일)
+scripts/build.mjs   src → sheet.html · admin.html (esbuild)
+lib/                시안에서 떼어 낸 순수 함수 — 가사 TXT · 저작권료 계산 · 권리자 · CSV · ZIP
+test/               lib 테스트
+```
+
+```
+npm install
+npm run build     # src/*.jsx → sheet.html · admin.html
+npm test          # lib 테스트
+npm run serve     # http://localhost:4173
+```
+
+## 이 코드의 성격
+
+- 화면 구조 · CSS · 문구 · 입력 규칙의 **기준**입니다. 실서비스는 이것을 보고 옮겨 짭니다.
+- 로그인 · 결제 · PDF 발급 · 메일 · 개인정보 가리기 · 저장은 **흉내만** 냅니다. 서버가 맡을 일은 `docs.html#api` 1장에 있습니다.
+- `lib/`의 함수는 서버에서 그대로 써도 됩니다(테스트 포함).
+- 관리자 시안의 계정은 시연용 공개 값입니다. 실서비스에 쓰지 않습니다.
