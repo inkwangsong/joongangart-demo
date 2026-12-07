@@ -136,3 +136,35 @@ create index on order_item (order_no);
 create index on orders (member_id, created_at desc);
 create index on issue (order_item_id);
 create index on score (status, cat);
+
+-- ── 2차 추가 (12/8): 관심 악보 · 환불 요청 · 화면 관리 · 설정 · 미리보기 · 올리기 · 작업 ──
+alter table score add column open_pages int[] not null default '{1}';     -- 미리보기로 공개하는 면
+alter table statement_send add column provider_msg_id text;                -- 메일 서비스의 반송 통지와 맞출 번호
+
+create table wishlist (                          -- 관심 악보 (W-01~07). 담을 때 가격을 적어 둡니다
+  member_id int not null references member(id), score_code text not null references score(code),
+  price_at_add int not null, at timestamptz not null default now(),
+  primary key (member_id, score_code)
+);
+create table refund_request (                    -- 고객의 환불 요청. 처리는 관리자 환불(refund)로
+  id serial primary key, order_no text not null references orders(order_no), member_id int not null,
+  item_ids int[] not null, reason text not null, status text not null default 'requested' check (status in ('requested','done','rejected')),
+  at timestamptz not null default now()
+);
+create table site_doc (                          -- 화면 관리: home · menu · banners · collections. 작성 중인 판과 게시한 판 (H-04 · N-01)
+  key text primary key, draft jsonb not null, published jsonb, version int not null default 0, published_at timestamptz, published_by int
+);
+create table site_doc_version (                  -- 되돌리기용 지난 판
+  key text not null, version int not null, doc jsonb not null, at timestamptz not null default now(), by_admin int,
+  primary key (key, version)
+);
+create table settings (key text primary key, value jsonb not null);
+create table upload (                            -- 임시로 올린 파일. 악보에 연결하면 used
+  id text primary key, storage_key text not null, file_name text, size int, by_admin int, used boolean not null default false, at timestamptz not null default now()
+);
+create table job (                               -- 오래 걸리는 작업(묶어 받기)
+  id text primary key, member_id int not null, status text not null check (status in ('running','done','failed')), result jsonb, at timestamptz not null default now()
+);
+create table pii_view_log (                      -- 개인정보 펼침 기록 (M-08)
+  id serial primary key, admin_id int not null, member_id int not null, reason text not null, at timestamptz not null default now()
+);

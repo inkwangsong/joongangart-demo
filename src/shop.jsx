@@ -409,6 +409,37 @@ const LYRICS = {
     ['떡을 떼실 때', '눈이 밝아졌네'], ['우리 마음이 뜨겁지 않더냐', '주님 함께 하셨네']],
 };
 const lyricsOf = (p) => (p && LYRICS[p.code]) || null;
+/* ── 서버 연결 ──────────────────────────────────────────────────────────────
+   같은 주소에 서버(server/)가 떠 있으면 주문 · 결제 · 발급 · 가사 TXT · 관심 악보를 실제 API로 처리합니다.
+   서버가 없으면(GitHub Pages의 시안) 지금까지처럼 화면 안에서 흉내 냅니다.
+   악보의 그림 · 음역 · 성경 본문 같은 보여 주는 정보는 아직 이 파일의 예시 값이고,
+   가격 · 최소 부수 · 판매 여부 · 주문 · 파일은 서버 값이 기준입니다. */
+const LIVE = { on: false, items: {} };   /* items: 상품코드 → 내가 산 주문 항목 번호(가사 · 발급에 씀) */
+const csrfOf = () => (document.cookie.split('; ').find((x) => x.startsWith('csrf=')) || '').slice(5);
+async function api(method, path, body, headers = {}) {
+  const res = await fetch(path, { method, credentials: 'same-origin',
+    headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), 'X-CSRF-Token': csrfOf(), ...headers },
+    body: body !== undefined ? JSON.stringify(body) : undefined });
+  if (res.status === 204) return null;
+  const j = await res.json().catch(() => null);
+  if (!res.ok || !j) { const e = new Error(j?.error?.message || '잠시 뒤 다시 시도해 주세요'); e.code = j?.error?.code; e.status = res.status; throw e; }
+  return j.data;
+}
+const idemKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+/* 서버가 준 주소로 파일 받기 — 화면은 그대로 두고 저장만 됩니다(주소는 10분 뒤 만료) */
+function fetchFile(url, newTab) { if (newTab) { window.open(url, '_blank', 'noopener'); return; } const a = document.createElement('a'); a.href = url; document.body.appendChild(a); a.click(); a.remove(); }
+/* 서버 주문 → 화면이 쓰는 모양 */
+function ordersFromApi(list, buyer) {
+  const p2 = (n) => String(n).padStart(2, '0');
+  const out = list.filter((o) => ['paid', 'partially_refunded', 'refunded'].includes(o.status)).map((o) => {
+    const d = new Date(o.paidAt || o.createdAt);
+    const items = o.items.filter((i) => i.status === 'active').map((i) => ({ p: PRODUCTS.find((x) => x.code === i.code), qty: i.copies, itemId: i.id, got: i.downloaded })).filter((i) => i.p);
+    return { no: o.orderNo, buyer, total: o.amount, method: '카드(개발용 결제)', at: `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`,
+      state: o.status === 'refunded' ? '환불완료' : '결제완료', dl: o.items.filter((i) => i.downloaded).length, items };
+  });
+  LIVE.items = {}; out.slice().reverse().forEach((o) => o.items.forEach((i) => { LIVE.items[i.p.code] = i.itemId; }));
+  return out;
+}
 /* 한 곡(또는 여러 곡)을 자막 프로그램용 TXT 글로 — 줄바꿈은 윈도우식(CRLF) */
 function lyricsText(list) {
   const NL = '\r\n';
@@ -449,7 +480,7 @@ function LyricsModal({ p, owned, onClose, onBuy }) {
         </p>
         <div className="jm-md-acts">
           {owned ? (
-            <button className="jm-bt jm-bt-main" onClick={() => saveText(`${p.title}.txt`, lyricsText([p]))}>
+            <button className="jm-bt jm-bt-main" onClick={() => (LIVE.on && LIVE.items[p.code] ? fetchFile(`/api/v1/library/items/${LIVE.items[p.code]}/lyrics.txt`) : saveText(`${p.title}.txt`, lyricsText([p])))}>
               <FileText size={15} /> 가사 TXT 다운로드
             </button>
           ) : (
@@ -7992,7 +8023,7 @@ function Library({ rows, go, onDown, user, onLogin, dlSeq = {} }) {
                     )}
                     {/* 가사 — 교회 자막 프로그램에 넣는 TXT (2026.11) */}
                     {lyricsOf(r.p) && (
-                      <button className="jm-lb-ly" onClick={() => saveText(`${r.p.title}.txt`, lyricsText([r.p]))}>
+                      <button className="jm-lb-ly" onClick={() => (LIVE.on && r.itemId ? fetchFile(`/api/v1/library/items/${r.itemId}/lyrics.txt`) : saveText(`${r.p.title}.txt`, lyricsText([r.p])))}>
                         <FileText size={12} /> 가사 TXT
                       </button>
                     )}
@@ -8026,7 +8057,7 @@ function Library({ rows, go, onDown, user, onLogin, dlSeq = {} }) {
   );
 }
 
-function DownModal({ r, onClose }) {
+function DownModal({ r, onClose, onIssued, onError }) {
   const wm = { no: r.no, buyer: r.buyer, qty: r.qty, seq: r.seq };
   const list = r.merge && r.merge.length > 1 ? r.merge : null;   /* 묶어 받기 */
   /* 인쇄 · 다운로드에 들어갈 면을 한 줄로 폅니다.
@@ -8045,6 +8076,20 @@ function DownModal({ r, onClose }) {
   const lyList = (list || []).map((x) => x.p).filter((x) => lyricsOf(x));
   const [withLy, setWithLy] = useState(true);
   const saveLy = () => { if (list && withLy && lyList.length) saveText(`가사_${lyList.length}곡.txt`, lyricsText(lyList)); };
+  /* 서버가 있으면 — 서버가 워터마크 · 암호를 건 PDF를 만들어 10분짜리 주소로 줍니다. 발급 기록 · 회차도 서버에 남습니다 */
+  const live = LIVE.on && (list || [r]).every((x) => x.itemId);
+  const issue = async (kind) => {
+    setMaking(true);
+    try {
+      const d = list
+        ? await api('POST', '/api/v1/library/merge', { items: list.map((x) => x.itemId), cover, withLyrics: withLy, kind })
+        : await api('POST', `/api/v1/library/items/${r.itemId}/issue`, { kind });
+      fetchFile(d.url, kind === 'print');
+      if (d.lyricsUrl) setTimeout(() => fetchFile(d.lyricsUrl), 600);
+      onIssued?.(d);
+    } catch (e) { onError?.(e.message); }
+    setMaking(false);
+  };
   return (
     <div className="jm-veil" onClick={onClose}>
       <div className="jm-md" onClick={(e) => e.stopPropagation()}>
@@ -8112,10 +8157,11 @@ function DownModal({ r, onClose }) {
             바로 인쇄: 같은 사본을 만들어 '인쇄 창'으로 바로 보냅니다(저장 안 됨).
             시안은 서버가 없어 둘 다 인쇄 창이 열리므로, 다운로드에는 만드는 단계를 보여 줍니다. */}
         <div className="jm-md-acts">
-          <button className="jm-bt" disabled={making} onClick={() => { saveLy(); window.print(); }}>
+          <button className="jm-bt" disabled={making} onClick={() => { if (live) { issue('print'); return; } saveLy(); window.print(); }}>
             <Printer size={15} /> 바로 인쇄
           </button>
           <button className="jm-bt jm-bt-main" disabled={making} onClick={() => {
+            if (live) { issue('pdf'); return; }
             setMaking(true); saveLy();
             setTimeout(() => { setMaking(false); window.print(); }, 1100);
           }}>
@@ -8376,6 +8422,23 @@ export default function JoongangArtDigitalSheet() {
   const [cart, setCart] = useState([]);
   const [wish, setWish] = useState([]);       // { id, price, at } — 담을 때 가격을 기록합니다
   const [toast, setToast] = useState(null);
+  const [live, setLive] = useState(false);   /* 서버에 연결됐는지 */
+  const reloadOrders = async (name) => { try { setOrders(ordersFromApi(await api('GET', '/api/v1/orders'), name || user?.name || '')); } catch (e) { /* 로그인 전 */ } };
+  const reloadWish = async () => { try { setWish((await api('GET', '/api/v1/wishlist')).map((w) => ({ id: (PRODUCTS.find((x) => x.code === w.code) || {}).id, price: w.priceAtAdd, at: new Date(w.at).getTime() })).filter((w) => w.id)); } catch (e) { /* 로그인 전 */ } };
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      if (!window.__JA_API__) return;   /* 서버(server/)가 이 화면을 내보낼 때만 표시를 넣어 줍니다. 없으면 시안 그대로 */
+      let list; try { list = await api('GET', '/api/v1/scores?size=100'); } catch (e) { return; }
+      if (off || !Array.isArray(list)) return;
+      /* 돈과 판매 여부는 서버 값이 기준 */
+      list.forEach((sv) => { const p0 = PRODUCTS.find((x) => x.code === sv.code); if (p0) { p0.price = sv.price; p0.minQty = sv.minCopies > 1 ? sv.minCopies : undefined; } });
+      LIVE.on = true; setLive(true); setOrders([]);
+      try { const me = await api('GET', '/api/v1/me'); if (me.consentAt) { setUser({ name: me.name, email: me.email }); setLinked(true); await reloadOrders(me.name); await reloadWish(); } } catch (e) { /* 로그인 전 */ }
+      setToast({ msg: '개발 서버에 연결했습니다 — 주문 · 발급 · 가사 TXT가 실제로 처리됩니다.' });
+    })();
+    return () => { off = true; };
+  }, []);
   /* 지난 주문 — 주소에 ?owned 를 붙이면 악보함에 이미 산 악보가 들어 있는 상태로 엽니다.
      시연할 때 장바구니부터 거치지 않고 바로 악보함 · 묶어 받기를 보여 드리기 위한 것입니다. */
   const [orders, setOrders] = useState(() => {
@@ -8506,10 +8569,12 @@ export default function JoongangArtDigitalSheet() {
       setWish((w) => {
         if (w.some((x) => x.id === prod.id)) {
           setToast({ msg: '관심 악보에서 뺐습니다.' });
+          if (live) api('DELETE', `/api/v1/wishlist/${prod.code}`).catch(() => {});
           return w.filter((x) => x.id !== prod.id);
         }
         if (w.length >= WISH_MAX) { setToast({ msg: `관심 악보는 ${WISH_MAX}곡까지 담을 수 있습니다.` }); return w; }
         setToast({ msg: '관심 악보에 담았습니다.', act: '관심 악보 보기', to: 'wish' });
+        if (live) api('PUT', `/api/v1/wishlist/${prod.code}`).catch(() => {});
         return [{ id: prod.id, price: prod.price, at: Date.now() }, ...w];
       });
     });
@@ -8523,8 +8588,18 @@ export default function JoongangArtDigitalSheet() {
   function pay() { setPgOpen(true); }
 
   /* PG에서 승인이 떨어진 뒤 우리 쪽 주문을 확정합니다 */
-  function onPaid(info) {
+  async function onPaid(info) {
     setPgOpen(false);
+    if (live) {
+      try {
+        const o = await api('POST', '/api/v1/orders', { items: buying.map((i) => ({ code: i.p.code, copies: i.qty })), agree: { digitalNoRefundAfterDownload: true } }, { 'Idempotency-Key': idemKey() });
+        await api('POST', `/api/dev/pay/${o.orderNo}`);   /* 개발용 결제 — 실서비스는 KG이니시스 결제창이 통지합니다 */
+        const list = ordersFromApi(await api('GET', '/api/v1/orders'), user.name);
+        setOrders(list); setLast({ ...list.find((x) => x.no === o.orderNo), method: info.method, card: info.card, inst: info.inst });
+        if (fromCart) setCart([]); setBuying([]); go('done');
+      } catch (e) { setFailReason(e.message); go('fail'); }
+      return;
+    }
     const nd = nowDate(); const p2 = (n) => String(n).padStart(2, '0');
     const ymd = `${nd.getFullYear()}${p2(nd.getMonth() + 1)}${p2(nd.getDate())}`;
     const no = ymd + '-' + String(orders.length + 128).padStart(7, '0');
@@ -8546,7 +8621,13 @@ export default function JoongangArtDigitalSheet() {
   }
 
   /* 환불 — 다운로드 전에만 가능합니다 */
-  function refund(no) {
+  async function refund(no) {
+    if (live) {
+      const o = orders.find((x) => x.no === no);
+      try { await api('POST', `/api/v1/orders/${no}/refund-requests`, { itemIds: o.items.map((i) => i.itemId), reason: '고객 요청' }, { 'Idempotency-Key': idemKey() }); setToast({ msg: '환불을 요청했습니다 — 확인 뒤 처리해 드립니다.' }); }
+      catch (e) { setToast({ msg: e.message }); }
+      return;
+    }
     setOrders((prev) => prev.map((o) =>
       (o.no === no ? { ...o, state: '환불완료' } : o)));
   }
@@ -8562,7 +8643,7 @@ export default function JoongangArtDigitalSheet() {
         onSearch={(t) => { setQ(t); go('search'); }}
         onOpenId={(id) => { setOpenId(id); go('detail'); }}
         onLogin={() => setLogin(() => () => { if (view === 'home') go('library'); })}
-        onLogout={() => { setUser(null); go('home'); }} />
+        onLogout={() => { if (live) { api('POST', '/api/v1/auth/logout').catch(() => {}); setOrders([]); setWish([]); } setUser(null); go('home'); }} />
 
       {view === 'home' && homeV === 'a' && <Home go={go} onPreview={setPreview} user={user} ownCount={rows.length}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
@@ -8624,7 +8705,17 @@ export default function JoongangArtDigitalSheet() {
 
       {login && (
         <Cafe24Login linked={linked} onCancel={() => setLogin(null)}
-          onOk={(u) => {
+          onOk={async (u) => {
+            if (live) {
+              /* 실서비스는 카페24 화면으로 갔다가 돌아옵니다. 개발 서버는 가짜 카페24가 바로 돌려보냅니다 */
+              try {
+                await fetch('/api/v1/auth/cafe24/start', { credentials: 'same-origin' });
+                let me = await api('GET', '/api/v1/me');
+                if (!me.consentAt) { await api('POST', '/api/v1/auth/consent', { terms: true, privacy: true, usage: true }); me = await api('GET', '/api/v1/me'); }
+                u = { ...u, name: me.name, email: me.email };
+                await reloadOrders(me.name); await reloadWish();
+              } catch (e) { setToast({ msg: e.message }); setLogin(null); return; }
+            }
             setUser(u); setUnlinked(false);
             if (!linked) { setLinked(true); setLinkedAt(nowDate()); }
             const after = login; setLogin(null); after?.();
@@ -8638,7 +8729,7 @@ export default function JoongangArtDigitalSheet() {
         <PreviewModal p={preview} onClose={() => setPreview(null)}
           onBuy={(prod) => { setOpenId(prod.id); go('detail'); }} />
       )}
-      {down && <DownModal r={down} onClose={() => setDown(null)} />}
+      {down && <DownModal r={down} onClose={() => setDown(null)} onIssued={() => { setToast({ msg: '파일을 만들었습니다 — 여는 암호는 주문번호 뒤 6자리입니다.' }); reloadOrders(); }} onError={(m) => setToast({ msg: m })} />}
     </div>
     </WishCtx.Provider>
   );

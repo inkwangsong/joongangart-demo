@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { ApiError, E, pack, unpack, safeEq } from './core.mjs';
 import { customerRoutes } from './customer.mjs';
 import { adminRoutes } from './admin.mjs';
+import { moreRoutes } from './more.mjs';
 
 export const MEMBER_COOKIE = 'jm_sid'; export const ADMIN_COOKIE = 'ja_admin_sid'; const CSRF_COOKIE = 'csrf';
 const RANK = { viewer: 1, manager: 2, owner: 3 };
@@ -58,6 +59,7 @@ export function createApp({ db, cfg, adapters }) {
   };
 
   customerRoutes(app, ctx, h);
+  moreRoutes(app, ctx, h);   // 글자 그대로인 경로(payees/template.csv)가 :id 경로보다 먼저 걸리도록 앞에 둡니다
   adminRoutes(app, ctx, h);
   return app;
 }

@@ -21,7 +21,7 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     const [m] = await db.query(`insert into member(cafe24_id,name,email) values($1,$2,$3)
       on conflict (cafe24_id) do update set name=excluded.name, email=excluded.email returning *`, [p.cafe24Id, p.name, p.email]);
     h.login(c, 'jm_sid', { mid: m.id }, 14 * 86400);
-    return c.redirect(m.consent_at ? '/' : '/consent');
+    return c.redirect('/sheet.html');   // 동의 전이면 화면이 /me를 보고 동의 화면을 띄웁니다
   });
   app.post('/api/v1/auth/consent', async (c) => {
     const m = await h.member(c, { consent: false }); const b = await h.body(c);
@@ -218,6 +218,8 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
       const ly = await lyricsOf(items); out.lyricsMissing = items.length - ly.songs.length;
       if (ly.songs.length) { const lk = `issued/merge/${m.id}-${Date.now()}.txt`; await storage.put(lk, ly.bytes); out.lyricsUrl = fileUrl({ k: lk, n: `가사_${ly.songs.length}곡.txt`, m: m.id, t: 'txt' }); }
     }
+    out.jobId = `mrg_${Date.now().toString(36)}${m.id}`;   // 지금은 바로 끝나지만, 대기열로 바꿔도 화면이 같은 방법으로 물어볼 수 있게 작업 번호를 남깁니다
+    await db.query("insert into job(id,member_id,status,result) values($1,$2,'done',$3)", [out.jobId, m.id, JSON.stringify(out)]);
     return h.ok(c, out);
   });
 
@@ -247,6 +249,7 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     const t = unpack(cfg.sessionSecret, c.req.param('token')); if (!t) throw E.forbidden('다운로드 주소가 만료되었습니다 — 악보함에서 다시 받아 주세요');
     let bytes; try { bytes = await storage.get(t.k); } catch { throw E.notFound('파일이 없습니다 — 악보함에서 다시 받아 주세요'); }
     await db.query('insert into download_log(issue_id,member_id,what,ip,ua) values($1,$2,$3,$4,$5)', [t.i || null, t.m || null, t.t || 'pdf', c.req.header('x-forwarded-for') || null, c.req.header('user-agent') || null]);
-    return c.body(bytes, 200, { 'Content-Type': t.t === 'txt' ? 'text/plain; charset=utf-8' : 'application/pdf', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(t.n)}`, 'Cache-Control': 'private, no-store' });
+    const type = { txt: 'text/plain; charset=utf-8', png: 'image/png' }[t.t] || 'application/pdf';
+    return c.body(bytes, 200, { 'Content-Type': type, 'Content-Disposition': `${t.t === 'png' ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(t.n)}`, 'Cache-Control': 'private, no-store' });
   });
 }

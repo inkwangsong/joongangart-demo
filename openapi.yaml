@@ -25,6 +25,7 @@ tags:
 - name: 관리자 · 권리자
 - name: 관리자 · 회원
 - name: 관리자 · 설정
+- name: 관리자 · 화면
 - name: 통지
 paths:
   /api/v1/auth/cafe24/start:
@@ -1960,6 +1961,201 @@ paths:
                           nullable: true
       security:
       - admin: []
+  /api/admin/v1/site/{key}:
+    get:
+      summary: 화면 관리 — 작성 중인 판 · 게시한 판
+      tags:
+      - 관리자 · 화면
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: &id006
+                    type: object
+                    properties:
+                      key:
+                        type: string
+                        enum:
+                        - home
+                        - menu
+                        - banners
+                        - collections
+                      draft: {}
+                      published: {}
+                      version:
+                        type: integer
+                      publishedAt:
+                        type: string
+                        format: date-time
+                        nullable: true
+                      dirty:
+                        type: boolean
+                        description: 작성 중인 판이 게시한 판과 다름
+        '404':
+          $ref: '#/components/responses/E404'
+      security:
+      - admin: []
+      parameters:
+      - &id007
+        name: key
+        in: path
+        required: true
+        description: home · menu · banners · collections
+        schema:
+          type: string
+      x-policy: H-04 N-01
+      x-screen: D-13 D-06 D-03 D-10
+    put:
+      summary: 작성 중인 판 저장
+      tags:
+      - 관리자 · 화면
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: *id006
+      security:
+      - admin: []
+      parameters:
+      - *id007
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - draft
+              properties:
+                draft: {}
+  /api/admin/v1/site/{key}/publish:
+    post:
+      summary: 게시 — 고객 화면에 반영
+      tags:
+      - 관리자 · 화면
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: *id006
+      security:
+      - admin: []
+      parameters:
+      - *id007
+  /api/admin/v1/site/{key}/revert:
+    post:
+      summary: 지난 판을 작성 중인 판으로 되돌리기
+      tags:
+      - 관리자 · 화면
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: *id006
+        '404':
+          $ref: '#/components/responses/E404'
+      security:
+      - admin: []
+      parameters:
+      - *id007
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - version
+              properties:
+                version:
+                  type: integer
+  /api/admin/v1/settle:
+    get:
+      summary: 매출 정산(owner) — 결제한 달에 더하고 환불한 달에 뺌
+      tags:
+      - 관리자 · 주문
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      month:
+                        type: string
+                      paid:
+                        type: integer
+                      refunded:
+                        type: integer
+                      net:
+                        type: integer
+                      days:
+                        type: array
+                        items:
+                          type: object
+        '400':
+          $ref: '#/components/responses/E400'
+        '403':
+          $ref: '#/components/responses/E403'
+      security:
+      - admin: []
+      parameters:
+      - name: month
+        in: query
+        required: false
+        description: 2026-10
+        schema:
+          type: string
+      x-policy: S-01~03
+      x-screen: D-04
+  /api/admin/v1/uploads/{id}:
+    put:
+      summary: 임시 주소로 파일 올리기(본문이 파일)
+      tags:
+      - 관리자 · 악보
+      responses:
+        '204':
+          description: 성공
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+      security:
+      - admin: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: uploadId
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
   /api/hooks/inicis/return:
     post:
       summary: 결제창 복귀 — 승인 · 금액 대조 · 주문 확정

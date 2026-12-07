@@ -6,6 +6,8 @@ import { computeRoyalty } from '../../lib/royalty.mjs';
 import { nameKey, isEmail, isBirth6, contactState, newPayeeNames } from '../../lib/payee.mjs';
 import { csvText } from '../../lib/csv.mjs';
 import { zipBytes } from '../../lib/zip.mjs';
+import { renderPreviews } from './more.mjs';
+import ExcelJS from 'exceljs';
 
 const P = '/api/admin/v1';
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -51,7 +53,7 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
   });
   app.patch(`${P}/scores/:code`, async (c) => {
     const a = h.admin(c, 'manager'); const b = await h.body(c); const code = c.req.param('code'); const before = await scoreOut(code);
-    const map = { title: 'title', arr: 'arr', cat: 'cat', voice: 'voice', price: 'price', minCopies: 'min_copies' }; const sets = []; const vals = [code];
+    const map = { title: 'title', arr: 'arr', cat: 'cat', voice: 'voice', price: 'price', minCopies: 'min_copies', openPages: 'open_pages' }; const sets = []; const vals = [code];
     for (const k of Object.keys(map)) if (k in b) { vals.push(b[k]); sets.push(`${map[k]}=$${vals.length}`); }
     if ('price' in b && !(Number.isInteger(b.price) && b.price >= 0)) throw E.validation('판매가를 확인해 주세요', 'price');
     if ('minCopies' in b && !(Number.isInteger(b.minCopies) && b.minCopies >= 1 && b.minCopies <= 999)) throw E.validation('최소 부수는 1~999입니다', 'minCopies');
@@ -80,17 +82,25 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
   /** PDF 올리기 · 교체 — 본문이 PDF 그대로(개발용 간소화. 실서비스는 임시 주소로 올린 뒤 uploadId로 연결) */
   app.post(`${P}/scores/:code/file`, async (c) => {
     const a = h.admin(c, 'manager'); const code = c.req.param('code'); const s = await scoreOut(code);
-    const bytes = Buffer.from(await c.req.arrayBuffer());
+    let bytes; let reason = c.req.query('reason') || null; let notify = c.req.query('notify') === '1';
+    if ((c.req.header('content-type') || '').includes('json')) {   // 문서의 방식: 임시 주소로 올린 뒤 uploadId로 연결
+      const b = await h.body(c); const [u] = await db.query('select * from upload where id=$1 and not used', [String(b.uploadId || '')]); if (!u) throw E.validation('올린 파일을 찾을 수 없습니다', 'uploadId');
+      try { bytes = await storage.get(u.storage_key); } catch { throw E.validation('파일이 아직 올라오지 않았습니다', 'uploadId'); }
+      await db.query('update upload set used=true where id=$1', [u.id]); reason = b.reason || null; notify = b.notifyBuyers === true;
+    } else bytes = Buffer.from(await c.req.arrayBuffer());   // 개발용: 본문에 PDF 그대로
+    if (s.fileVersion > 0 && !reason) throw E.validation('교체 사유를 골라 주세요', 'reason');   // 교체는 사유가 필요합니다 (P-05)
     if (bytes.length > 20 * 1024 * 1024) throw E.rule('FILE_REJECTED', '20MB를 넘는 파일입니다');
     let doc; try { doc = await PDFDocument.load(bytes); } catch { throw E.rule('FILE_REJECTED', 'PDF를 열 수 없습니다 — 암호가 걸려 있거나 손상된 파일입니다'); }
     const version = s.fileVersion + 1; const key = `scores/${code}/v${version}.pdf`;
     await storage.put(key, bytes);
     await db.tx(async (q) => {
-      await q.query('insert into score_file(score_code,version,storage_key,pages,reason,notify,by_admin) values($1,$2,$3,$4,$5,$6,$7)', [code, version, key, doc.getPageCount(), c.req.query('reason') || null, c.req.query('notify') === '1', a.aid]);
+      await q.query('insert into score_file(score_code,version,storage_key,pages,reason,notify,by_admin) values($1,$2,$3,$4,$5,$6,$7)', [code, version, key, doc.getPageCount(), reason, notify, a.aid]);
       await q.query('update score set file_version=$2, pages=$3 where code=$1', [code, version, doc.getPageCount()]);   // 다음 발급부터 새 파일. 지난 버전은 영구 보관 (P-05~07)
       await h.audit(q, a, `score:${code}`, 'file', { version: s.fileVersion }, { version });
     });
-    return h.ok(c, { version, pages: doc.getPageCount() });
+    const open = (await db.query('select open_pages from score where code=$1', [code]))[0].open_pages.filter((n) => n <= doc.getPageCount());
+    await renderPreviews(storage, code, version, bytes, open);   // 공개 면 그림을 미리 만들어 둡니다
+    return h.ok(c, { version, pages: doc.getPageCount(), checks: [{ k: 'PDF 열림', ok: true }, { k: '20MB 이하', ok: true }] });
   });
   app.put(`${P}/scores/:code/lyrics`, async (c) => {
     const a = h.admin(c, 'manager'); const code = c.req.param('code'); await scoreOut(code); const text = String((await h.body(c)).text || '').trim();
@@ -303,6 +313,20 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
     for (const p of d.payees) files.push({ name: fnStmt(d, p), data: new Uint8Array(await statementFor(d, p)) });
     return c.body(zipBytes(files), 200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`중앙아트_저작권료_${ym(d.month)}_사람별.zip`)}` });
   });
+  async function sendStatements(a, month, d, payeeIds) {
+    const res = { queued: 0, sent: 0, failed: 0, skipped: [] };
+    for (const id of payeeIds) {
+      const p = d.payees.find((x) => x.id === id); if (!p) { res.skipped.push({ payeeId: id, reason: 'NOT_FOUND' }); continue; }
+      if (p.contact !== 'ok') { res.skipped.push({ payeeId: id, reason: p.contact === 'stopped' ? 'PAYEE_STOPPED' : 'PAYEE_NO_CONTACT' }); continue; }
+      const [info] = await db.query('select email from payee where id=$1', [id]); const file = fnStmt(d, p);
+      const r = await mail.send({ to: info.email, subject: `[중앙아트] ${ym(month)} 저작권료 지급 명세서 — ${p.name} 님`,
+        text: `${p.name} 님, 안녕하세요. ${COMPANY}입니다.\n${ym(month)} 저작권료 지급 명세서를 보내 드립니다. 이번 달 지급액은 ${p.pay.toLocaleString('ko-KR')}원입니다.\n첨부 파일은 생년월일 6자리를 넣으면 열립니다.`,
+        attachments: [{ name: file, data: await statementFor(d, p) }] });
+      await db.query('insert into statement_send(month,payee_id,to_email,files,status,error,by_admin,provider_msg_id) values($1,$2,$3,$4,$5,$6,$7,$8)', [month, id, info.email, [file], r.ok ? 'sent' : 'failed', r.ok ? null : r.error, a.aid, r.id || null]);
+      res.queued += 1; res[r.ok ? 'sent' : 'failed'] += 1;
+    }
+    return res;
+  }
   /** 메일로 보내기 (S-11) — 한 통에 받는 사람 한 명, 그 사람 명세서만. 연락처가 없거나 중지된 사람은 건너뜁니다.
       지금은 요청 안에서 바로 보냅니다. 실서비스는 대기열에 넣고 작업자가 보내도록 바꿉니다(응답 모양은 같음) */
   app.post(`${P}/royalty/:month/sends`, async (c) => {
@@ -311,19 +335,35 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
     const [dup] = await db.query('select response from idempotency where scope=$1 and key=$2', [`send:${month}`, key]); if (dup) return h.ok(c, dup.response, 202);
     let d = await royaltyMonth(month);
     if (d.status !== 'confirmed') { await db.tx((q) => confirmMonth(q, a, month, d)); d = await royaltyMonth(month); }   // 보내는 순간 그 달은 확정
-    const res = { queued: 0, sent: 0, failed: 0, skipped: [] };
-    for (const id of b.payeeIds || []) {
-      const p = d.payees.find((x) => x.id === id); if (!p) { res.skipped.push({ payeeId: id, reason: 'NOT_FOUND' }); continue; }
-      if (p.contact !== 'ok') { res.skipped.push({ payeeId: id, reason: p.contact === 'stopped' ? 'PAYEE_STOPPED' : 'PAYEE_NO_CONTACT' }); continue; }
-      const [info] = await db.query('select email from payee where id=$1', [id]); const file = fnStmt(d, p);
-      const r = await mail.send({ to: info.email, subject: `[중앙아트] ${ym(month)} 저작권료 지급 명세서 — ${p.name} 님`,
-        text: `${p.name} 님, 안녕하세요. ${COMPANY}입니다.\n${ym(month)} 저작권료 지급 명세서를 보내 드립니다. 이번 달 지급액은 ${p.pay.toLocaleString('ko-KR')}원입니다.\n첨부 파일은 생년월일 6자리를 넣으면 열립니다.`,
-        attachments: [{ name: file, data: await statementFor(d, p) }] });
-      await db.query('insert into statement_send(month,payee_id,to_email,files,status,error,by_admin) values($1,$2,$3,$4,$5,$6,$7)', [month, id, info.email, [file], r.ok ? 'sent' : 'failed', r.ok ? null : r.error, a.aid]);
-      res.queued += 1; res[r.ok ? 'sent' : 'failed'] += 1;
-    }
+    const res = await sendStatements(a, month, d, b.payeeIds || []);
     await db.query('insert into idempotency(scope,key,response) values($1,$2,$3)', [`send:${month}`, key, JSON.stringify(res)]);
     return h.ok(c, res, 202);
+  });
+  /** 한 사람 다시 보내기 — 주소를 고친 뒤. 새 줄로 남습니다 */
+  app.post(`${P}/royalty/:month/sends/:payeeId{[0-9]+:retry}`, async (c) => {
+    const a = h.admin(c, 'owner'); const month = c.req.param('month'); const d = await royaltyMonth(month);
+    if (d.status !== 'confirmed') throw E.rule('VALIDATION', '아직 보낸 적이 없는 달입니다 — 메일로 보내기를 써 주세요');
+    const res = await sendStatements(a, month, d, [parseInt(c.req.param('payeeId'), 10)]);
+    if (res.skipped.length) throw E.rule(res.skipped[0].reason, '연락처가 없거나 보내기를 중지한 권리자입니다');
+    return h.ok(c, res, 202);
+  });
+  /** XLSX — 글자는 글자 칸으로만 넣으므로 수식으로 실행되지 않습니다 */
+  const xlsx = async (c, name, sheets) => {
+    const wb = new ExcelJS.Workbook();
+    for (const [title, rows] of sheets) { const ws = wb.addWorksheet(title); rows.forEach((r) => ws.addRow(r.map((v) => (typeof v === 'number' ? v : String(v ?? ''))))); ws.getRow(1).font = { bold: true }; ws.columns.forEach((col) => { col.width = 16; }); }
+    return c.body(Buffer.from(await wb.xlsx.writeBuffer()), 200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}` });
+  };
+  const HEAD = ['상품 코드', '곡명', '역할', '요율(%)', '부수', '판매액(원)', '지급액(원)'];
+  const lineRow = (l) => [l.code, l.title, l.role, l.rate, l.copies, l.sales, l.pay];
+  app.get(`${P}/royalty/:month/export.xlsx`, async (c) => {
+    h.admin(c, 'owner'); const d = await royaltyMonth(c.req.param('month'));
+    const sum = [['권리자', '역할', '곡 수', '부수', '지급액(원)'], ...d.payees.map((p) => [p.name, p.roles.join(' · '), p.songs, p.copies, p.pay]), ['합계', '', '', d.totalCopies, d.totalPay]];
+    const det = [['권리자', ...HEAD], ...d.payees.flatMap((p) => p.lines.map((l) => [p.name, ...lineRow(l)]))];
+    return xlsx(c, `저작권료_${ym(d.month)}.xlsx`, [['권리자별', sum], ['곡별', det]]);
+  });
+  app.get(`${P}/royalty/:month/payees/:id/statement.xlsx`, async (c) => {
+    h.admin(c, 'owner'); const d = await royaltyMonth(c.req.param('month')); const p = d.payees.find((x) => x.id === Number(c.req.param('id'))); if (!p) throw E.notFound('이 달 지급 내역이 없는 권리자입니다');
+    return xlsx(c, `정산내역_${ym(d.month)}_${p.name}.xlsx`, [[p.name, [HEAD, ...p.lines.map(lineRow), ['합계', '', '', '', p.copies, '', p.pay]]]]);
   });
   app.get(`${P}/royalty/:month/sends`, async (c) => {
     h.admin(c, 'owner');
