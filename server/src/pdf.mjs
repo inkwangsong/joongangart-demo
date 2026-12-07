@@ -1,0 +1,100 @@
+// PDF — 워터마크(L-07 · L-09), 묶어 받기(DL-07), 여는 암호와 권한(DL-05 · DL-06), 지급 명세서(S-11)
+import { PDFDocument, rgb } from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const run = promisify(execFile);
+// 글꼴은 한글 11,172자 + 영문 · 기호만 남긴 파일을 통째로 넣습니다.
+// pdf-lib의 자동 subset은 한글 글리프를 빠뜨려(글자는 추출되는데 화면 · 인쇄에 안 보임) 쓰지 않습니다 — test의 '눈으로 보이는가' 검사가 이것을 잡습니다.
+const FONT = readFileSync(new URL('../fonts/Pretendard-Medium.subset.ttf', import.meta.url));
+const embed = (doc) => { doc.registerFontkit(fontkit); return doc.embedFont(FONT, { subset: false }); };
+const WM_COLOR = rgb(0x4a / 255, 0x55 / 255, 0x78 / 255);   // #4A5578 — 흑백 복사해도 읽히는 연한 남색
+const WM_SIZE = 7; const WM_BOTTOM = 15;                     // 7pt · 용지 하단에서 15pt 이상 위(재단 시 잘림 방지)
+
+/** 워터마크 두 줄 — 문구는 정책 L-09에서 고정. 연락처 · 회원 ID는 넣지 않습니다(L-10) */
+export const watermarkLines = ({ orderNo, round, buyer, copies }) => [
+  `중앙아트 J&A MUSIC · 주문 ${orderNo} · ${round}회차 발급`,
+  `${buyer}님 ${copies}부 인쇄 허용 · 파일 재배포 및 초과 인쇄 금지`,
+];
+
+function stamp(font, pages, lines) {
+  for (const page of pages) {
+    const { width } = page.getSize();
+    lines.forEach((t, i) => {
+      const w = font.widthOfTextAtSize(t, WM_SIZE);
+      page.drawText(t, { x: (width - w) / 2, y: WM_BOTTOM + (lines.length - 1 - i) * (WM_SIZE + 2), size: WM_SIZE, font, color: WM_COLOR });
+    });
+  }
+}
+
+/** 한 곡 — 모든 면 하단에 표기 */
+export async function watermark(srcBytes, info) {
+  const doc = await PDFDocument.load(srcBytes);
+  stamp(await embed(doc), doc.getPages(), watermarkLines(info));
+  doc.setTitle(info.title || ''); doc.setProducer('Joongang Art J&A MUSIC'); doc.setSubject(`order ${info.orderNo} #${info.round}`);
+  return doc.save();
+}
+
+/** 묶어 받기 — 곡마다 그 곡의 부수로 워터마크, 쪽은 곡마다 1면부터(원본 쪽 그대로), 맨 앞 수록 곡 목록은 선택 */
+export async function mergeScores(parts, { cover = true, buyer } = {}) {
+  const out = await PDFDocument.create(); const font = await embed(out);   // 글꼴은 한 번만 넣습니다
+  const srcs = []; for (const p of parts) { const doc = await PDFDocument.load(p.bytes); srcs.push({ ...p, doc, pages: doc.getPageCount() }); }
+  if (cover) {
+    const pg = out.addPage([595.28, 841.89]); let y = 760;
+    pg.drawText('수록 곡', { x: 60, y, size: 18, font }); y -= 14;
+    pg.drawText(`${buyer}님 · ${srcs.length}곡`, { x: 60, y: y - 8, size: 9, font, color: WM_COLOR }); y -= 44;
+    srcs.forEach((s, i) => {
+      pg.drawText(`${i + 1}. ${s.info.title}`, { x: 60, y, size: 11, font });
+      pg.drawText(`${s.pages}면 · ${s.info.copies}부`, { x: 440, y, size: 10, font, color: WM_COLOR }); y -= 22;   // 통합 면 번호가 아니라 곡별 분량
+    });
+  }
+  for (const s of srcs) {
+    const pages = await out.copyPages(s.doc, s.doc.getPageIndices()); pages.forEach((pg) => out.addPage(pg));
+    stamp(font, pages, watermarkLines(s.info));
+  }
+  return out.save();
+}
+
+/** 여는 암호 + 권한: 인쇄는 허용, 글자 복사 · 편집은 막음. qpdf가 필요합니다(없으면 오류) */
+export async function protect(bytes, userPw, ownerPw) {
+  const dir = await mkdtemp(join(tmpdir(), 'ja-pdf-'));
+  try {
+    await writeFile(join(dir, 'in.pdf'), bytes);
+    await run('qpdf', ['--encrypt', userPw, ownerPw, '256', '--print=full', '--modify=none', '--extract=n', '--', join(dir, 'in.pdf'), join(dir, 'out.pdf')]);
+    return await readFile(join(dir, 'out.pdf'));
+  } finally { await rm(dir, { recursive: true, force: true }); }
+}
+
+/** 지급 명세서 — 한 사람 한 장 */
+export async function statementPdf({ company, month, issued, payee, lines, total }) {
+  const doc = await PDFDocument.create(); const font = await embed(doc);
+  const pg = doc.addPage([595.28, 841.89]); const won = (n) => `${Number(n).toLocaleString('ko-KR')}원`;
+  let y = 780; const T = (t, x, size = 10, color = rgb(0.1, 0.1, 0.15)) => pg.drawText(String(t), { x, y, size, font, color });
+  T('저작권료 지급 명세서', 50, 18); y -= 26; T(`${month} · 작성 ${issued} · ${company}`, 50, 9, WM_COLOR); y -= 36;
+  T(`${payee} 님`, 50, 13); T(`지급액 ${won(total)}`, 400, 13); y -= 30;
+  ['코드', '곡명', '역할', '요율', '부수', '판매액', '지급액'].forEach((h, i) => T(h, [50, 110, 300, 350, 395, 440, 500][i], 8.5, WM_COLOR)); y -= 16;
+  for (const l of lines) {
+    [l.code, String(l.title).slice(0, 22), l.role, `${Number(l.rate)}%`, l.copies, Number(l.sales).toLocaleString('ko-KR'), Number(l.pay).toLocaleString('ko-KR')]
+      .forEach((v, i) => T(v, [50, 110, 300, 350, 395, 440, 500][i], 9));
+    y -= 16;
+  }
+  y -= 12; T('※ 금액은 원 단위이며, 환불된 건은 빼고 집계했습니다.', 50, 8.5, WM_COLOR);
+  return doc.save();
+}
+
+/** 시험 · 시드용 악보 PDF(오선만 그린 빈 악보) */
+export async function samplePdf(title, pages = 2) {
+  const doc = await PDFDocument.create(); const font = await embed(doc);
+  for (let p = 0; p < pages; p++) {
+    const pg = doc.addPage([595.28, 841.89]);
+    if (p === 0) pg.drawText(title, { x: 60, y: 780, size: 20, font });
+    for (let s = 0; s < 8; s++) for (let l = 0; l < 5; l++) { const y = 700 - s * 80 - l * 7; pg.drawLine({ start: { x: 60, y }, end: { x: 535, y }, thickness: 0.5 }); }
+    pg.drawText(String(p + 1), { x: 292, y: 40, size: 9, font });
+  }
+  return doc.save();
+}

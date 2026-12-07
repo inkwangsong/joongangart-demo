@@ -1,0 +1,316 @@
+// API 테스트 — QA 계획서의 P0(돈 · 권한 · 파일 · 개인정보)를 자동으로 확인합니다.
+// 내장 DB(PGlite)와 가짜 PG · 메일로 돌기 때문에 설치 없이 `npm test`만 하면 됩니다.
+import test, { before } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { parse as parseYaml } from 'yaml';
+import { openDb, applySchema, config, pack, kstDate } from '../src/core.mjs';
+import { devAdapters } from '../src/adapters.mjs';
+import { createApp } from '../src/app.mjs';
+import { seed, DEV_ADMINS } from '../db/seed.mjs';
+
+let app, db, cfg, adapters;
+const tmp = mkdtempSync(join(tmpdir(), 'ja-test-'));
+
+/** 쿠키를 들고 다니는 클라이언트 */
+function client() {
+  const jar = {};
+  const call = async (method, path, { json, body, headers = {} } = {}) => {
+    const h = { ...headers, cookie: Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ') };
+    if (jar.csrf) h['x-csrf-token'] = jar.csrf;
+    if (json !== undefined) { h['content-type'] = 'application/json'; body = JSON.stringify(json); }
+    const res = await app.request(path, { method, headers: h, body, redirect: 'manual' });
+    for (const sc of res.headers.getSetCookie()) { const [kv] = sc.split(';'); const i = kv.indexOf('='); jar[kv.slice(0, i)] = kv.slice(i + 1); }
+    const ct = res.headers.get('content-type') || '';
+    return { status: res.status, headers: res.headers, json: ct.includes('json') ? await res.json() : null, bytes: ct.includes('json') ? null : Buffer.from(await res.arrayBuffer()) };
+  };
+  return { jar, get: (p, o) => call('GET', p, o), post: (p, o) => call('POST', p, o), put: (p, o) => call('PUT', p, o), patch: (p, o) => call('PATCH', p, o), del: (p, o) => call('DELETE', p, o) };
+}
+async function member(n, { consent = true } = {}) {
+  const c = client(); const state = pack(cfg.sessionSecret, { n: 1 }, 600);
+  await c.get(`/api/v1/auth/cafe24/callback?code=dev-member-${n}&state=${state}`);
+  if (consent) await c.post('/api/v1/auth/consent', { json: { terms: true, privacy: true, usage: true } });
+  return c;
+}
+async function admin(role) {
+  const a = DEV_ADMINS.find((x) => x.role === role); const c = client();
+  const r = await c.post('/api/admin/v1/auth/login', { json: { email: a.email, password: a.password } }); assert.equal(r.status, 200);
+  return c;
+}
+let keyN = 0; const idem = () => ({ 'idempotency-key': `k${++keyN}` });
+async function order(c, items) { const r = await c.post('/api/v1/orders', { json: { items, agree: { digitalNoRefundAfterDownload: true } }, headers: idem() }); assert.equal(r.status, 201, JSON.stringify(r.json)); return r.json.data; }
+const noti = (o, over = {}) => { const n = { orderNo: o.orderNo, tid: `T${o.orderNo}`, amount: o.amount, ...over }; return { ...n, signature: adapters.pg.sigOf(n) }; };
+async function paidOrder(c, items) { const o = await order(c, items); const r = await c.post('/api/hooks/inicis/noti', { json: noti(o) }); assert.equal(r.status, 200); return o; }
+const pdfText = (bytes, pw) => { const f = join(tmp, `t${Math.random()}.pdf`); writeFileSync(f, bytes); return execFileSync('pdftotext', [...(pw ? ['-upw', pw] : []), f, '-'], { stdio: ['ignore', 'pipe', 'pipe'] }).toString(); };
+const pdfPages = (bytes, pw) => { const f = join(tmp, `p${Math.random()}.pdf`); writeFileSync(f, bytes); return Number(execFileSync('qpdf', [`--password=${pw}`, '--show-npages', f]).toString()); };
+/** 눈으로 보이는가 — 하단 워터마크 띠를 실제로 그려, 글자가 있는 열의 비율을 봅니다.
+    글꼴 글리프가 빠지면 글자는 추출되는데(pdftotext) 화면 · 인쇄에는 안 보입니다. 정상 0.9 안팎, 빠지면 0.5 안팎 */
+function inkRatio(bytes, pw) {
+  const f = join(tmp, `i${Math.random()}.pdf`); writeFileSync(f, bytes);
+  const out = execFileSync('pdftoppm', ['-upw', pw, '-r', '150', '-gray', '-f', '1', '-l', '1', '-x', '0', '-y', String(Math.round((841.89 - 34) * 150 / 72)), '-W', '1240', '-H', String(Math.round(22 * 150 / 72)), f], { maxBuffer: 1e8 });
+  const m = /^P5\s+(\d+)\s+(\d+)\s+(\d+)\s/.exec(out.subarray(0, 30).toString('latin1')); const w = +m[1]; const h = +m[2]; const px = out.subarray(m[0].length); const cols = [];
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (px[y * w + x] < 200) { cols.push(x); break; }
+  return cols.length ? cols.length / (cols.at(-1) - cols[0] + 1) : 0;
+}
+const code = (r) => r.json?.error?.code;
+
+before(async () => {
+  cfg = { ...config({}), storageDir: tmp }; adapters = devAdapters(cfg);
+  db = await openDb(); await applySchema(db); await seed(db, adapters);
+  app = createApp({ db, cfg, adapters });
+});
+
+test('로그인 · 동의 — 로그인 전 401, 동의 전 403, 필수 동의가 빠지면 400', async () => {
+  assert.equal((await client().get('/api/v1/library')).status, 401);
+  const c = await member(9, { consent: false });
+  assert.equal((await c.get('/api/v1/library')).status, 403);
+  const bad = await c.post('/api/v1/auth/consent', { json: { terms: true, privacy: true, usage: false } });
+  assert.equal(bad.status, 400); assert.equal(bad.json.error.field, 'usage');
+  assert.equal((await c.post('/api/v1/auth/consent', { json: { terms: true, privacy: true, usage: true } })).status, 200);
+  assert.equal((await c.get('/api/v1/library')).status, 200);
+});
+
+test('CSRF — 헤더 없이 바꾸는 요청은 403', async () => {
+  const c = await member(1); const saved = c.jar.csrf; delete c.jar.csrf;
+  const r = await app.request('/api/v1/cart/items/JA52001', { method: 'PUT', headers: { cookie: `jm_sid=${c.jar.jm_sid}; csrf=${saved}`, 'content-type': 'application/json' }, body: '{"copies":1}' });
+  assert.equal(r.status, 403);
+});
+
+test('주문 — 금액은 서버가 계산한다 (C-01). 화면이 보낸 가격 · 합계는 무시', async () => {
+  const c = await member(1);
+  const r = await c.post('/api/v1/orders', { json: { items: [{ code: 'JA52001', copies: 40, unitPrice: 1, amount: 1 }], amount: 1, agree: { digitalNoRefundAfterDownload: true } }, headers: idem() });
+  assert.equal(r.status, 201); assert.equal(r.json.data.amount, 40000); assert.equal(r.json.data.items[0].unitPrice, 1000);
+  assert.match(r.json.data.orderNo, new RegExp(`^${kstDate().replace(/-/g, '')}-\\d{7}$`));
+});
+
+test('주문 — 부수 규칙 (P-03) · 판매중지 (W-04) · 동의 · 같은 요청 두 번', async () => {
+  const c = await member(1); const mg = await admin('manager');
+  await mg.patch('/api/admin/v1/scores/JA52004', { json: { minCopies: 20 } });
+  const post = (items, agree = true, headers = idem()) => c.post('/api/v1/orders', { json: { items, agree: { digitalNoRefundAfterDownload: agree } }, headers });
+  let r = await post([{ code: 'JA52004', copies: 19 }]); assert.equal(r.status, 422); assert.equal(code(r), 'MIN_COPIES'); assert.equal(r.json.error.field, 'items[0].copies');
+  r = await post([{ code: 'JA52001', copies: 1000 }]); assert.equal(code(r), 'MAX_COPIES');
+  await mg.post('/api/admin/v1/scores/JA52011/stop');
+  r = await post([{ code: 'JA52011', copies: 1 }]); assert.equal(code(r), 'SCORE_NOT_ON_SALE');
+  r = await post([{ code: 'JA52001', copies: 1 }], false); assert.equal(r.status, 400);
+  const h = idem(); const a = await post([{ code: 'JA52001', copies: 2 }], true, h); const b = await post([{ code: 'JA52001', copies: 2 }], true, h);
+  assert.equal(a.json.data.orderNo, b.json.data.orderNo);
+  await mg.post('/api/admin/v1/scores/JA52011/publish'); await mg.patch('/api/admin/v1/scores/JA52004', { json: { minCopies: 1 } });
+});
+
+test('결제 — 서명이 틀리면 400, 금액이 다르면 취소하고 422 (C-01)', async () => {
+  const c = await member(1); const o = await order(c, [{ code: 'JA52001', copies: 10 }]);
+  assert.equal((await c.post('/api/hooks/inicis/noti', { json: { ...noti(o), signature: 'x' } })).status, 400);
+  const before = adapters.pg.canceled.length;
+  const r = await c.post('/api/hooks/inicis/noti', { json: noti(o, { amount: 100 }) });
+  assert.equal(r.status, 422); assert.equal(code(r), 'ORDER_AMOUNT_MISMATCH');
+  assert.equal(adapters.pg.canceled.length, before + 1); assert.equal(adapters.pg.canceled.at(-1).amount, 100);
+  assert.equal((await c.get(`/api/v1/orders/${o.orderNo}`)).json.data.status, 'failed');
+  assert.equal((await c.get('/api/v1/library')).json.data.some((x) => x.orderNo === o.orderNo), false);
+});
+
+test('결제 — 같은 통지가 두 번 와도 한 번만 처리한다 (C-02)', async () => {
+  const c = await member(1); const o = await order(c, [{ code: 'JA52001', copies: 10 }]);
+  const a = await c.post('/api/hooks/inicis/noti', { json: noti(o) }); const b = await c.post('/api/hooks/inicis/return', { json: noti(o) });
+  assert.equal(a.status, 200); assert.equal(b.status, 200);
+  assert.equal((await db.query('select count(*)::int n from payment_event where order_no=$1', [o.orderNo]))[0].n, 1);
+  assert.equal((await c.get('/api/v1/library')).json.data.filter((x) => x.orderNo === o.orderNo).length, 1);
+  const other = await c.post('/api/hooks/inicis/noti', { json: noti(o, { tid: 'T-other' }) });   // 이미 결제된 주문에 다른 거래로 또 결제
+  assert.equal(other.status, 409); assert.equal(code(other), 'ORDER_NOT_PENDING');
+});
+
+test('남의 것 막기 — 번호만 바꿔 불러도 403', async () => {
+  const me = await member(1); const you = await member(2); const o = await paidOrder(me, [{ code: 'JA52001', copies: 5 }]);
+  const item = (await me.get(`/api/v1/orders/${o.orderNo}`)).json.data.items[0].id;
+  assert.equal((await you.get(`/api/v1/orders/${o.orderNo}`)).status, 403);
+  let r = await you.post(`/api/v1/library/items/${item}/issue`, { json: {} }); assert.equal(r.status, 403); assert.equal(code(r), 'NOT_OWNED');
+  r = await you.get(`/api/v1/library/items/${item}/lyrics.txt`); assert.equal(code(r), 'NOT_OWNED');
+  r = await you.post('/api/v1/library/lyrics.txt', { json: { itemIds: [item] } }); assert.equal(code(r), 'NOT_OWNED');
+  r = await you.post('/api/v1/library/merge', { json: { items: [item, item] } }); assert.equal(code(r), 'NOT_OWNED');
+});
+
+test('발급 — 모든 면 워터마크 · 여는 암호 · 회차 · 10분 주소 (L-07 · L-09 · DL-03 · DL-05)', async () => {
+  const c = await member(1); const o = await paidOrder(c, [{ code: 'JA52001', copies: 40 }]);
+  const item = (await c.get(`/api/v1/orders/${o.orderNo}`)).json.data.items[0].id; const pw = o.orderNo.slice(-6);
+  const r1 = await c.post(`/api/v1/library/items/${item}/issue`, { json: { kind: 'pdf' } }); assert.equal(r1.status, 200, JSON.stringify(r1.json));
+  assert.equal(r1.json.data.password, pw); assert.equal(r1.json.data.round, 1); assert.equal(r1.json.data.fileName, '사랑한다 말하시네_40부.pdf');
+  const f = await client().get(r1.json.data.url);   // 주소가 열쇠 — 로그인 없이도 10분 동안 받힘
+  assert.equal(f.status, 200); assert.equal(f.bytes.subarray(0, 5).toString(), '%PDF-');
+  assert.throws(() => pdfText(f.bytes), '암호 없이는 열리지 않는다');
+  const text = pdfText(f.bytes, pw);
+  const l1 = `중앙아트 J&A MUSIC · 주문 ${o.orderNo} · 1회차 발급`; const l2 = '김도윤님 40부 인쇄 허용 · 파일 재배포 및 초과 인쇄 금지';
+  assert.equal(text.split(l1).length - 1, 2, '2면 모두에 첫 줄'); assert.equal(text.split(l2).length - 1, 2, '2면 모두에 둘째 줄');
+  assert.ok(!text.includes('example.com'), '이메일은 넣지 않는다 (L-10)');
+  assert.ok(inkRatio(f.bytes, pw) > 0.8, '워터마크 글자가 실제로 그려진다(글리프 누락 없음)');
+  const r2 = await c.post(`/api/v1/library/items/${item}/issue`, { json: { kind: 'print' } }); assert.equal(r2.json.data.round, 2);   // 바로 인쇄도 회차가 오른다
+  assert.equal((await c.get('/api/v1/library')).json.data.find((x) => x.itemId === item).rounds, 2);
+  const expired = pack(cfg.sessionSecret, { k: 'x', n: 'x.pdf' }, -10);
+  assert.equal((await client().get(`/api/v1/files/${expired}`)).status, 403);
+  assert.equal((await client().get('/api/v1/files/garbage.token')).status, 403);
+});
+
+test('가사 TXT — BOM · CRLF · 빈 줄 = 슬라이드, 파일 안에 주문번호 · 구매자가 없다 (P-12)', async () => {
+  const c = await member(1); const o = await paidOrder(c, [{ code: 'JA52001', copies: 5 }, { code: 'CV27006', copies: 20 }, { code: 'GN30012', copies: 5 }]);
+  const items = (await c.get(`/api/v1/orders/${o.orderNo}`)).json.data.items;
+  const one = await c.get(`/api/v1/library/items/${items[0].id}/lyrics.txt`); assert.equal(one.status, 200);
+  assert.deepEqual([...one.bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
+  const t = one.bytes.toString('utf8').slice(1);
+  assert.ok(t.startsWith('사랑한다 말하시네\r\nArr. by 진선미\r\n\r\n어두운 밤 홀로 앉아 울 때에\r\n가만히 다가와 내 이름 부르시네\r\n\r\n'));
+  assert.ok(!/\r?\n\r?\n\r?\n/.test(t) && !t.replace(/\r\n/g, '').includes('\n'));
+  assert.ok(!t.includes(o.orderNo) && !t.includes('김도윤'));
+  const all = await c.post('/api/v1/library/lyrics.txt', { json: { itemIds: [items[1].id, items[0].id] } });   // 고른 순서대로
+  const at = all.bytes.toString('utf8'); assert.ok(at.indexOf('다 이루었다') < at.indexOf('사랑한다 말하시네'));
+  assert.equal((await c.get(`/api/v1/library/items/${items[2].id}/lyrics.txt`)).status, 404);   // 가사 없는 곡
+  assert.equal((await client().get('/api/v1/scores/JA52001/lyrics')).json.data.slides.length > 0, true);   // 보기는 누구나
+});
+
+test('묶어 받기 — 곡마다 워터마크 · 발급 기록은 곡마다 · 곡 수 제한 (DL-07 · S-07)', async () => {
+  const c = await member(1); const o = await paidOrder(c, [{ code: 'JA52001', copies: 30 }, { code: 'GN30012', copies: 12 }]);
+  const items = (await c.get(`/api/v1/orders/${o.orderNo}`)).json.data.items; const pw = o.orderNo.slice(-6);
+  const r = await c.post('/api/v1/library/merge', { json: { items: items.map((i) => i.id), cover: true, withLyrics: true } }); assert.equal(r.status, 200, JSON.stringify(r.json));
+  const f = await c.get(r.json.data.url); assert.equal(pdfPages(f.bytes, pw), 5);   // 목록 1 + 2 + 2
+  const text = pdfText(f.bytes, pw); assert.ok(text.includes('30부 인쇄 허용') && text.includes('12부 인쇄 허용'));
+  assert.equal(r.json.data.rounds.length, 2); assert.equal(r.json.data.lyricsMissing, 1); assert.ok(r.json.data.lyricsUrl);
+  assert.equal((await db.query("select count(*)::int n from issue where kind='merge' and order_item_id = any($1)", [items.map((i) => i.id)]))[0].n, 2);
+  const many = await c.post('/api/v1/library/merge', { json: { items: Array(21).fill(items[0].id) } }); assert.equal(code(many), 'MERGE_LIMIT');
+});
+
+test('관리자 권한 — 화면이 아니라 API에서 막는다 (A-01)', async () => {
+  const v = await admin('viewer'); const m = await admin('manager');
+  assert.equal((await client().get('/api/admin/v1/scores')).status, 401);
+  assert.equal((await (await member(1)).get('/api/admin/v1/scores')).status, 401);   // 고객 세션으로는 안 된다
+  assert.equal((await v.get('/api/admin/v1/scores')).status, 200);
+  assert.equal((await v.patch('/api/admin/v1/scores/JA52001', { json: { price: 1 } })).status, 403);
+  for (const p of ['/api/admin/v1/payees', '/api/admin/v1/royalty/2026-10']) assert.equal((await m.get(p)).status, 403);
+  assert.equal((await m.post('/api/admin/v1/orders/x/refunds', { json: {}, headers: idem() })).status, 403);
+});
+
+test('관리자 로그인 — 5회 실패하면 30분 잠금 (A-04)', async () => {
+  const c = client(); const body = { email: 'viewer@dev.local', password: 'wrong' };
+  for (let i = 0; i < 5; i++) assert.equal((await c.post('/api/admin/v1/auth/login', { json: body })).status, 401);
+  const r = await c.post('/api/admin/v1/auth/login', { json: { email: 'viewer@dev.local', password: 'dev-viewer-pw' } });
+  assert.equal(r.status, 423); assert.equal(code(r), 'ADMIN_LOCKED');
+  await db.query("update admin_user set fail_count=0, locked_until=null where email='viewer@dev.local'");
+});
+
+test('환불 — 다운로드한 곡은 안 되고, 하자는 되고, 순서를 지킨다 (F-01~05)', async () => {
+  const c = await member(1); const ow = await admin('owner'); const o = await paidOrder(c, [{ code: 'JA52001', copies: 10 }, { code: 'JA52015', copies: 10 }]);
+  const [a, b] = (await c.get(`/api/v1/orders/${o.orderNo}`)).json.data.items;
+  const iss = await c.post(`/api/v1/library/items/${a.id}/issue`, { json: {} });
+  const refund = (itemIds, kind, headers = idem()) => ow.post(`/api/admin/v1/orders/${o.orderNo}/refunds`, { json: { itemIds, kind }, headers });
+  let r = await refund([a.id], 'normal'); assert.equal(r.status, 422); assert.equal(code(r), 'REFUND_NOT_ALLOWED');
+  const n = adapters.pg.canceled.length; const h = idem();
+  r = await refund([b.id], 'normal', h); assert.equal(r.status, 201); assert.equal(r.json.data.amount, 10000); assert.equal(r.json.data.orderStatus, 'partially_refunded');
+  assert.equal((await refund([b.id], 'normal', h)).json.data.amount, 10000); assert.equal(adapters.pg.canceled.length, n + 1, '같은 환불 요청은 PG를 한 번만 부른다');
+  r = await refund([a.id], 'defect'); assert.equal(r.status, 201); assert.equal(r.json.data.orderStatus, 'refunded');   // 하자는 다운로드했어도 (F-03)
+  assert.equal((await c.get('/api/v1/library')).json.data.some((x) => x.orderNo === o.orderNo), false);   // 권한 회수
+  assert.equal(code(await c.post(`/api/v1/library/items/${a.id}/issue`, { json: {} })), 'NOT_OWNED');
+  assert.equal((await client().get(iss.json.data.url)).status, 404);   // 사본 폐기
+  await db.query("update orders set paid_at = now() - interval '8 days' where order_no=$1", [(await paidOrder(c, [{ code: 'JA52001', copies: 1 }])).orderNo]);
+  const old = (await c.get('/api/v1/orders')).json.data[0];
+  r = await ow.post(`/api/admin/v1/orders/${old.orderNo}/refunds`, { json: { itemIds: [old.items[0].id], kind: 'normal' }, headers: idem() }); assert.equal(code(r), 'REFUND_NOT_ALLOWED');   // 7일 지남
+});
+
+test('악보 — 팔린 곡은 지울 수 없고, 가격을 바꿔도 지난 주문은 그대로 (P-04 · R-03)', async () => {
+  const c = await member(1); const m = await admin('manager'); const o = await paidOrder(c, [{ code: 'DW27004', copies: 3 }]);
+  assert.equal(code(await m.del('/api/admin/v1/scores/DW27004')), 'SCORE_HAS_SALES');
+  await m.patch('/api/admin/v1/scores/DW27004', { json: { price: 2000 } });
+  assert.equal((await c.get(`/api/v1/orders/${o.orderNo}`)).json.data.items[0].unitPrice, 1000);
+  assert.equal((await order(c, [{ code: 'DW27004', copies: 1 }])).amount, 2000);
+  await m.patch('/api/admin/v1/scores/DW27004', { json: { price: 1000 } });
+  let r = await m.post('/api/admin/v1/scores', { json: { code: 'ZZ00001', title: '새 곡' } }); assert.equal(r.status, 201); assert.equal(r.json.data.status, 'draft');
+  assert.equal((await m.post('/api/admin/v1/scores/ZZ00001/publish')).status, 422);   // PDF가 없으면 판매 시작 불가
+  assert.equal((await client().get('/api/v1/scores/ZZ00001')).status, 404);           // 작성중은 고객에게 안 보임
+  r = await m.post('/api/admin/v1/scores/ZZ00001/file', { body: Buffer.from('not a pdf'), headers: { 'content-type': 'application/pdf' } }); assert.equal(code(r), 'FILE_REJECTED');
+  r = await m.post('/api/admin/v1/scores/ZZ00001/file', { body: readFileSync(join(tmp, 'scores/JA52001/v1.pdf')), headers: { 'content-type': 'application/pdf' } }); assert.equal(r.json.data.version, 1);
+  assert.equal((await m.post('/api/admin/v1/scores/ZZ00001/publish')).json.data.status, 'on_sale');
+  assert.equal((await m.del('/api/admin/v1/scores/ZZ00001')).status, 204);
+});
+
+test('권리자 — 같은 사람 막기 · 악보에서 자동 생성 · 이력 있으면 못 지움 · 생년월일은 내려주지 않음 (S-12)', async () => {
+  const ow = await admin('owner');
+  let r = await ow.post('/api/admin/v1/payees', { json: { name: '진 선미' } }); assert.equal(r.status, 409); assert.equal(code(r), 'PAYEE_DUPLICATE');
+  r = await ow.post('/api/admin/v1/payees', { json: { name: '박새봄', email: 'saebom@example', birth: '901010' } }); assert.equal(r.status, 400);
+  r = await ow.post('/api/admin/v1/payees', { json: { name: '박새봄', email: 'saebom@example.com', birth: '901010' } }); assert.equal(r.status, 201);
+  assert.equal(r.json.data.hasBirth, true); assert.equal(r.json.data.contact, 'ok'); assert.ok(!JSON.stringify(r.json).includes('901010'));
+  assert.ok(!(await db.query('select birth_enc from payee where id=$1', [r.json.data.id]))[0].birth_enc.includes('901010'), 'DB에도 원문이 없다');
+  const id = r.json.data.id;
+  r = await ow.put('/api/admin/v1/scores/HM20007/rights', { json: { rights: [{ name: '박 새봄', role: '편곡', rate: 5 }, { name: '김하람', role: '작곡', rate: 8 }] } });
+  assert.deepEqual(r.json.data.newPayees, ['김하람']);   // 띄어쓰기만 다른 이름은 새로 만들지 않는다
+  const list = (await ow.get('/api/admin/v1/payees')).json.data; assert.equal(list.find((p) => p.name === '김하람').contact, 'need_email'); assert.ok(list[0].contact.startsWith('need'));
+  assert.equal(code(await ow.del(`/api/admin/v1/payees/${id}`)), 'PAYEE_HAS_HISTORY');
+  const csv = '이름,이메일,생년월일,메모\n김하람,haram@example.com,850923,53집 편곡 계약\n새사람,new@example.com,,\n이도윤,doyun@example,,\n';
+  r = await ow.post('/api/admin/v1/payees:import', { body: csv, headers: { 'content-type': 'text/csv' } });
+  assert.deepEqual(r.json.data, { added: 1, updated: 1, skipped: [{ line: 4, reason: '이메일 형식' }] });
+  const haram = (await ow.get('/api/admin/v1/payees')).json.data.find((p) => p.name === '김하람');
+  r = await ow.post(`/api/admin/v1/payees/${haram.id}:merge`, { json: { intoId: id } }); assert.equal(r.status, 200, JSON.stringify(r.json)); assert.equal(r.json.data.movedRights, 1);
+  assert.equal((await ow.get('/api/admin/v1/payees')).json.data.some((p) => p.name === '김하람'), false);
+  assert.ok((await ow.get(`/api/admin/v1/payees/${id}/logs`)).json.data.some((l) => l.what.includes('합침')));
+});
+
+test('저작권료 — 계산 · 확정 뒤 고정 · 환불은 환불한 달에 차감 (S-04 · S-06)', async () => {
+  await db.exec('delete from statement_send; delete from royalty_line; delete from royalty_month; delete from download_log; delete from issue; delete from refund; delete from payment_event; delete from order_item; delete from orders;');
+  const c = await member(1); const ow = await admin('owner'); const month = kstDate().slice(0, 7);
+  const o = await paidOrder(c, [{ code: 'JA52001', copies: 100 }, { code: 'CV27001', copies: 50 }]);   // JA52001: 작곡 신상우 8% · 편곡 진선미 5%
+  let d = (await ow.get(`/api/admin/v1/royalty/${month}`)).json.data;
+  assert.equal(d.status, 'draft'); assert.equal(d.totalCopies, 150);
+  const fx = JSON.parse(readFileSync(new URL('../../test/royalty.fixture.json', import.meta.url)));
+  const expect = (name) => [['JA52001', 100], ['CV27001', 50]].reduce((s, [code, n]) => s + fx.rights[code].filter((r) => r.name === name).reduce((x, r) => x + Math.round(n * 1000 * r.rate / 100), 0), 0);
+  for (const p of d.payees) assert.equal(p.pay, expect(p.name), p.name);
+  assert.equal(d.payees.reduce((s, p) => s + p.pay, 0), d.totalPay);
+  const item = (await c.get(`/api/v1/orders/${o.orderNo}`)).json.data.items[1].id;
+  await ow.post(`/api/admin/v1/orders/${o.orderNo}/refunds`, { json: { itemIds: [item], kind: 'normal' }, headers: idem() });
+  d = (await ow.get(`/api/admin/v1/royalty/${month}`)).json.data; assert.equal(d.totalCopies, 100);   // 같은 달 환불은 그 달에서 빠진다
+  const sunmi = d.payees.find((p) => p.name === '진선미').pay;
+  assert.equal((await ow.post(`/api/admin/v1/royalty/${month}/confirm`)).json.data.status, 'confirmed');
+  assert.equal(code(await ow.post(`/api/admin/v1/royalty/${month}/confirm`)), 'MONTH_CONFIRMED');
+  await ow.put('/api/admin/v1/scores/JA52001/rights', { json: { rights: [{ name: '진선미', role: '편곡', rate: 50 }] } });   // 확정 뒤 요율을 바꿔도
+  await paidOrder(c, [{ code: 'JA52001', copies: 999 }]);                                                                   // 주문이 더 들어와도
+  d = (await ow.get(`/api/admin/v1/royalty/${month}`)).json.data;
+  assert.equal(d.payees.find((p) => p.name === '진선미').pay, sunmi); assert.equal(d.totalCopies, 100);                      // 확정한 달의 금액은 그대로
+});
+
+test('명세서 — 한 통에 한 사람 · 첨부는 생년월일로 잠금 · 연락처 없으면 건너뜀 · 실패 기록 (S-11 · S-12)', async () => {
+  const ow = await admin('owner'); const month = kstDate().slice(0, 7);
+  const d = (await ow.get(`/api/admin/v1/royalty/${month}`)).json.data; const sunmi = d.payees.find((p) => p.name === '진선미'); const sangwoo = d.payees.find((p) => p.name === '신상우');
+  assert.equal(sunmi.contact, 'need_birth');
+  await ow.patch(`/api/admin/v1/payees/${sunmi.id}`, { json: { birth: '800101' } });
+  await ow.patch(`/api/admin/v1/payees/${sangwoo.id}`, { json: { birth: '750505', email: 'sangwoo@example.con' } });   // 주소 오타
+  const before = adapters.mail.outbox.length; const h = idem();
+  let r = await ow.post(`/api/admin/v1/royalty/${month}/sends`, { json: { payeeIds: [sunmi.id, sangwoo.id, 99999] }, headers: h });
+  assert.equal(r.status, 202); assert.deepEqual({ sent: r.json.data.sent, failed: r.json.data.failed, skipped: r.json.data.skipped.length }, { sent: 1, failed: 1, skipped: 1 });
+  await ow.post(`/api/admin/v1/royalty/${month}/sends`, { json: { payeeIds: [sunmi.id, sangwoo.id] }, headers: h });
+  assert.equal(adapters.mail.outbox.length, before + 1, '같은 요청으로 두 번 보내지 않는다');
+  const m = adapters.mail.outbox.at(-1); assert.equal(typeof m.to, 'string'); assert.ok(!m.to.includes(','));
+  assert.equal(m.attachments.length, 1); assert.equal(m.attachments[0].name, `지급명세서_${month.slice(0, 4)}년${month.slice(5)}월_진선미.pdf`);
+  assert.throws(() => pdfText(m.attachments[0].data)); const text = pdfText(m.attachments[0].data, '800101');
+  assert.ok(text.includes('진선미 님') && !text.includes('신상우'), '자기 명세서만');
+  const sends = (await ow.get(`/api/admin/v1/royalty/${month}/sends`)).json.data;
+  assert.ok(sends.find((s) => s.payeeId === sangwoo.id && s.status === 'failed' && s.error));
+  await ow.patch(`/api/admin/v1/payees/${sunmi.id}`, { json: { status: 'stopped' } });
+  r = await ow.post(`/api/admin/v1/royalty/${month}/sends`, { json: { payeeIds: [sunmi.id] }, headers: idem() }); assert.equal(r.json.data.skipped[0].reason, 'PAYEE_STOPPED');
+  const zip = await ow.get(`/api/admin/v1/royalty/${month}/statements.zip`); assert.equal(zip.bytes.readUInt32LE(0), 0x04034b50);
+});
+
+test('내보내기 · 목록 — 엑셀 수식 주입을 막고, 구매자는 가려서 내려준다 (M-08)', async () => {
+  const ow = await admin('owner'); const month = kstDate().slice(0, 7); const next = `${Number(month.slice(0, 4)) + 1}-01`;
+  await db.query("update score set title='=HYPERLINK(\"http://x\")' where code='GN30019'");
+  await db.query("insert into orders(order_no,member_id,status,amount,agree_digital_at,paid_at) values('29990101-0000001',1,'paid',1000,now(),$1)", [`${next}-15T00:00:00+09:00`]);
+  await db.query("insert into order_item(order_no,score_code,title_at_order,unit_price,copies,amount) values('29990101-0000001','GN30019','x',1000,1,1000)");
+  const csv = (await ow.get(`/api/admin/v1/royalty/${next}/export.csv`)).bytes.toString('utf8');
+  assert.ok(csv.includes('"\'=HYPERLINK(""http://x"")"')); assert.ok(csv.startsWith('﻿'));
+  const o = (await ow.get('/api/admin/v1/orders')).json.data[0]; assert.ok(o.buyer.includes('*') && o.email.includes('*') && !o.email.startsWith('member1@'));
+});
+
+test('API 정의와 맞는가 — 구현한 경로가 openapi.yaml에 있다', () => {
+  const spec = parseYaml(readFileSync(new URL('../../openapi.yaml', import.meta.url), 'utf8'));
+  const norm = (p) => p.replace(/:(\w+)\{[^}]*:(\w+)\}/g, '{$1}:$2').replace(/:(\w+)/g, '{$1}').replace(/\{[^}]+\}/g, '{}');
+  const defined = new Set(Object.entries(spec.paths).flatMap(([p, ops]) => Object.keys(ops).map((m) => `${m.toUpperCase()} ${norm(p)}`)));
+  const extra = new Set(['POST /api/dev/pay/{}', 'GET /api/v1/files/{}', 'GET /api/admin/v1/royalty/{}/export.csv']);   // 개발 전용 · 서명 주소 · CSV(문서는 XLSX)
+  const mine = [...new Set(app.routes.filter((r) => r.method !== 'ALL').map((r) => `${r.method} ${norm(r.path)}`))];
+  const missing = mine.filter((r) => !defined.has(r) && !extra.has(r));
+  assert.deepEqual(missing, []);
+  console.log(`    구현 ${mine.length - extra.size}개 / 정의 ${defined.size}개`);
+});

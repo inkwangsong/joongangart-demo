@@ -1,0 +1,252 @@
+// 고객 API — /api/v1, 결제 통지 /api/hooks
+import { E, pack, unpack, kstDate } from './core.mjs';
+import { watermark, mergeScores, protect } from './pdf.mjs';
+import { toLyricsTxt } from '../../lib/lyrics.mjs';
+
+const slidesOf = (text) => String(text || '').replace(/\r\n?/g, '\n').split(/\n\s*\n/).map((b) => b.split('\n').map((l) => l.trim()).filter(Boolean)).filter((b) => b.length);
+const creditOf = (arr) => String(arr || '').replace(/^arr\./i, 'Arr. by').trim();
+const pwOf = (orderNo) => orderNo.replace(/\D/g, '').slice(-6);            // 여는 암호 = 주문번호 뒤 6자리 (DL-05)
+const safeName = (s) => String(s).replace(/[\\/:*?"<>|]/g, '_');
+const card = (s) => ({ code: s.code, title: s.title, arr: s.arr, book: s.book_code, cat: s.cat, voice: s.voice, price: s.price, minCopies: s.min_copies, status: s.status, pages: s.pages, hasLyrics: !!s.has_lyrics });
+const SCORE_SQL = 'select s.*, (l.score_code is not null) as has_lyrics from score s left join score_lyrics l on l.score_code = s.code';
+
+export function customerRoutes(app, { db, cfg, adapters }, h) {
+  const { storage, pg, cafe24 } = adapters;
+
+  // ── 인증 (M-02 · M-03) ──
+  app.get('/api/v1/auth/cafe24/start', (c) => c.redirect(cafe24.authorizeUrl(pack(cfg.sessionSecret, { n: 1 }, 600))));
+  app.get('/api/v1/auth/cafe24/callback', async (c) => {
+    if (!unpack(cfg.sessionSecret, c.req.query('state'))) throw E.validation('인증 요청이 만료되었습니다');
+    const p = await cafe24.exchange(c.req.query('code')); if (!p) throw E.auth();
+    const [m] = await db.query(`insert into member(cafe24_id,name,email) values($1,$2,$3)
+      on conflict (cafe24_id) do update set name=excluded.name, email=excluded.email returning *`, [p.cafe24Id, p.name, p.email]);
+    h.login(c, 'jm_sid', { mid: m.id }, 14 * 86400);
+    return c.redirect(m.consent_at ? '/' : '/consent');
+  });
+  app.post('/api/v1/auth/consent', async (c) => {
+    const m = await h.member(c, { consent: false }); const b = await h.body(c);
+    for (const k of ['terms', 'privacy', 'usage']) if (b[k] !== true) throw E.validation('필수 동의 항목입니다', k);
+    await db.tx(async (q) => {
+      for (const k of ['terms', 'privacy', 'usage', 'shareToPayee']) await q.query('insert into consent_log(member_id,kind,agreed) values($1,$2,$3)', [m.id, k, b[k] === true]);
+      await q.query('update member set consent_at=now(), phone=$2, share_to_payee=$3 where id=$1', [m.id, b.phone || null, b.shareToPayee === true]);
+    });
+    return h.ok(c, { name: m.name, email: m.email, consented: true });
+  });
+  app.post('/api/v1/auth/logout', (c) => { h.logout(c, 'jm_sid'); return c.body(null, 204); });
+  app.get('/api/v1/me', async (c) => { const m = await h.member(c, { consent: false }); return h.ok(c, { name: m.name, email: m.email, consentAt: m.consent_at }); });
+
+  // ── 둘러보기 ──
+  app.get('/api/v1/scores', async (c) => {
+    const { page, size, offset } = h.page(c); const w = ["s.status = 'on_sale'"]; const p = [];
+    for (const k of ['cat', 'voice']) if (c.req.query(k)) { p.push(c.req.query(k)); w.push(`s.${k} = $${p.length}`); }
+    if (c.req.query('q')) { p.push(`%${c.req.query('q')}%`); w.push(`(s.title ilike $${p.length} or s.arr ilike $${p.length})`); }
+    const [{ n }] = await db.query(`select count(*)::int n from score s where ${w.join(' and ')}`, p);
+    const rows = await db.query(`${SCORE_SQL} where ${w.join(' and ')} order by s.created_at desc, s.code limit ${size} offset ${offset}`, p);
+    return h.ok(c, rows.map(card), 200, { total: n, page, size });
+  });
+  app.get('/api/v1/scores/:code', async (c) => {
+    const [s] = await db.query(`${SCORE_SQL} where s.code=$1 and s.status <> 'draft'`, [c.req.param('code')]); if (!s) throw E.notFound('없는 악보입니다');
+    const people = await db.query('select r.role, p.name, r.note from score_right r join payee p on p.id=r.payee_id where r.score_code=$1', [s.code]);
+    return h.ok(c, { ...card(s), people });
+  });
+  app.get('/api/v1/scores/:code/lyrics', async (c) => {      // 가사 보기는 누구나 (P-12)
+    const [r] = await db.query("select s.title, s.arr, l.text from score s join score_lyrics l on l.score_code=s.code where s.code=$1 and s.status <> 'draft'", [c.req.param('code')]);
+    if (!r) throw E.notFound('가사가 없는 곡입니다');
+    return h.ok(c, { title: r.title, credit: creditOf(r.arr), slides: slidesOf(r.text) });
+  });
+
+  // ── 장바구니 ──
+  const cartOf = async (mid) => {
+    const items = (await db.query(`select c.score_code code, s.title, s.price, c.copies from cart_item c join score s on s.code=c.score_code where c.member_id=$1 order by c.at`, [mid]))
+      .map((r) => ({ code: r.code, title: r.title, unitPrice: r.price, copies: r.copies, amount: r.price * r.copies }));
+    return { items, amount: items.reduce((a, x) => a + x.amount, 0) };
+  };
+  /** 부수 규칙 (P-03 · W-04) — 장바구니와 주문이 같은 검사를 씁니다 */
+  const checkCopies = (s, copies, field) => {
+    if (!s || s.status === 'draft') throw E.notFound('없는 악보입니다');
+    if (s.status !== 'on_sale') throw E.rule('SCORE_NOT_ON_SALE', `‘${s.title}’은(는) 지금 판매하지 않는 곡입니다`, field);
+    if (!Number.isInteger(copies) || copies < 1) throw E.validation('부수를 확인해 주세요', field);
+    if (copies < s.min_copies) throw E.rule('MIN_COPIES', `이 곡은 ${s.min_copies}부부터 구매하실 수 있습니다`, field);
+    if (copies > 999) throw E.rule('MAX_COPIES', '999부를 넘는 구매는 고객센터로 문의해 주세요', field);
+  };
+  app.get('/api/v1/cart', async (c) => h.ok(c, await cartOf((await h.member(c)).id)));
+  app.put('/api/v1/cart/items/:code', async (c) => {
+    const m = await h.member(c); const { copies } = await h.body(c);
+    const [s] = await db.query('select * from score where code=$1', [c.req.param('code')]); checkCopies(s, copies, 'copies');
+    await db.query('insert into cart_item(member_id,score_code,copies) values($1,$2,$3) on conflict (member_id,score_code) do update set copies=excluded.copies', [m.id, s.code, copies]);
+    return h.ok(c, await cartOf(m.id));
+  });
+  app.delete('/api/v1/cart/items/:code', async (c) => {
+    const m = await h.member(c); await db.query('delete from cart_item where member_id=$1 and score_code=$2', [m.id, c.req.param('code')]);
+    return h.ok(c, await cartOf(m.id));
+  });
+
+  // ── 주문 — 금액은 서버가 계산합니다 (C-01 · R-03). 화면이 보낸 가격 · 합계는 읽지 않습니다 ──
+  app.post('/api/v1/orders', async (c) => {
+    const m = await h.member(c); const b = await h.body(c);
+    const key = c.req.header('idempotency-key'); if (!key) throw E.validation('Idempotency-Key 헤더가 필요합니다');
+    const [dup] = await db.query('select response from idempotency where scope=$1 and key=$2', [`order:${m.id}`, key]);
+    if (dup) return h.ok(c, dup.response, 201);
+    if (b?.agree?.digitalNoRefundAfterDownload !== true) throw E.validation('다운로드 후 환불 제한에 동의해 주세요', 'agree.digitalNoRefundAfterDownload');
+    if (!Array.isArray(b.items) || !b.items.length) throw E.validation('주문할 곡이 없습니다', 'items');
+    if (new Set(b.items.map((x) => x.code)).size !== b.items.length) throw E.validation('같은 곡이 두 번 들어 있습니다', 'items');
+    const scores = await db.query('select * from score where code = any($1)', [b.items.map((x) => x.code)]);
+    const lines = b.items.map((it, i) => {
+      const s = scores.find((x) => x.code === it.code); checkCopies(s, it.copies, `items[${i}].copies`);
+      return { code: s.code, title: s.title, arr: s.arr, unitPrice: s.price, copies: it.copies, amount: s.price * it.copies };
+    });
+    const amount = lines.reduce((a, x) => a + x.amount, 0);
+    const out = await db.tx(async (q) => {
+      const [{ n }] = await q.query("select nextval('order_seq')::int n");
+      const orderNo = `${kstDate().replace(/-/g, '')}-${String(n).padStart(7, '0')}`;
+      await q.query('insert into orders(order_no,member_id,amount,agree_digital_at) values($1,$2,$3,now())', [orderNo, m.id, amount]);
+      for (const l of lines) await q.query('insert into order_item(order_no,score_code,title_at_order,arr_at_order,unit_price,copies,amount) values($1,$2,$3,$4,$5,$6,$7)', [orderNo, l.code, l.title, l.arr, l.unitPrice, l.copies, l.amount]);
+      const goodname = lines.length > 1 ? `${lines[0].title} 외 ${lines.length - 1}곡` : lines[0].title;
+      const res = { orderNo, amount, items: lines.map(({ arr, ...x }) => x), pg: pg.checkout({ orderNo, amount, goodname }) };
+      await q.query('insert into idempotency(scope,key,response) values($1,$2,$3)', [`order:${m.id}`, key, JSON.stringify(res)]);
+      return res;
+    });
+    return h.ok(c, out, 201);
+  });
+
+  const orderView = async (o) => {
+    const items = await db.query(`select i.*, exists(select 1 from issue x where x.order_item_id=i.id) downloaded from order_item i where i.order_no=$1 order by i.id`, [o.order_no]);
+    return { orderNo: o.order_no, status: o.status, amount: o.amount, createdAt: o.created_at, paidAt: o.paid_at,
+      pdfPassword: ['paid', 'partially_refunded'].includes(o.status) ? pwOf(o.order_no) : null,
+      items: items.map((i) => ({ id: i.id, code: i.score_code, titleAtOrder: i.title_at_order, unitPrice: i.unit_price, copies: i.copies, amount: i.amount, status: i.status, downloaded: i.downloaded })) };
+  };
+  app.get('/api/v1/orders', async (c) => {
+    const m = await h.member(c); const rows = await db.query('select * from orders where member_id=$1 order by created_at desc', [m.id]);
+    return h.ok(c, await Promise.all(rows.map(orderView)));
+  });
+  app.get('/api/v1/orders/:orderNo', async (c) => {
+    const m = await h.member(c); const [o] = await db.query('select * from orders where order_no=$1', [c.req.param('orderNo')]);
+    if (!o) throw E.notFound('없는 주문입니다'); if (o.member_id !== m.id) throw E.forbidden('본인 주문만 볼 수 있습니다');
+    return h.ok(c, await orderView(o));
+  });
+
+  // ── 결제 확정 — 한 번만, 한 묶음으로 (C-01 · C-02 · C-03) ──
+  /** n: { orderNo, tid, amount, signature } — 결제창 복귀(return)와 서버 통지(noti)가 같은 함수를 씁니다 */
+  async function confirmPayment(n) {
+    if (!pg.verify(n)) throw E.validation('결제 통지 서명이 맞지 않습니다');
+    const r = await db.tx(async (q) => {
+      const [seen] = await q.query("select result from payment_event where pg_tid=$1 and kind='approve'", [n.tid]);
+      if (seen) return { again: true, result: seen.result };                         // 같은 통지가 또 옴 → 첫 결과 그대로
+      const [o] = await q.query('select * from orders where order_no=$1 for update', [n.orderNo]);
+      if (!o) throw E.notFound('없는 주문입니다');
+      if (o.status !== 'pending') throw E.conflict('ORDER_NOT_PENDING', '이미 처리된 주문입니다');
+      if (Number(n.amount) !== o.amount) {                                           // 승인 금액 ≠ 서버 계산 금액
+        await q.query("insert into payment_event(order_no,pg_tid,kind,raw,result) values($1,$2,'approve',$3,'mismatch')", [n.orderNo, n.tid, JSON.stringify(n)]);
+        await q.query("update orders set status='failed' where order_no=$1", [n.orderNo]);
+        return { mismatch: true };
+      }
+      await q.query("update orders set status='paid', paid_at=now(), pg_tid=$2 where order_no=$1", [n.orderNo, n.tid]);   // 상태와 악보함 권한(order_item.active)이 한 묶음
+      await q.query("insert into payment_event(order_no,pg_tid,kind,raw,result) values($1,$2,'approve',$3,'ok')", [n.orderNo, n.tid, JSON.stringify(n)]);
+      await q.query('delete from cart_item where member_id=$1 and score_code in (select score_code from order_item where order_no=$2)', [o.member_id, n.orderNo]);
+      return { result: 'ok' };
+    });
+    if (r.mismatch) { await pg.cancel({ tid: n.tid, amount: Number(n.amount), reason: 'amount mismatch' }); throw E.rule('ORDER_AMOUNT_MISMATCH', '결제 금액이 주문 금액과 다릅니다 — 결제를 취소했습니다'); }
+    if (r.again && r.result !== 'ok') throw E.rule('ORDER_AMOUNT_MISMATCH', '결제 금액이 주문 금액과 다릅니다 — 결제를 취소했습니다');
+    return { orderNo: n.orderNo, status: 'paid' };
+  }
+  app.post('/api/hooks/inicis/noti', async (c) => h.ok(c, await confirmPayment(await h.body(c))));
+  app.post('/api/hooks/inicis/return', async (c) => h.ok(c, await confirmPayment(await h.body(c))));
+  if (cfg.dev) {   // 개발 전용 — 결제창 없이 결제된 것으로. 운영에서는 등록되지 않습니다
+    app.post('/api/dev/pay/:orderNo', async (c) => {
+      const [o] = await db.query('select * from orders where order_no=$1', [c.req.param('orderNo')]); if (!o) throw E.notFound();
+      const n = { orderNo: o.order_no, tid: `DEV${o.order_no}`, amount: o.amount }; n.signature = pg.sigOf(n);
+      return h.ok(c, await confirmPayment(n));
+    });
+  }
+
+  // ── 내 악보함 · 발급 ──
+  const OWNED = `select i.*, o.order_no, o.member_id, o.status order_status, s.title, s.arr, s.file_version, f.storage_key
+    from order_item i join orders o on o.order_no=i.order_no join score s on s.code=i.score_code
+    left join score_file f on f.score_code=s.code and f.version=s.file_version`;
+  /** 산 사람인지 — 세션의 회원과 주문의 회원이 같은지 매번 확인합니다. 번호만 바꿔 부르면 403 */
+  async function ownedItem(mid, itemId) {
+    const [it] = await db.query(`${OWNED} where i.id=$1`, [Number(itemId) || 0]);
+    if (!it || it.member_id !== mid || it.status !== 'active' || !['paid', 'partially_refunded'].includes(it.order_status)) throw E.notOwned();
+    return it;
+  }
+  const fileUrl = (payload) => `/api/v1/files/${pack(cfg.sessionSecret, payload, cfg.urlTtlSec)}`;
+  const expiresAt = () => new Date(Date.now() + cfg.urlTtlSec * 1000).toISOString();
+
+  app.get('/api/v1/library', async (c) => {
+    const m = await h.member(c);
+    const rows = await db.query(`${OWNED} where o.member_id=$1 and i.status='active' and o.status in ('paid','partially_refunded') order by o.paid_at desc, i.id`, [m.id]);
+    const out = [];
+    for (const r of rows) {
+      const [{ n }] = await db.query('select count(*)::int n from issue where order_item_id=$1', [r.id]);
+      const [ly] = await db.query('select 1 from score_lyrics where score_code=$1', [r.score_code]);
+      out.push({ itemId: r.id, code: r.score_code, title: r.title, orderNo: r.order_no, copies: r.copies, rounds: n, pdfPassword: pwOf(r.order_no), hasLyrics: !!ly });
+    }
+    return h.ok(c, out);
+  });
+
+  /** 발급 한 건 — 워터마크 → 기록. 회차는 발급마다 +1 (다운로드 · 바로 인쇄 · 묶어 받기 모두) */
+  async function issueOne(q, it, buyer, kind) {
+    if (!it.storage_key) throw E.notFound('악보 파일이 아직 등록되지 않았습니다');
+    const [{ n }] = await q.query('select count(*)::int n from issue where order_item_id=$1', [it.id]);
+    const round = n + 1; const info = { orderNo: it.order_no, round, buyer, copies: it.copies, title: it.title };
+    const key = `issued/${it.order_no}/${it.id}-r${round}.pdf`;
+    const [row] = await q.query('insert into issue(order_item_id,file_version,kind,round,storage_key) values($1,$2,$3,$4,$5) returning id', [it.id, it.file_version, kind, round, key]);
+    return { info, key, round, issueId: row.id, bytes: await storage.get(it.storage_key) };
+  }
+  app.post('/api/v1/library/items/:itemId/issue', async (c) => {
+    const m = await h.member(c); const it = await ownedItem(m.id, c.req.param('itemId'));
+    const kind = (await c.req.json().catch(() => ({}))).kind === 'print' ? 'print' : 'pdf';
+    const one = await db.tx((q) => issueOne(q, it, m.name, kind));
+    const pdf = await protect(await watermark(one.bytes, one.info), pwOf(it.order_no), cfg.pdfOwnerPw);
+    await storage.put(one.key, pdf);
+    const fileName = `${safeName(it.title)}_${it.copies}부.pdf`;
+    return h.ok(c, { url: fileUrl({ k: one.key, n: fileName, i: one.issueId, m: m.id }), expiresAt: expiresAt(), fileName, password: pwOf(it.order_no), round: one.round, kind });
+  });
+
+  /** 묶어 받기 (DL-07) — 발급 기록은 곡마다 따로 남깁니다 (S-07) */
+  app.post('/api/v1/library/merge', async (c) => {
+    const m = await h.member(c); const b = await h.body(c);
+    if (!Array.isArray(b.items) || b.items.length < 2) throw E.validation('두 곡 이상 골라 주세요', 'items');
+    if (b.items.length > cfg.mergeLimit) throw E.rule('MERGE_LIMIT', `한 번에 ${cfg.mergeLimit}곡까지 묶을 수 있습니다`, 'items');
+    const items = []; for (const id of b.items) items.push(await ownedItem(m.id, id));
+    const ones = await db.tx(async (q) => { const r = []; for (const it of items) r.push(await issueOne(q, it, m.name, 'merge')); return r; });
+    const merged = await mergeScores(ones.map((o) => ({ bytes: o.bytes, info: o.info })), { cover: b.cover !== false, buyer: m.name });
+    const pw = pwOf(items[0].order_no);                       // 여러 주문이 섞이면 첫 곡 주문의 암호
+    const key = `issued/merge/${m.id}-${Date.now()}.pdf`; await storage.put(key, await protect(merged, pw, cfg.pdfOwnerPw));
+    const fileName = `악보 ${items.length}곡.pdf`; const out = { url: fileUrl({ k: key, n: fileName, i: ones[0].issueId, m: m.id }), expiresAt: expiresAt(), fileName, password: pw, kind: 'merge', rounds: ones.map((o, i) => ({ itemId: items[i].id, round: o.round })) };
+    if (b.withLyrics !== false) {
+      const ly = await lyricsOf(items); out.lyricsMissing = items.length - ly.songs.length;
+      if (ly.songs.length) { const lk = `issued/merge/${m.id}-${Date.now()}.txt`; await storage.put(lk, ly.bytes); out.lyricsUrl = fileUrl({ k: lk, n: `가사_${ly.songs.length}곡.txt`, m: m.id, t: 'txt' }); }
+    }
+    return h.ok(c, out);
+  });
+
+  // ── 가사 TXT (P-12) — UTF-8 BOM · CRLF · 빈 줄 = 슬라이드. 파일 안에 주문번호 · 구매자를 넣지 않습니다 ──
+  async function lyricsOf(items) {
+    const rows = await db.query('select score_code, text from score_lyrics where score_code = any($1)', [items.map((i) => i.score_code)]);
+    const songs = items.map((it) => { const r = rows.find((x) => x.score_code === it.score_code); return r && { title: it.title, credit: creditOf(it.arr), slides: slidesOf(r.text) }; }).filter(Boolean);
+    return { songs, bytes: Buffer.from('﻿' + toLyricsTxt(songs), 'utf8') };
+  }
+  const sendTxt = (c, bytes, name) => c.body(bytes, 200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}` });
+  app.get('/api/v1/library/items/:itemId/lyrics.txt', async (c) => {
+    const m = await h.member(c); const it = await ownedItem(m.id, c.req.param('itemId')); const ly = await lyricsOf([it]);
+    if (!ly.songs.length) throw E.notFound('가사가 없는 곡입니다');
+    await db.query("insert into download_log(member_id,what) values($1,'lyrics')", [m.id]);
+    return sendTxt(c, ly.bytes, `${safeName(it.title)}.txt`);
+  });
+  app.post('/api/v1/library/lyrics.txt', async (c) => {
+    const m = await h.member(c); const b = await h.body(c); const items = [];
+    for (const id of b.itemIds || []) items.push(await ownedItem(m.id, id));
+    const ly = await lyricsOf(items); if (!ly.songs.length) throw E.notFound('가사가 있는 곡이 없습니다');
+    await db.query("insert into download_log(member_id,what) values($1,'lyrics')", [m.id]);
+    return sendTxt(c, ly.bytes, `가사_${ly.songs.length}곡.txt`);
+  });
+
+  // ── 10분짜리 주소로 파일 받기 (DL-03) — 주소가 곧 열쇠이므로 만료 · 서명만 봅니다 ──
+  app.get('/api/v1/files/:token', async (c) => {
+    const t = unpack(cfg.sessionSecret, c.req.param('token')); if (!t) throw E.forbidden('다운로드 주소가 만료되었습니다 — 악보함에서 다시 받아 주세요');
+    let bytes; try { bytes = await storage.get(t.k); } catch { throw E.notFound('파일이 없습니다 — 악보함에서 다시 받아 주세요'); }
+    await db.query('insert into download_log(issue_id,member_id,what,ip,ua) values($1,$2,$3,$4,$5)', [t.i || null, t.m || null, t.t || 'pdf', c.req.header('x-forwarded-for') || null, c.req.header('user-agent') || null]);
+    return c.body(bytes, 200, { 'Content-Type': t.t === 'txt' ? 'text/plain; charset=utf-8' : 'application/pdf', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(t.n)}`, 'Cache-Control': 'private, no-store' });
+  });
+}

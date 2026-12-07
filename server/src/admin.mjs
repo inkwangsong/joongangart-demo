@@ -1,0 +1,336 @@
+// 관리자 API — /api/admin/v1. 권한: viewer < manager < owner (A-01)
+import { E, ApiError, hashPw, checkPw, encPii, decPii, maskName, maskEmail } from './core.mjs';
+import { statementPdf, protect } from './pdf.mjs';
+import { PDFDocument } from 'pdf-lib';
+import { computeRoyalty } from '../../lib/royalty.mjs';
+import { nameKey, isEmail, isBirth6, contactState, newPayeeNames } from '../../lib/payee.mjs';
+import { csvText } from '../../lib/csv.mjs';
+import { zipBytes } from '../../lib/zip.mjs';
+
+const P = '/api/admin/v1';
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+const COMPANY = '중앙아트 J&A MUSIC';
+const ym = (m) => `${m.slice(0, 4)}년${m.slice(5)}월`;
+const slideCount = (t) => String(t).replace(/\r\n?/g, '\n').split(/\n\s*\n/).filter((b) => b.trim()).length;
+
+export function adminRoutes(app, { db, cfg, adapters }, h) {
+  const { storage, pg, mail } = adapters;
+
+  // ── 로그인 — 5회 실패 시 30분 잠금 (A-04), 접속 기록 (A-03) ──
+  app.post(`${P}/auth/login`, async (c) => {
+    const { email, password } = await h.body(c);
+    const [u] = await db.query('select * from admin_user where email=$1', [String(email || '')]);
+    const log = (ok) => db.query('insert into admin_login_log(email,ok,ip,ua) values($1,$2,$3,$4)', [String(email || ''), ok, c.req.header('x-forwarded-for') || null, c.req.header('user-agent') || null]);
+    if (u?.locked_until && new Date(u.locked_until) > new Date()) { await log(false); throw new ApiError(423, 'ADMIN_LOCKED', '로그인 5회 실패로 30분 동안 잠겼습니다'); }
+    if (!u || !checkPw(String(password || ''), u.pw_hash)) {
+      if (u) await db.query("update admin_user set fail_count = fail_count + 1, locked_until = case when fail_count + 1 >= 5 then now() + interval '30 minutes' else null end where id=$1", [u.id]);
+      await log(false); throw E.auth();
+    }
+    await db.query('update admin_user set fail_count=0, locked_until=null where id=$1', [u.id]); await log(true);
+    h.login(c, 'ja_admin_sid', { aid: u.id, role: u.role, name: u.name }, 8 * 3600);
+    return h.ok(c, { email: u.email, name: u.name, role: u.role });
+  });
+  app.post(`${P}/auth/logout`, (c) => { h.logout(c, 'ja_admin_sid'); return c.body(null, 204); });
+
+  // ── 악보 ──
+  const scoreOut = async (code) => {
+    const [s] = await db.query('select s.*, l.text lyrics from score s left join score_lyrics l on l.score_code=s.code where s.code=$1', [code]); if (!s) throw E.notFound('없는 악보입니다');
+    const rights = await db.query('select r.payee_id "payeeId", p.name, r.role, r.rate::float rate, r.note from score_right r join payee p on p.id=r.payee_id where r.score_code=$1 order by r.rate desc', [code]);
+    return { code: s.code, title: s.title, arr: s.arr, book: s.book_code, cat: s.cat, voice: s.voice, price: s.price, minCopies: s.min_copies, status: s.status, fileVersion: s.file_version, pages: s.pages, lyrics: s.lyrics || '', rights };
+  };
+  app.get(`${P}/scores`, async (c) => { h.admin(c); return h.ok(c, await db.query('select code, title, price, min_copies "minCopies", status, file_version "fileVersion" from score order by created_at desc, code')); });
+  app.get(`${P}/scores/:code`, async (c) => { h.admin(c); return h.ok(c, await scoreOut(c.req.param('code'))); });
+  app.post(`${P}/scores`, async (c) => {
+    const a = h.admin(c, 'manager'); const b = await h.body(c);
+    if (!/^[A-Z]{2}\d{5}$/.test(b.code || '')) throw E.validation('상품코드는 곡집 코드 2자 + 숫자 5자리입니다 (예: JA52001)', 'code');
+    if (!b.title) throw E.validation('곡명을 적어 주세요', 'title');
+    const [dup] = await db.query('select 1 from score where code=$1', [b.code]); if (dup) throw E.conflict('IN_USE', '이미 있는 상품코드입니다');
+    await db.query('insert into score(code,book_code,title,arr,cat,voice,price,min_copies) values($1,$2,$3,$4,$5,$6,$7,$8)', [b.code, b.book || null, b.title, b.arr || null, b.cat || null, b.voice || null, b.price ?? 1000, b.minCopies ?? 1]);
+    await h.audit(db, a, `score:${b.code}`, 'create', null, b);
+    return h.ok(c, await scoreOut(b.code), 201);
+  });
+  app.patch(`${P}/scores/:code`, async (c) => {
+    const a = h.admin(c, 'manager'); const b = await h.body(c); const code = c.req.param('code'); const before = await scoreOut(code);
+    const map = { title: 'title', arr: 'arr', cat: 'cat', voice: 'voice', price: 'price', minCopies: 'min_copies' }; const sets = []; const vals = [code];
+    for (const k of Object.keys(map)) if (k in b) { vals.push(b[k]); sets.push(`${map[k]}=$${vals.length}`); }
+    if ('price' in b && !(Number.isInteger(b.price) && b.price >= 0)) throw E.validation('판매가를 확인해 주세요', 'price');
+    if ('minCopies' in b && !(Number.isInteger(b.minCopies) && b.minCopies >= 1 && b.minCopies <= 999)) throw E.validation('최소 부수는 1~999입니다', 'minCopies');
+    if (sets.length) await db.query(`update score set ${sets.join(',')} where code=$1`, vals);   // 가격을 바꿔도 이미 끝난 주문은 주문 때 단가 그대로 (R-03)
+    await h.audit(db, a, `score:${code}`, 'update', before, b);
+    return h.ok(c, await scoreOut(code));
+  });
+  app.post(`${P}/scores/:code/publish`, async (c) => {
+    const a = h.admin(c, 'manager'); const s = await scoreOut(c.req.param('code'));
+    if (!s.fileVersion) throw E.rule('VALIDATION', '악보 PDF를 먼저 올려 주세요', 'file');     // 판매 시작에 필요한 3가지: PDF · 곡명 · 판매가
+    await db.query("update score set status='on_sale' where code=$1", [s.code]); await h.audit(db, a, `score:${s.code}`, 'publish');
+    return h.ok(c, await scoreOut(s.code));
+  });
+  app.post(`${P}/scores/:code/stop`, async (c) => {
+    const a = h.admin(c, 'manager'); const code = c.req.param('code'); await scoreOut(code);
+    await db.query("update score set status='stopped' where code=$1", [code]); await h.audit(db, a, `score:${code}`, 'stop');   // 이미 산 사람의 악보함에는 그대로 남습니다 (P-04)
+    return h.ok(c, await scoreOut(code));
+  });
+  app.delete(`${P}/scores/:code`, async (c) => {
+    const a = h.admin(c, 'manager'); const code = c.req.param('code'); await scoreOut(code);
+    const [sold] = await db.query('select 1 from order_item where score_code=$1 limit 1', [code]);
+    if (sold) throw E.conflict('SCORE_HAS_SALES', '판매 이력이 있어 지울 수 없습니다 — 판매중지를 써 주세요');
+    await db.tx(async (q) => { for (const t of ['score_right', 'score_lyrics', 'score_file']) await q.query(`delete from ${t} where score_code=$1`, [code]); await q.query('delete from score where code=$1', [code]); await h.audit(q, a, `score:${code}`, 'delete'); });
+    return c.body(null, 204);
+  });
+  /** PDF 올리기 · 교체 — 본문이 PDF 그대로(개발용 간소화. 실서비스는 임시 주소로 올린 뒤 uploadId로 연결) */
+  app.post(`${P}/scores/:code/file`, async (c) => {
+    const a = h.admin(c, 'manager'); const code = c.req.param('code'); const s = await scoreOut(code);
+    const bytes = Buffer.from(await c.req.arrayBuffer());
+    if (bytes.length > 20 * 1024 * 1024) throw E.rule('FILE_REJECTED', '20MB를 넘는 파일입니다');
+    let doc; try { doc = await PDFDocument.load(bytes); } catch { throw E.rule('FILE_REJECTED', 'PDF를 열 수 없습니다 — 암호가 걸려 있거나 손상된 파일입니다'); }
+    const version = s.fileVersion + 1; const key = `scores/${code}/v${version}.pdf`;
+    await storage.put(key, bytes);
+    await db.tx(async (q) => {
+      await q.query('insert into score_file(score_code,version,storage_key,pages,reason,notify,by_admin) values($1,$2,$3,$4,$5,$6,$7)', [code, version, key, doc.getPageCount(), c.req.query('reason') || null, c.req.query('notify') === '1', a.aid]);
+      await q.query('update score set file_version=$2, pages=$3 where code=$1', [code, version, doc.getPageCount()]);   // 다음 발급부터 새 파일. 지난 버전은 영구 보관 (P-05~07)
+      await h.audit(q, a, `score:${code}`, 'file', { version: s.fileVersion }, { version });
+    });
+    return h.ok(c, { version, pages: doc.getPageCount() });
+  });
+  app.put(`${P}/scores/:code/lyrics`, async (c) => {
+    const a = h.admin(c, 'manager'); const code = c.req.param('code'); await scoreOut(code); const text = String((await h.body(c)).text || '').trim();
+    if (!text) await db.query('delete from score_lyrics where score_code=$1', [code]);
+    else await db.query('insert into score_lyrics(score_code,text,slides,updated_by) values($1,$2,$3,$4) on conflict (score_code) do update set text=excluded.text, slides=excluded.slides, updated_by=excluded.updated_by, at=now()', [code, text, slideCount(text), a.aid]);
+    return h.ok(c, { slides: text ? slideCount(text) : 0 });
+  });
+  /** 곡의 권리자 — 명단에 없는 이름은 '연락처 필요'로 새로 만듭니다 (S-12) */
+  app.put(`${P}/scores/:code/rights`, async (c) => {
+    const a = h.admin(c, 'manager'); const code = c.req.param('code'); await scoreOut(code); const { rights = [] } = await h.body(c);
+    for (const [i, r] of rights.entries()) { if (!String(r.name || '').trim()) throw E.validation('이름을 적어 주세요', `rights[${i}].name`); if (!(r.rate >= 0 && r.rate <= 100)) throw E.validation('요율은 0~100입니다', `rights[${i}].rate`); }
+    const newPayees = await db.tx(async (q) => {
+      const all = await q.query('select id, name, name_key from payee');
+      const fresh = newPayeeNames(rights.map((r) => r.name), all.map((p) => p.name));
+      for (const n of fresh) { const [p] = await q.query("insert into payee(name,name_key,source) values($1,$2,'score') returning id, name, name_key", [n, nameKey(n)]); all.push(p); await q.query('insert into payee_log(payee_id,name,what,by_admin) values($1,$2,$3,$4)', [p.id, n, '악보 등록에서 새로 생김', a.aid]); }
+      await q.query('delete from score_right where score_code=$1', [code]);
+      for (const r of rights) await q.query('insert into score_right(score_code,payee_id,role,rate,note) values($1,$2,$3,$4,$5)', [code, all.find((p) => p.name_key === nameKey(r.name)).id, r.role, r.rate, r.note || null]);
+      await h.audit(q, a, `score:${code}`, 'rights', null, rights);
+      return fresh;
+    });
+    return h.ok(c, { rights: (await scoreOut(code)).rights, newPayees });
+  });
+
+  // ── 주문 · 환불 ──
+  app.get(`${P}/orders`, async (c) => {
+    h.admin(c);   // 이름 · 이메일은 서버가 가려서 내려줍니다 (M-08)
+    const rows = await db.query('select o.order_no, o.status, o.amount, o.paid_at, m.name, m.email from orders o join member m on m.id=o.member_id order by o.created_at desc limit 200');
+    return h.ok(c, rows.map((o) => ({ orderNo: o.order_no, status: o.status, amount: o.amount, paidAt: o.paid_at, buyer: maskName(o.name), email: maskEmail(o.email) })));
+  });
+  /** 환불 (owner) — 순서를 지킵니다 (F-05): ① PG 취소 → ② 성공 확인 → ③ 주문 상태 → ④ 악보함 권한 회수 → ⑤ 사본 폐기 */
+  app.post(`${P}/orders/:orderNo/refunds`, async (c) => {
+    const a = h.admin(c, 'owner'); const b = await h.body(c); const orderNo = c.req.param('orderNo');
+    const key = c.req.header('idempotency-key'); if (!key) throw E.validation('Idempotency-Key 헤더가 필요합니다');
+    const [dup] = await db.query('select response from idempotency where scope=$1 and key=$2', [`refund:${orderNo}`, key]); if (dup) return h.ok(c, dup.response, 201);
+    if (!['normal', 'defect'].includes(b.kind)) throw E.validation('환불 종류를 골라 주세요', 'kind');
+    const [o] = await db.query('select * from orders where order_no=$1', [orderNo]); if (!o) throw E.notFound('없는 주문입니다');
+    if (!['paid', 'partially_refunded'].includes(o.status)) throw E.rule('REFUND_NOT_ALLOWED', '결제 완료된 주문만 환불할 수 있습니다');
+    const items = await db.query("select i.*, exists(select 1 from issue x where x.order_item_id=i.id) downloaded from order_item i where i.order_no=$1 and i.id = any($2) and i.status='active'", [orderNo, b.itemIds || []]);
+    if (!items.length || items.length !== (b.itemIds || []).length) throw E.validation('환불할 곡을 확인해 주세요', 'itemIds');   // 곡 단위만 (F-04)
+    if (b.kind === 'normal') {
+      if (Date.now() - new Date(o.paid_at).getTime() > 7 * 86400e3) throw E.rule('REFUND_NOT_ALLOWED', '결제일로부터 7일이 지났습니다');           // F-01
+      if (items.some((i) => i.downloaded)) throw E.rule('REFUND_NOT_ALLOWED', '다운로드한 곡은 환불할 수 없습니다 — 파일 하자면 하자 환불로 처리해 주세요'); // F-02 · F-03
+    }
+    const amount = items.reduce((s, i) => s + i.amount, 0);
+    const r = await pg.cancel({ tid: o.pg_tid, amount, reason: b.reason || b.kind });                                                      // ①
+    if (!r.ok) {                                                                                                                            // ② 실패면 아무것도 바꾸지 않습니다
+      await db.query("insert into refund(order_no,item_ids,amount,kind,reason,status,by_admin) values($1,$2,$3,$4,$5,'failed',$6)", [orderNo, b.itemIds, amount, b.kind, b.reason || null, a.aid]);
+      throw new ApiError(502, 'PG_ERROR', '결제사에서 취소가 되지 않았습니다 — 주문은 그대로입니다');
+    }
+    const keys = await db.query('select storage_key from issue where order_item_id = any($1)', [b.itemIds]);
+    const out = await db.tx(async (q) => {
+      await q.query("update order_item set status='refunded', refunded_at=now() where id = any($1)", [b.itemIds]);                          // ④
+      const [{ n }] = await q.query("select count(*)::int n from order_item where order_no=$1 and status='active'", [orderNo]);
+      const status = n ? 'partially_refunded' : 'refunded';
+      await q.query('update orders set status=$2, refunded_at=now() where order_no=$1', [orderNo, status]);                                 // ③
+      await q.query("insert into refund(order_no,item_ids,amount,kind,reason,pg_cancel_tid,status,by_admin) values($1,$2,$3,$4,$5,$6,'done',$7)", [orderNo, b.itemIds, amount, b.kind, b.reason || null, r.cancelTid, a.aid]);
+      const res = { orderNo, amount, kind: b.kind, pgCancelTid: r.cancelTid, status: 'done', orderStatus: status };
+      await q.query('insert into idempotency(scope,key,response) values($1,$2,$3)', [`refund:${orderNo}`, key, JSON.stringify(res)]);
+      await h.audit(q, a, `order:${orderNo}`, 'refund', null, res);
+      return res;
+    });
+    for (const k of keys) await storage.del(k.storage_key);                                                                                // ⑤
+    return h.ok(c, out, 201);
+  });
+
+  // ── 권리자 (S-12) — owner만 ──
+  const payeeOut = (p) => ({ id: p.id, name: p.name, email: p.email, hasBirth: !!p.birth_enc, status: p.status, memo: p.memo, source: p.source, songs: p.songs ?? 0,
+    contact: contactState({ status: p.status, email: p.email, hasBirth: !!p.birth_enc }) });   // 생년월일 값은 내려주지 않습니다
+  const PAYEES = 'select p.*, (select count(*)::int from score_right r where r.payee_id=p.id) songs from payee p';
+  const plog = (q, a, p, what) => q.query('insert into payee_log(payee_id,name,what,by_admin) values($1,$2,$3,$4)', [p.id, p.name, what, a.aid]);
+  const onePayee = async (id) => { const [p] = await db.query(`${PAYEES} where p.id=$1`, [Number(id) || 0]); if (!p) throw E.notFound('없는 권리자입니다'); return p; };
+  const checkContact = (b) => { if (b.email && !isEmail(b.email)) throw E.validation('이메일 주소 형식을 확인해 주세요', 'email'); if (b.birth && !isBirth6(b.birth)) throw E.validation('생년월일은 숫자 6자리로 적어 주세요', 'birth'); };
+
+  app.get(`${P}/payees`, async (c) => {
+    h.admin(c, 'owner'); let rows = (await db.query(`${PAYEES} order by p.name`)).map(payeeOut);
+    if (c.req.query('need')) rows = rows.filter((p) => p.contact.startsWith('need'));
+    return h.ok(c, rows.sort((x, y) => Number(y.contact.startsWith('need')) - Number(x.contact.startsWith('need'))));
+  });
+  app.post(`${P}/payees`, async (c) => {
+    const a = h.admin(c, 'owner'); const b = await h.body(c); const name = String(b.name || '').trim();
+    if (!name) throw E.validation('이름을 적어 주세요', 'name'); checkContact(b);
+    const [dup] = await db.query('select name from payee where name_key=$1', [nameKey(name)]);
+    if (dup) throw E.conflict('PAYEE_DUPLICATE', `‘${dup.name}’ 님이 이미 있습니다 — 목록에서 수정해 주세요`);
+    const [p] = await db.query("insert into payee(name,name_key,email,birth_enc,memo,source) values($1,$2,$3,$4,$5,'manual') returning *", [name, nameKey(name), b.email || null, b.birth ? encPii(cfg.piiKey, b.birth) : null, b.memo || '']);
+    await plog(db, a, p, '직접 추가');
+    return h.ok(c, payeeOut(p), 201);
+  });
+  app.patch(`${P}/payees/:id`, async (c) => {
+    const a = h.admin(c, 'owner'); const b = await h.body(c); const p = await onePayee(c.req.param('id')); checkContact(b);
+    await db.tx(async (q) => {
+      if ('email' in b && (b.email || null) !== p.email) { await q.query('update payee set email=$2 where id=$1', [p.id, b.email || null]); await plog(q, a, p, `이메일 ${p.email || '(없음)'} → ${b.email || '(지움)'}`); }
+      if (b.birth) { await q.query('update payee set birth_enc=$2 where id=$1', [p.id, encPii(cfg.piiKey, b.birth)]); await plog(q, a, p, p.birth_enc ? '암호(생년월일) 바꿈' : '암호(생년월일) 등록'); }
+      if ('memo' in b && b.memo !== p.memo) { await q.query('update payee set memo=$2 where id=$1', [p.id, b.memo || '']); await plog(q, a, p, '메모 수정'); }
+      if (b.status && b.status !== p.status) { if (!['active', 'stopped'].includes(b.status)) throw E.validation('상태를 확인해 주세요', 'status'); await q.query('update payee set status=$2 where id=$1', [p.id, b.status]); await plog(q, a, p, b.status === 'stopped' ? '보내기 중지' : '보내기 다시 켬'); }
+    });
+    return h.ok(c, payeeOut(await onePayee(p.id)));
+  });
+  app.delete(`${P}/payees/:id`, async (c) => {
+    const a = h.admin(c, 'owner'); const p = await onePayee(c.req.param('id'));
+    const [used] = await db.query('select 1 from score_right where payee_id=$1 union all select 1 from statement_send where payee_id=$1 union all select 1 from royalty_line where payee_id=$1 limit 1', [p.id]);
+    if (used) throw E.conflict('PAYEE_HAS_HISTORY', '맡은 곡이나 보낸 명세서가 있어 지울 수 없습니다 — 중지로 바꿔 주세요');
+    await db.tx(async (q) => { await plog(q, a, p, '지움'); await q.query('delete from payee where id=$1', [p.id]); });
+    return c.body(null, 204);
+  });
+  /** 같은 사람 합치기 — 맡은 곡과 비어 있는 연락처를 옮기고 원래 것은 없앱니다. 확정된 달의 금액은 바뀌지 않습니다 */
+  app.post(`${P}/payees/:id{[0-9]+:merge}`, async (c) => {
+    const a = h.admin(c, 'owner'); const from = await onePayee(parseInt(c.req.param('id'), 10)); const into = await onePayee((await h.body(c)).intoId);
+    if (from.id === into.id) throw E.validation('다른 권리자를 골라 주세요', 'intoId');
+    const moved = await db.tx(async (q) => {
+      await q.query('delete from score_right a using score_right b where a.payee_id=$1 and b.payee_id=$2 and a.score_code=b.score_code and a.role=b.role', [from.id, into.id]);
+      const r = await q.query('update score_right set payee_id=$2 where payee_id=$1 returning 1', [from.id, into.id]);
+      await q.query('update payee set email=coalesce(email,$2), birth_enc=coalesce(birth_enc,$3) where id=$1', [into.id, from.email, from.birth_enc]);
+      for (const t of ['statement_send', 'royalty_line']) await q.query(`update ${t} set payee_id=$2 where payee_id=$1`, [from.id, into.id]);
+      await plog(q, a, into, `‘${from.name}’과 합침 — 곡 ${r.length}개를 옮김`); await q.query('delete from payee where id=$1', [from.id]);
+      return r.length;
+    });
+    return h.ok(c, { into: payeeOut(await onePayee(into.id)), movedRights: moved });
+  });
+  /** 엑셀(CSV)로 한 번에 — 이름,이메일,생년월일,메모. 없는 이름은 추가, 있는 이름은 비어 있는 칸만 채움(이메일은 바뀌면 고치고 기록) */
+  app.post(`${P}/payees:import`, async (c) => {
+    const a = h.admin(c, 'owner'); const lines = (await c.req.text()).replace(/^﻿/, '').split(/\r?\n/).map((l) => l.split(',').map((x) => x.replace(/^"|"$/g, '').trim()));
+    const res = { added: 0, updated: 0, skipped: [] };
+    await db.tx(async (q) => {
+      for (const [i, [name, email = '', birth = '', memo = '']] of lines.entries()) {
+        if (!name || /^이름/.test(name)) continue;
+        if ((email && !isEmail(email)) || (birth && !isBirth6(birth))) { res.skipped.push({ line: i + 1, reason: email && !isEmail(email) ? '이메일 형식' : '생년월일 형식' }); continue; }
+        const [p] = await q.query('select * from payee where name_key=$1', [nameKey(name)]);
+        if (!p) { const [n] = await q.query("insert into payee(name,name_key,email,birth_enc,memo,source) values($1,$2,$3,$4,$5,'import') returning *", [name, nameKey(name), email || null, birth ? encPii(cfg.piiKey, birth) : null, memo]); await plog(q, a, n, '엑셀로 추가'); res.added += 1; continue; }
+        let ch = false;
+        if (email && email !== p.email) { await q.query('update payee set email=$2 where id=$1', [p.id, email]); await plog(q, a, p, `엑셀로 이메일 ${p.email || '(없음)'} → ${email}`); ch = true; }
+        if (birth && !p.birth_enc) { await q.query('update payee set birth_enc=$2 where id=$1', [p.id, encPii(cfg.piiKey, birth)]); await plog(q, a, p, '엑셀로 암호(생년월일) 등록'); ch = true; }
+        if (memo && !p.memo) { await q.query('update payee set memo=$2 where id=$1', [p.id, memo]); ch = true; }
+        if (ch) res.updated += 1;
+      }
+    });
+    return h.ok(c, res);
+  });
+  app.get(`${P}/payees/:id/logs`, async (c) => { h.admin(c, 'owner'); return h.ok(c, await db.query('select what, at from payee_log where payee_id=$1 order by id desc', [Number(c.req.param('id')) || 0])); });
+
+  // ── 저작권료 (S-04~08 · S-10~12) — owner만 ──
+  /** 그 달 곡별 순판매 — 결제된 달에 더하고, 환불은 환불이 일어난 달에 뺍니다 (S-06) */
+  async function monthSales(month) {
+    const rows = await db.query(`
+      select score_code code, sum(copies)::int copies, sum(amount)::int amount from (
+        select i.score_code, i.copies, i.amount from order_item i join orders o on o.order_no=i.order_no
+          where o.paid_at is not null and to_char(o.paid_at at time zone 'Asia/Seoul','YYYY-MM')=$1
+        union all
+        select i.score_code, -i.copies, -i.amount from order_item i
+          where i.refunded_at is not null and to_char(i.refunded_at at time zone 'Asia/Seoul','YYYY-MM')=$1
+      ) t group by score_code`, [month]);
+    return Object.fromEntries(rows.map((r) => [r.code, { copies: r.copies, amount: r.amount }]));
+  }
+  async function royaltyMonth(month) {
+    if (!MONTH.test(month)) throw E.validation('정산 월은 2026-10 형식입니다', 'month');
+    const [rm] = await db.query('select * from royalty_month where month=$1', [month]);
+    const payees = await db.query(PAYEES); let rows; let totals;
+    if (rm?.status === 'confirmed') {            // 확정된 달은 그때 복사해 둔 값만 봅니다
+      const lines = await db.query('select * from royalty_line where month=$1', [month]); const by = new Map();
+      for (const l of lines) { const p = by.get(l.payee_id) || { payeeId: l.payee_id, name: l.payee_name, roles: [], lines: [], copies: 0, pay: 0 }; if (!p.roles.includes(l.role)) p.roles.push(l.role); p.lines.push({ code: l.score_code, title: l.title, role: l.role, rate: Number(l.rate), copies: l.copies, sales: l.sales, pay: l.pay }); p.copies += l.copies; p.pay += l.pay; by.set(l.payee_id, p); }
+      rows = [...by.values()].sort((x, y) => y.pay - x.pay); totals = { totalCopies: rm.total_copies, totalPay: rm.total_pay };
+    } else {
+      const sales = await monthSales(month);
+      const rr = await db.query('select r.score_code, r.role, r.rate::float rate, p.id, p.name, s.title from score_right r join payee p on p.id=r.payee_id join score s on s.code=r.score_code');
+      const rights = {}; const titles = {}; const ids = {};
+      for (const r of rr) { (rights[r.score_code] ||= []).push({ role: r.role, name: r.name, rate: r.rate }); titles[r.score_code] = r.title; ids[r.name] = r.id; }
+      const calc = computeRoyalty(sales, rights, () => 0);
+      rows = calc.payees.map((p) => ({ payeeId: ids[p.name], name: p.name, roles: p.roles, lines: p.lines.map((l) => ({ ...l, title: titles[l.code] })), copies: p.copies, pay: p.pay }));
+      totals = { totalCopies: calc.totalCopies, totalPay: calc.totalPay };
+    }
+    const sends = await db.query('select distinct on (payee_id) payee_id, status, to_email, error, at from statement_send where month=$1 order by payee_id, id desc', [month]);
+    return { month, status: rm?.status || 'draft', ...totals, payees: rows.map((p) => {
+      const info = payees.find((x) => x.id === p.payeeId); const s = sends.find((x) => x.payee_id === p.payeeId);
+      return { id: p.payeeId, name: p.name, roles: p.roles, songs: p.lines.length, copies: p.copies, pay: p.pay, lines: p.lines,
+        contact: info ? payeeOut(info).contact : 'need_email', send: s ? { status: s.status, to: s.to_email, error: s.error, at: s.at } : null };
+    }) };
+  }
+  async function confirmMonth(q, a, month, data) {
+    await q.query("insert into royalty_month(month,status,total_copies,total_pay,confirmed_by,confirmed_at) values($1,'confirmed',$2,$3,$4,now())", [month, data.totalCopies, data.totalPay, a.aid]);
+    for (const p of data.payees) for (const l of p.lines) await q.query('insert into royalty_line(month,payee_id,payee_name,score_code,title,role,rate,copies,sales,pay) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [month, p.id, p.name, l.code, l.title, l.role, l.rate, l.copies, l.sales, l.pay]);
+    await h.audit(q, a, `royalty:${month}`, 'confirm', null, { totalPay: data.totalPay });
+  }
+  app.get(`${P}/royalty/:month`, async (c) => { h.admin(c, 'owner'); return h.ok(c, await royaltyMonth(c.req.param('month'))); });
+  app.post(`${P}/royalty/:month/confirm`, async (c) => {
+    const a = h.admin(c, 'owner'); const month = c.req.param('month'); const data = await royaltyMonth(month);
+    if (data.status === 'confirmed') throw E.conflict('MONTH_CONFIRMED', '이미 확정된 달입니다 — 금액은 다시 계산하지 않습니다');
+    await db.tx((q) => confirmMonth(q, a, month, data));
+    return h.ok(c, await royaltyMonth(month));
+  });
+  /** 전체 정산표 — 권리자별 · 곡별. 수식 주입을 막습니다(lib/csv). 실서비스는 XLSX */
+  app.get(`${P}/royalty/:month/export.csv`, async (c) => {
+    h.admin(c, 'owner'); const d = await royaltyMonth(c.req.param('month'));
+    const rows = [['권리자', '상품 코드', '곡명', '역할', '요율(%)', '부수', '판매액(원)', '지급액(원)']];
+    for (const p of d.payees) for (const l of p.lines) rows.push([p.name, l.code, l.title, l.role, l.rate, l.copies, l.sales, l.pay]);
+    rows.push(['합계', '', '', '', '', d.totalCopies, '', d.totalPay]);
+    return c.body(Buffer.from('﻿' + csvText(rows), 'utf8'), 200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`저작권료_${ym(d.month)}.csv`)}` });
+  });
+  /** 한 사람 명세서 PDF — 생년월일이 있으면 그 6자리로 잠급니다 */
+  async function statementFor(d, p) {
+    const pdf = await statementPdf({ company: COMPANY, month: ym(d.month), issued: new Date().toISOString().slice(0, 10), payee: p.name, lines: p.lines, total: p.pay });
+    const [info] = await db.query('select birth_enc from payee where id=$1', [p.id]);
+    return info?.birth_enc ? protect(pdf, decPii(cfg.piiKey, info.birth_enc), cfg.pdfOwnerPw) : Buffer.from(pdf);
+  }
+  const fnStmt = (d, p) => `지급명세서_${ym(d.month)}_${p.name}.pdf`;
+  app.get(`${P}/royalty/:month/payees/:id/statement.pdf`, async (c) => {
+    h.admin(c, 'owner'); const d = await royaltyMonth(c.req.param('month')); const p = d.payees.find((x) => x.id === Number(c.req.param('id'))); if (!p) throw E.notFound('이 달 지급 내역이 없는 권리자입니다');
+    return c.body(await statementFor(d, p), 200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(fnStmt(d, p))}` });
+  });
+  app.get(`${P}/royalty/:month/statements.zip`, async (c) => {
+    h.admin(c, 'owner'); const d = await royaltyMonth(c.req.param('month')); const files = [];
+    for (const p of d.payees) files.push({ name: fnStmt(d, p), data: new Uint8Array(await statementFor(d, p)) });
+    return c.body(zipBytes(files), 200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`중앙아트_저작권료_${ym(d.month)}_사람별.zip`)}` });
+  });
+  /** 메일로 보내기 (S-11) — 한 통에 받는 사람 한 명, 그 사람 명세서만. 연락처가 없거나 중지된 사람은 건너뜁니다.
+      지금은 요청 안에서 바로 보냅니다. 실서비스는 대기열에 넣고 작업자가 보내도록 바꿉니다(응답 모양은 같음) */
+  app.post(`${P}/royalty/:month/sends`, async (c) => {
+    const a = h.admin(c, 'owner'); const month = c.req.param('month'); const b = await h.body(c);
+    const key = c.req.header('idempotency-key'); if (!key) throw E.validation('Idempotency-Key 헤더가 필요합니다');
+    const [dup] = await db.query('select response from idempotency where scope=$1 and key=$2', [`send:${month}`, key]); if (dup) return h.ok(c, dup.response, 202);
+    let d = await royaltyMonth(month);
+    if (d.status !== 'confirmed') { await db.tx((q) => confirmMonth(q, a, month, d)); d = await royaltyMonth(month); }   // 보내는 순간 그 달은 확정
+    const res = { queued: 0, sent: 0, failed: 0, skipped: [] };
+    for (const id of b.payeeIds || []) {
+      const p = d.payees.find((x) => x.id === id); if (!p) { res.skipped.push({ payeeId: id, reason: 'NOT_FOUND' }); continue; }
+      if (p.contact !== 'ok') { res.skipped.push({ payeeId: id, reason: p.contact === 'stopped' ? 'PAYEE_STOPPED' : 'PAYEE_NO_CONTACT' }); continue; }
+      const [info] = await db.query('select email from payee where id=$1', [id]); const file = fnStmt(d, p);
+      const r = await mail.send({ to: info.email, subject: `[중앙아트] ${ym(month)} 저작권료 지급 명세서 — ${p.name} 님`,
+        text: `${p.name} 님, 안녕하세요. ${COMPANY}입니다.\n${ym(month)} 저작권료 지급 명세서를 보내 드립니다. 이번 달 지급액은 ${p.pay.toLocaleString('ko-KR')}원입니다.\n첨부 파일은 생년월일 6자리를 넣으면 열립니다.`,
+        attachments: [{ name: file, data: await statementFor(d, p) }] });
+      await db.query('insert into statement_send(month,payee_id,to_email,files,status,error,by_admin) values($1,$2,$3,$4,$5,$6,$7)', [month, id, info.email, [file], r.ok ? 'sent' : 'failed', r.ok ? null : r.error, a.aid]);
+      res.queued += 1; res[r.ok ? 'sent' : 'failed'] += 1;
+    }
+    await db.query('insert into idempotency(scope,key,response) values($1,$2,$3)', [`send:${month}`, key, JSON.stringify(res)]);
+    return h.ok(c, res, 202);
+  });
+  app.get(`${P}/royalty/:month/sends`, async (c) => {
+    h.admin(c, 'owner');
+    return h.ok(c, await db.query('select payee_id "payeeId", to_email "to", files, status, error, at from statement_send where month=$1 order by id desc', [c.req.param('month')]));
+  });
+}
+
+/** 관리자 계정 만들기 — 시드 · 운영 초기 설정에서 씁니다 */
+export const createAdmin = (db, { email, name, password, role }) =>
+  db.query('insert into admin_user(email,name,pw_hash,role) values($1,$2,$3,$4) on conflict (email) do nothing', [email, name, hashPw(password), role]);
