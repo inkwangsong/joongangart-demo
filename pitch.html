@@ -41,17 +41,9 @@ img{display:block;max-width:100%}
 .pill-nav a.doc{font-size:13px;color:var(--ink);font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--ln);margin-left:4px}
 .pill-nav a.doc:hover{background:var(--gray)}
 .pill-nav .go{background:var(--lime);color:var(--ink);font-weight:800;font-size:13px;padding:7px 14px;border-radius:999px;margin-left:4px}
-.go-dd{position:relative}
-.go-dd summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:4px;user-select:none}
-.go-dd summary::-webkit-details-marker{display:none}
-.go-dd summary svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
-.go-dd[open] summary svg{transform:rotate(180deg)}
-.go-menu{position:absolute;right:0;top:calc(100% + 10px);min-width:232px;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:6px;
-  box-shadow:0 14px 36px rgba(18,41,45,.16);display:grid;gap:2px;white-space:normal}
-.go-menu a{display:grid;gap:2px;padding:10px 12px;border-radius:11px;color:var(--ink)}
-.go-menu a:hover,.go-menu a:focus-visible{background:var(--gray)}
-.go-menu b{font-size:14px;font-weight:800}
-.go-menu span{font-size:12px;color:var(--tx2)}
+.pill-nav .go2{background:var(--ink);color:#fff;margin-left:2px}
+@media(max-width:480px){.pill-nav a.m{display:none}}   /* 좁은 화면: 시안 버튼 둘을 살리고 같은 페이지 안 이동은 뺍니다 */
+.pill-nav .go:hover{filter:brightness(.96)}
 
 /* ── 첫 화면 ── */
 .hero{text-align:center;padding:96px 0 28px}
@@ -430,13 +422,8 @@ img{display:block;max-width:100%}
   <a class="m" href="#cust">악보몰</a>
   <a class="m" href="#admin">관리자</a>
   <a class="doc" href="docs.html#hub" target="_blank" rel="noopener">기획 문서 ↗</a>
-  <details class="go-dd" id="goDd">
-    <summary class="go">시안 열기<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg></summary>
-    <div class="go-menu" role="menu">
-      <a role="menuitem" href="sheet.html" target="_blank" rel="noopener"><b>악보몰 시안</b><span>고객이 찾고 사고 받는 화면</span></a>
-      <a role="menuitem" href="admin.html" target="_blank" rel="noopener"><b>관리자 시안</b><span>악보 등록 · 주문 · 저작권료 정산</span></a>
-    </div>
-  </details>
+  <a class="go" href="sheet.html" target="_blank" rel="noopener">악보몰 시안</a>
+  <a class="go go2" href="admin.html" target="_blank" rel="noopener">관리자 시안</a>
 </nav>
 
 <header class="hero w" id="top">
@@ -861,13 +848,6 @@ img{display:block;max-width:100%}
   }
 
 })();
-</script>
-<script>
-(function(){var d=document.getElementById('goDd');if(!d)return;
-document.addEventListener('click',function(e){if(d.open&&!d.contains(e.target))d.open=false});
-d.querySelectorAll('.go-menu a').forEach(function(a){a.addEventListener('click',function(){d.open=false})});
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&d.open){d.open=false;d.querySelector('summary').focus()}});
-window.addEventListener('scroll',function(){if(d.open&&document.getElementById('nav').getAttribute('data-hide')==='1')d.open=false},{passive:true});})();
 </script>
 </body>
 </html>
