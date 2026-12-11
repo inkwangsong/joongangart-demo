@@ -4,7 +4,7 @@
 **서버 없이 브라우저에서만 도는 프로토타입**이며, 데이터는 모두 예시입니다.
 
 - 배포: https://inkwangsong.github.io/joongangart-demo/
-- 개발자는 [개발 착수 안내](https://inkwangsong.github.io/joongangart-demo/docs.html#kickoff)부터 보세요.
+- 개발자 · QA는 [개발 · QA 착수](https://inkwangsong.github.io/joongangart-demo/docs.html#kickoff)부터 보세요.
 
 ## 페이지
 
@@ -14,7 +14,7 @@
 | `sheet.html` | 고객 사이트 시안 |
 | `admin.html` | 관리자 시안 — 로그인 화면의 ‘테스트 계정’ 버튼 |
 | `pitch.html` | 소개 페이지(화면 · 영상) |
-| `docs.html` | 기획 문서 13종 — 개발 착수 안내 · 요구사항 · 기능 · 유저플로우 · 정책 · 상세 기획서 · 서버 · API 명세 · QA 계획서 · 기술 검토서 등 |
+| `docs.html` | 기획 문서 8종 — 회의 자료 · 개인정보 · 법률 자문 · 개발 · QA 착수 · 요구사항 · 기능 · 흐름 · 기본 정책서 · 상세 기획서 · 기술 · 서버 명세 · 디자인 가이드 |
 | `openapi.yaml` | API 정의(OpenAPI 3.1) |
 
 ## 코드
@@ -24,13 +24,14 @@ src/shop.jsx        고객 시안 (React 18, 한 파일)
 src/admin.jsx       관리자 시안 (한 파일)
 scripts/build.mjs   src → sheet.html · admin.html (esbuild)
 lib/                시안에서 떼어 낸 순수 함수 — 가사 TXT · 저작권료 계산 · 권리자 · CSV · ZIP
-test/               lib 테스트server/             서버 — API 82개 동작 구현 + 테스트 26개. 고객 화면의 구매 흐름이 실제로 붙어 있음 (server/README.md)
+test/               lib 테스트 · 기획 문서 검사
+server/             서버 — API 82개 동작 구현 + 테스트 26개. 고객 화면의 구매 흐름이 실제로 붙어 있음 (server/README.md)
 ```
 
 ```
 npm install
 npm run build     # src/*.jsx → sheet.html · admin.html
-npm test          # lib 테스트
+npm test          # lib 테스트 + 기획 문서 번호 · 링크 검사
 npm run serve     # http://localhost:4173
 
 cd server && npm install
