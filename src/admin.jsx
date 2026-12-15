@@ -8,34 +8,25 @@ import {
   Loader2, Clock, Mail, Archive, RotateCcw,
 } from 'lucide-react';
 
-/* ── 메뉴 (그룹형) ── */
+/* ── 메뉴 ──
+   2026.12 피드백 "관리자가 너무 복잡하다" — 메뉴 15개를 7개로 줄였습니다.
+   예전 메뉴는 없애지 않고 그 메뉴 안의 탭이 됩니다. 탭 키는 예전 메뉴 키 그대로라, adGo('books') 같은 이동이 그대로 됩니다. */
 const NAV = [
-  { g: '현황', items: [{ k: 'dash', n: '대시보드', i: LayoutDashboard }] },
-  { g: '상품', items: [
-    /* 자주 쓰는 순서 — 악보 → 곡집 → 분류(상품 구조), 그 뒤에 진열용인 컬렉션 */
-    { k: 'scores', n: '악보 관리', i: Music, badge: true },
-    { k: 'books', n: '곡집 관리', i: Library },
-    { k: 'cats', n: '분류 관리', i: FolderTree },
-    { k: 'colls', n: '컬렉션 기획전', i: Sparkles },
-  ]},
-  { g: '판매', items: [
-    { k: 'orders', n: '주문 관리', i: ShoppingBag, badge: true },
-    { k: 'downloads', n: '다운로드 이력', i: Download },
-    { k: 'settle', n: '정산', i: Receipt },
-    /* 작곡 · 편곡자에게 나가는 돈. 발급 기록이 그대로 원장이 됩니다 (2026.11 대표님 요청) */
-    { k: 'royalty', n: '저작권료 정산', i: Coins },
-  ]},
-  { g: '화면 관리', items: [
-    { k: 'home', n: '홈 편성', i: Home },
-    { k: 'menu', n: '메뉴 구성', i: MenuIco },
-    { k: 'guide', n: '이용안내 · FAQ', i: HelpCircle },
-    { k: 'policy', n: '약관 · 정책', i: FileText },
-  ]},
-  { g: '운영', items: [
-    { k: 'members', n: '회원', i: Users },
-    { k: 'settings', n: '기본 설정', i: Settings },
-  ]},
+  { k: 'dash', n: '홈', i: LayoutDashboard, tabs: [['dash', '오늘']] },
+  { k: 'scores', n: '악보', i: Music, badge: true,
+    tabs: [['scores', '악보'], ['books', '곡집'], ['cats', '분류'], ['colls', '기획전']] },
+  { k: 'orders', n: '주문', i: ShoppingBag, badge: true,
+    tabs: [['orders', '주문'], ['downloads', '다운로드 이력']] },
+  /* 저작권료: 작곡 · 편곡자에게 나가는 돈. 발급 기록이 그대로 원장이 됩니다 (2026.11 대표님 요청) */
+  { k: 'settle', n: '정산', i: Receipt, tabs: [['settle', '매출'], ['royalty', '저작권료']] },
+  { k: 'home', n: '화면 관리', i: Home,
+    tabs: [['home', '홈 편성'], ['menu', '메뉴'], ['guide', '이용안내 · FAQ'], ['policy', '약관 · 정책']] },
+  { k: 'members', n: '회원', i: Users, tabs: [['members', '회원']] },
+  { k: 'settings', n: '설정', i: Settings, tabs: [['settings', '기본 설정']] },
 ];
+/* 지금 화면(탭 키)이 들어 있는 메뉴 */
+const navOf = (k) => NAV.find((n) => n.tabs.some(([t]) => t === k)) || NAV[0];
+const tabName = (k) => (navOf(k).tabs.find(([t]) => t === k) || [])[1];
 
 /* ══ 권리자 — 곡마다의 작곡 · 작사 · 편곡과 지분 ══
    악보 등록 > 권리자에서 입력합니다. 저작권료 정산이 이 지분으로 지급액을 나눕니다.
@@ -63,10 +54,10 @@ const ROY_TITLE = {
 };
 /* 역할별 기본 요율 — 작곡과 편곡은 요율이 다릅니다(2026.11 대표님).
    악보를 등록할 때 역할을 고르면 이 값이 자동으로 들어가고, 곡마다 고칠 수 있습니다.
-   기본 설정 > 저작권료 요율에서 바꿉니다. */
+   설정 > 저작권료 요율에서 바꿉니다. */
 const ROLE_RATE = { '작곡': 8, '작사': 2, '작사 · 작곡': 10, '편곡': 5, '원곡': 3 };
 const ROLES = ['작곡', '작사', '작사 · 작곡', '편곡', '원곡'];
-/* 발행처 — 기본 설정 > 사업자 정보와 같은 값입니다. 지급 명세서 머리에 들어갑니다 */
+/* 발행처 — 설정 > 사업자 정보와 같은 값입니다. 지급 명세서 머리에 들어갑니다 */
 const BIZ = {
   company: '(주)중앙아트 제이앤에이뮤직', ceo: '안진영', bizNo: '105-87-09404',
   addr: '경기도 파주시 문발로 475', tel: '1661-0504', mail: 'finance@joongangart.com',
@@ -299,7 +290,7 @@ const CAT_DATA = [
 ];
 const CATS = CAT_DATA.map((c) => c.n);
 
-/* 편성·반주 코드표 — 분류 관리 > 편성·반주에서 편집.
+/* 편성·반주 코드표 — 악보 › 분류 > 편성·반주에서 편집.
    악보 등록의 선택지와 상세 페이지 설명 문구가 모두 여기서 나옵니다. */
 const VOICE_DATA = [
   { v: 'SATB', d: '혼성 4부 합창', use: 21 }, { v: 'SAB', d: '혼성 3부 합창', use: 6 },
@@ -335,7 +326,7 @@ const QUICK_MAX = 8;   /* 한 줄이 벽이 되지 않는 선 */
 const VOICES = VOICE_DATA.map((x) => x.v);
 const ACCS = ACC_DATA.map((x) => x.v);
 
-/* 절기 — 분류 관리 > 절기에서 편집. 이름·설명·날짜·노출.
+/* 절기 — 악보 › 분류 > 절기에서 편집. 이름·설명·날짜·노출.
    악보 등록의 절기 선택지, 홈의 바로 찾기, 이번 절기 준비가 모두 이 목록을 씁니다. */
 const SEASON_DATA = [
   { n: '일반예배', d: '연중 주일 예배', date: '', on: true, use: 20 },
@@ -688,6 +679,44 @@ const CSS = `
 .ad-tbl th[data-sort] i{font-style:normal;margin-left:3px;opacity:.35;font-size:10px;}
 .ad-tbl th[data-sort][data-on="1"]{color:var(--pt);}
 .ad-tbl th[data-sort][data-on="1"] i{opacity:1;}
+.ad-subtabs{display:inline-flex;gap:4px;background:var(--bg2,#F2F3F7);border-radius:10px;padding:4px;margin-bottom:var(--s3);flex-wrap:wrap;}
+.ad-subtabs button{padding:8px 14px;border-radius:7px;font-size:13px;font-weight:600;color:var(--tx2);display:inline-flex;align-items:center;gap:6px;}
+.ad-subtabs button[data-on="1"]{background:#fff;color:var(--pt);box-shadow:0 1px 3px rgba(0,0,0,.08);}
+.ad-subtabs em{font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;background:var(--tint);color:var(--pt);}
+.ad-subtabs em[data-k="warn"]{background:#FDECEC;color:#C0392B;}
+.ad-empty-p{background:#fff;border:1px dashed var(--ln);border-radius:var(--r2);padding:40px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;}
+.ad-empty-p b{font-size:15px;}
+.ad-empty-p span{font-size:13px;color:var(--tx3);}
+.ad-empty-p .ad-bt{margin-top:8px;}
+.ad-todo{background:#fff;border:1px solid var(--ln);border-radius:var(--r2);margin-bottom:var(--s3);overflow:hidden;}
+.ad-todo-h{display:flex;align-items:baseline;gap:10px;padding:16px 20px 10px;}
+.ad-todo-h b{font-size:16px;font-weight:700;letter-spacing:-.4px;}
+.ad-todo-h span{font-size:12.5px;color:var(--tx3);}
+.ad-todo-l{display:flex;flex-direction:column;}
+.ad-todo-l button{display:flex;align-items:center;gap:12px;padding:13px 20px;border-top:1px solid var(--ln2,#F0F0F0);text-align:left;width:100%;}
+.ad-todo-l button:hover{background:var(--tint);}
+.ad-todo-l button>i{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--tint);color:var(--pt);}
+.ad-todo-l button[data-k="urgent"]>i{background:#FDECEC;color:#C0392B;}
+.ad-todo-l button>span{flex:1;min-width:0;}
+.ad-todo-l button>span b{display:block;font-size:14px;font-weight:700;letter-spacing:-.3px;}
+.ad-todo-l button>span small{display:block;font-size:12px;color:var(--tx3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ad-todo-l button>em{flex:none;font-style:normal;font-size:12.5px;font-weight:600;color:var(--pt);display:inline-flex;align-items:center;gap:2px;}
+.ad-todo-l button>em{}
+@media (max-width:480px){.ad-todo-l button>em{font-size:0;gap:0;}.ad-todo-l button{padding:12px 14px;}}
+.ad-todo-ok{padding:14px 20px 18px;font-size:13px;color:#1C7A3E;}
+.ad-mtabs{display:flex;gap:2px;border-bottom:1px solid var(--ln);margin:-4px 0 var(--s3);overflow-x:auto;scrollbar-width:none;}
+.ad-mtabs::-webkit-scrollbar{display:none;}
+.ad-mtabs button{flex:none;padding:10px 14px 11px;font-size:13.5px;font-weight:600;color:var(--tx3);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;}
+.ad-mtabs button:hover{color:var(--tx);}
+.ad-mtabs button[data-on="1"]{color:var(--pt);border-bottom-color:var(--pt);}
+.ad-sh-b{width:100%;text-align:left;cursor:pointer;}
+.ad-sh-b:hover b{color:var(--pt);}
+.ad-sh-t{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-style:normal;font-size:12px;font-weight:600;color:var(--pt);white-space:nowrap;}
+.ad-sect[data-fold="1"] .ad-sh{border-bottom:0;}
+.ad-more-l{margin:var(--s4) 0 var(--s2);padding-top:var(--s3);border-top:1px dashed var(--ln);}
+.ad-more-l b{display:block;font-size:14px;font-weight:700;letter-spacing:-.3px;}
+.ad-more-l span{display:block;font-size:12.5px;color:var(--tx3);margin-top:2px;}
+.ad-rights-nb{display:block;margin:6px 0 2px;font-size:12px;}
 .ad-steps{background:var(--tint);border:1px solid #D8DEF5;border-radius:var(--r2);
   padding:14px 16px;margin-bottom:var(--s3);}
 .ad-steps[data-all="1"]{background:#EFF8F1;border-color:#CBE5D2;}
@@ -1676,7 +1705,19 @@ button.ad-pick{width:100%;text-align:left;font:inherit;cursor:pointer;}
 .ad-hm[data-open="0"] .ad-hint{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;}
 .ad-hm{margin-top:6px;}
 .ad-hm-b{flex-shrink:0;background:none;border:none;padding:0;font:inherit;font-size:12px;font-weight:700;color:var(--pt);cursor:pointer;white-space:nowrap;line-height:1.7;}
+.ad-todo-l button{border:0;background:#fff;font:inherit;color:inherit;cursor:pointer;}
+.ad-sh-b{border:0;background:#fff;font:inherit;color:inherit;border-radius:var(--r2) var(--r2) 0 0;}
+.ad-sect[data-fold="1"] .ad-sh-b{border-radius:var(--r2);}
+.ad-mtabs button,.ad-subtabs button{border:0;background:none;font-family:inherit;cursor:pointer;}
+.ad-mtabs button{border-bottom:2px solid transparent;}
+.ad-mtabs button[data-on="1"]{border-bottom-color:var(--pt);}
+.ad-subtabs button[data-on="1"]{background:#fff;}
 .ad-note-c{align-items:flex-start;}
+.ad-note-x{flex:none;margin-left:6px;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--tx3);background:none;border:0;cursor:pointer;}
+.ad-note-x:hover{background:rgba(0,0,0,.06);color:var(--tx);}
+.ad-help-b{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px;border-radius:8px;border:1px solid var(--ln);background:#fff;font-size:12.5px;font-weight:600;color:var(--tx3);white-space:nowrap;}
+@media (max-width:900px){.ad-help-b span{display:none;}.ad-help-b{padding:0 8px;}}
+.ad-help-b[data-on="1"]{color:var(--pt);border-color:#C9D2F3;background:var(--tint);}
 .ad-note-in{display:flex;align-items:flex-start;gap:8px;flex:1;min-width:0;}
 .ad-note-c[data-open="0"] .ad-note-in > span{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;}
 .ad-note-c .ad-hm-b{margin-left:8px;}
@@ -2224,13 +2265,36 @@ function HintMore({ children, style }) {
     </div>
   );
 }
-function AdNote({ children, style }) {
+/* 화면 맨 위 안내(page)는 2026.12부터 닫을 수 있습니다 — "안내가 너무 많다"는 피드백.
+   한 번 닫으면 다음에도 닫혀 있고, 상단의 ‘안내’ 버튼으로 모두 다시 켜거나 끌 수 있습니다.
+   화면 중간의 안내(page 없음)는 그 자리에서 판단에 필요한 내용이라 닫지 않습니다. */
+const AD_HELP = { on: true, hid: new Set(), subs: new Set() };
+try {
+  const v = JSON.parse(localStorage.getItem('ja-ad-help') || 'null');
+  if (v) { AD_HELP.on = v.on !== false; AD_HELP.hid = new Set(v.hid || []); }
+} catch (e) { /* 저장소를 못 쓰면 늘 켜 둡니다 */ }
+const helpSave = () => {
+  try { localStorage.setItem('ja-ad-help', JSON.stringify({ on: AD_HELP.on, hid: [...AD_HELP.hid] })); } catch (e) { /* 무시 */ }
+  AD_HELP.subs.forEach((f) => f());
+};
+function useAdHelp() {
+  const [, bump] = useReducer((x) => x + 1, 0);
+  useEffect(() => { AD_HELP.subs.add(bump); return () => { AD_HELP.subs.delete(bump); }; }, []);
+  return AD_HELP;
+}
+function AdNote({ children, style, page }) {
   const [open, setOpen] = useState(false);
   const [ref, ov] = useOverflow(open, ':scope > span');
+  const help = useAdHelp();
+  const [key, setKey] = useState(null);
+  useEffect(() => { if (page && !key && ref.current) setKey((ref.current.textContent || '').replace(/\s+/g, '').slice(0, 40)); });
+  if (page && (!help.on || (key && help.hid.has(key)))) return null;
   return (
     <div className="ad-note ad-note-c" data-open={open ? '1' : '0'} style={style}>
       <div className="ad-note-in" ref={ref}>{children}</div>
       {(ov || open) && <button type="button" className="ad-hm-b" onClick={() => setOpen(!open)}>{open ? '접기' : '자세히'}</button>}
+      {page && <button type="button" className="ad-note-x" aria-label="이 안내 닫기" title="이 안내 닫기 — 상단 ‘안내’ 버튼으로 다시 켤 수 있습니다"
+        onClick={() => { if (key) { AD_HELP.hid.add(key); helpSave(); } }}><X size={13} /></button>}
     </div>
   );
 }
@@ -2388,7 +2452,7 @@ function HomeEditor({ onHero }) {
     { k: 'books', n: '곡집으로 찾기', d: '노출할 곡집 선택', on: true },
   ]);
   const [open, setOpen] = useState('hero');
-  /* 절기 목록·이름은 분류 관리 > 절기에서 옵니다. 여기서는 날짜만 확인합니다. */
+  /* 절기 목록·이름은 악보 › 분류 > 절기에서 옵니다. 여기서는 날짜만 확인합니다. */
   const [seasons, setSeasons] = useState(SEASON_DATA.filter((x) => x.date)
     .map(({ n, date, on }) => ({ n, date, on })));
   /* 고객 시안 HOME_LAYOUT.books와 같은 목록·같은 순서 */
@@ -2469,7 +2533,7 @@ function HomeEditor({ onHero }) {
 
   return (
     <>
-      <AdNote>
+      <AdNote page>
         <AlertCircle size={14} />
         <span>
           <b>홈 화면에 무엇을 어떤 순서로 보여줄지 여기서 정합니다.</b> 순서를 바꾸거나 꺼두면
@@ -2552,7 +2616,7 @@ function HomeEditor({ onHero }) {
                       </AdBox>
                       <div className="ad-row">
                         <span className="ad-lb">첫째 줄 · 예배로
-                          <Tip>절기는 따로 고르지 않습니다 — 등록된 악보의 절기 값에서 자동으로 만들어지고, 곡이 0곡인 절기는 고객 화면에 나오지 않습니다. 절기 날짜는 기본 설정 &gt; 절기에서 바꿉니다.</Tip></span>
+                          <Tip>절기는 따로 고르지 않습니다 — 등록된 악보의 절기 값에서 자동으로 만들어지고, 곡이 0곡인 절기는 고객 화면에 나오지 않습니다. 절기 날짜는 설정 &gt; 절기에서 바꿉니다.</Tip></span>
                         <div><em className="ad-hint">자동입니다 — 악보에 들어 있는 절기가 곡 수와 함께 나옵니다. 0곡인 절기는 숨깁니다.</em></div>
                       </div>
                       <div className="ad-row">
@@ -2601,7 +2665,7 @@ function HomeEditor({ onHero }) {
                         <div>
                           {seasons.map((x) => (
                             <div className="ad-2" key={x.n} style={{ marginBottom: 8 }}>
-                              <span className="ad-fixtx" title="절기 이름은 분류 관리 > 절기에서 바꿉니다">{x.n}</span>
+                              <span className="ad-fixtx" title="절기 이름은 악보 › 분류 > 절기에서 바꿉니다">{x.n}</span>
                               <input className="ad-in" type="date" value={x.date} aria-label={`${x.n} 날짜`}
                                 onChange={(e) => setSeasons((p) => p.map((y) => (y.n === x.n ? { ...y, date: e.target.value } : y)))} />
                             </div>
@@ -2953,7 +3017,7 @@ function GuideEditor() {
 
   return (
     <>
-      <AdNote>
+      <AdNote page>
         <AlertCircle size={14} />
         <span>
           <b>고객이 보는 이용안내 페이지를 직접 편집합니다.</b> 자주 들어오는 문의가 생기면
@@ -3059,7 +3123,7 @@ PDF 파일 자체를 다른 분께 전달하거나 단체 대화방·메일·클
 6. 제3자 제공 — (사업자 동일 여부 확정 후 기재)
 7. 파기 — 보유 기간이 지나면 지체 없이 복구할 수 없는 방법으로 파기합니다.
 8. 정보주체의 권리 — 열람·정정·삭제·처리정지를 고객센터로 요청하실 수 있습니다.
-9. 개인정보 보호책임자 — (기본 설정 > 사업자 · 고객센터에서 지정)
+9. 개인정보 보호책임자 — (설정 > 사업자 · 고객센터에서 지정)
 10. 권익침해 구제 — 개인정보분쟁조정위원회(1833-6972), 개인정보침해신고센터(118)
 
 ※ 초안입니다. 법률 검토 후 확정해 주세요. 개인정보 대응 문서 10장 항목을 기준으로 작성했습니다.` },
@@ -3085,7 +3149,7 @@ function PolicyEditor() {
 
   return (
     <>
-      <AdNote>
+      <AdNote page>
         <AlertCircle size={14} />
         <span>
           <b>고객에게 보이는 법적 고지 문구입니다.</b> 특히 환불과 이용 범위는
@@ -3222,7 +3286,7 @@ function BookAdmin() {
   };
   return (
     <>
-      <AdNote>
+      <AdNote page>
         <AlertCircle size={14} />
         <span>
           <b>곡집은 악보를 묶는 상위 단위입니다.</b> 고객은 “중앙성가 52집”처럼 익숙한 이름으로 찾는 경우가 많아,
@@ -3654,7 +3718,7 @@ function HeroAdmin({ onBack, initEdit = null }) {
     return (
       <>
         <AdBack to={onBack} label="홈 편성">메인 배너 관리</AdBack>
-        <AdNote>
+        <AdNote page>
           <AlertCircle size={14} />
           <span>
             <b>첫 화면 큰 배너입니다. 최대 {HERO_MAX}장까지 올릴 수 있습니다.</b>{' '}
@@ -3740,7 +3804,7 @@ function HeroAdmin({ onBack, initEdit = null }) {
   return (
     <>
       <AdBack to={() => setEdit(null)} label="배너 목록">{cur.t1 || '배너 수정'}</AdBack>
-      <AdNote>
+      <AdNote page>
         <AlertCircle size={14} />
         <span>
           <b>권장은 ‘문구 + 그림’입니다.</b> 문구를 입력하면 휴대폰 · PC에 맞춰 저절로 줄바꿈되고, 날짜가 바뀌어도 고치기 쉽습니다.
@@ -3999,7 +4063,7 @@ function CollAdmin() {
   if (!edit) {
     return (
       <>
-        <AdNote>
+        <AdNote page>
           <Sparkles size={14} />
           <span>
             <b>컬렉션은 곡집과 다른 묶음입니다.</b> 여러 곡집에서 절기에 맞는 곡만 골라
@@ -4051,7 +4115,7 @@ function CollAdmin() {
   return (
     <>
       <AdBack to={() => setEdit(null)} label="컬렉션 기획전">{d.ko || '새 컬렉션'}</AdBack>
-      <AdNote>
+      <AdNote page>
         <Calendar size={14} />
         <span>
           <b>공개 기간을 정해두면 그 기간에만 노출됩니다.</b> 부활절 컬렉션을 11월에 열어두면
@@ -4238,7 +4302,7 @@ function CatAdmin() {
 
   return (
     <>
-      <AdNote>
+      <AdNote page>
         <AlertCircle size={14} />
         <span>
           <b>고객 화면에서 악보를 나누는 기준을 정합니다.</b> 여기 있는 값이
@@ -4580,7 +4644,7 @@ function MenuAdmin() {
 
   return (
     <>
-      <AdNote>
+      <AdNote page>
         <AlertCircle size={14} />
         <span>
           <b>고객 사이트 상단 메뉴를 정합니다.</b> 서비스 탭(맨 위 파란 줄), 상단 메뉴(GNB), 분류 화면 안의 하위 탭(SNB)이 여기서 나옵니다.
@@ -4868,7 +4932,17 @@ function MenuAdmin() {
 
 /* ══════════ 악보 등록 ══════════ */
 /* 화면 이동 — 다른 메뉴로 보냅니다(악보 등록 중이면 작성 중인 내용은 그대로 둡니다) */
-function adGo(k) { try { window.dispatchEvent(new CustomEvent('ad-go', { detail: k })); } catch (e) { /* 무시 */ } }
+/* adGo('royalty', 'payees') — 메뉴를 옮기면서 그 화면 안의 탭까지 고릅니다 */
+const AD_SUB = {};
+function adGo(k, sub) { if (sub) AD_SUB[k] = sub; try { window.dispatchEvent(new CustomEvent('ad-go', { detail: k })); } catch (e) { /* 무시 */ } }
+function useAdSub(k, init) {
+  const [t, setT] = useState(() => { const v = AD_SUB[k]; AD_SUB[k] = null; return v || init; });
+  useEffect(() => {
+    const on = (e) => { if (e.detail === k && AD_SUB[k]) { setT(AD_SUB[k]); AD_SUB[k] = null; } };
+    window.addEventListener('ad-go', on); return () => window.removeEventListener('ad-go', on);
+  }, [k]);
+  return [t, setT];
+}
 let AD_SCORE_DRAFT = null; /* 작성 중인 새 악보 — 다른 메뉴에 다녀와도 남습니다 */
 
 /* 오른쪽에서 열리는 등록 창 — 지금 화면(작성 중인 악보)을 떠나지 않고 전체 정보를 입력합니다 */
@@ -4902,7 +4976,7 @@ function BookDrawer({ cat0, songTitle, onDone, onClose }) {
   };
   return (
     <>
-      <AdDrawer title="새 곡집 등록" sub="곡집 관리 > 수정 화면과 같은 항목입니다 · 등록하면 작성 중인 악보로 돌아옵니다" onClose={onClose}
+      <AdDrawer title="새 곡집 등록" sub="악보 › 곡집 > 수정 화면과 같은 항목입니다 · 등록하면 작성 중인 악보로 돌아옵니다" onClose={onClose}
         foot={<>
           <button className="ad-link-bt" onClick={() => adGo('books')}>곡집 관리 메뉴로 가기 →</button>
           <span style={{ flex: 1 }} />
@@ -4945,7 +5019,7 @@ function BookDrawer({ cat0, songTitle, onDone, onClose }) {
         <div className="ad-row"><span className="ad-lb">상태<Tip>‘작성중’이면 고객 화면에 나오지 않습니다. 수록곡이 판매를 시작하면 ‘판매중’으로 바꿔 주세요.</Tip></span><div>
           <div className="ad-seg">{['작성중', '판매중', '숨김'].map((v) => <button key={v} data-on={b.st === v ? '1' : '0'} onClick={() => up('st', v)}>{v}</button>)}</div></div></div>
         <AdBox style={{ marginTop: 8, marginBottom: 0 }}><b>등록한 뒤 곡집 관리에서 할 일</b>
-          <p>수록곡이 여러 곡이 되면 <b>수록곡 순서</b>를 곡집 관리 &gt; 수정에서 맞춰 주세요.</p></AdBox>
+          <p>수록곡이 여러 곡이 되면 <b>수록곡 순서</b>를 악보 › 곡집 &gt; 수정에서 맞춰 주세요.</p></AdBox>
       </AdDrawer>
       {catOpen && <CatDrawer onClose={() => setCatOpen(false)} onDone={(n) => { up('cat', n); setCatOpen(false); bump((x) => x + 1); adToast(`‘${n}’ 분류를 만들었습니다`); }} />}
     </>
@@ -4962,7 +5036,7 @@ function CatDrawer({ onDone, onClose }) {
   const addKid = () => { const k = kid.trim(); if (k && !c.kids.includes(k)) up('kids', [...c.kids, k]); setKid(''); };
   const done = () => { CAT_DATA.push({ n: name, en: (c.en || name).toUpperCase(), cnt: 0, on: c.on, sub: c.sub, kids: c.kids }); CATS.push(name); onDone(name); };
   return (
-    <AdDrawer title="새 분류 등록" sub="분류 관리 > 설정과 같은 항목입니다" onClose={onClose}
+    <AdDrawer title="새 분류 등록" sub="악보 › 분류 > 설정과 같은 항목입니다" onClose={onClose}
       foot={<>
         <button className="ad-link-bt" onClick={() => adGo('cats')}>분류 관리 메뉴로 가기 →</button>
         <span style={{ flex: 1 }} />
@@ -5056,12 +5130,14 @@ function readRangeDemo(voice) {
 }
 
 function ScoreEditor({ onList, editCode }) {
+  /* 접어 둔 묶음 — 악보 정보 · 상세 페이지 내용. 고친 적이 있는 악보는 펼쳐서 엽니다 */
+  const [more, setMore] = useState(() => ({ info: false, desc: false }));
   const src = editCode ? scoreDetailOf(editCode) : null;
   const meta = editCode ? SCORES.find((x) => x.code === editCode) : null;
   const isEdit = !!src;
 
   const restored = !src && AD_SCORE_DRAFT;
-  const [d, setD] = useState(src ? { people: [{ role: '작곡', name: '신상우', rate: ROLE_RATE['작곡'], note: '' }, { role: '편곡', name: (src.arr || '').replace(/^arr\.\s*/, ''), rate: ROLE_RATE['편곡'], note: '' }], ...src, code: editCode } : restored ? AD_SCORE_DRAFT.d : {
+  const [d, setD] = useState(src ? { people: [{ role: '작곡', name: '신상우', rate: ROLE_RATE['작곡'], note: '' }, { role: '편곡', name: (src.arr || '').replace(/^arr\.\s*/, ''), rate: ROLE_RATE['편곡'], note: '' }], minQty: 1, ...src, code: editCode } : restored ? AD_SCORE_DRAFT.d : {
     title: '', book: BOOKS[0], cat: CATS[0], arr: '',
     voice: 'SATB', acc: '반주', level: '보통', season: '일반예배', key: 'F', dur: '3:40',
     price: 1000, minQty: 1, badges: ['new'], desc: '', memo: '', memoBy: '지휘자',
@@ -5147,7 +5223,7 @@ function ScoreEditor({ onList, editCode }) {
 
   return (
     <>
-      <AdBack to={() => { if (!isEdit) AD_SCORE_DRAFT = null; onList(); }} label="악보 관리">
+      <AdBack to={() => { if (!isEdit) AD_SCORE_DRAFT = null; onList(); }} label="악보 목록">
         {isEdit ? `악보 수정 · ${src.title}` : '악보 등록'}
       </AdBack>
       {isEdit && (
@@ -5383,7 +5459,7 @@ function ScoreEditor({ onList, editCode }) {
                     <span>
                       <b>미리보기로 공개할 면을 고르세요.</b> 보통 1면이면 충분하지만,
                       1면이 표지나 악기 편성표인 총보는 2면까지 여는 것이 좋습니다.
-                      여기서 고르지 않으면 <b>기본 설정 &gt; 미리보기 면</b>을 따릅니다.
+                      여기서 고르지 않으면 <b>설정 &gt; 미리보기 면</b>을 따릅니다.
                     </span>
                   </AdNote>
                   <div className="ad-pages">
@@ -5480,6 +5556,12 @@ function ScoreEditor({ onList, editCode }) {
                 </div>
               </div>
               {/* 표지는 악보마다 고르지 않습니다. 같은 곡집이면 같은 표지여야 하므로 */}
+              {/* 2026.12 — 표지 · 권리자 · 상품 코드는 접어 둡니다. 접힌 머리에 누가 들어가 있는지 보여 줍니다 */}
+              <AdFold title="권리자 · 표지 · 상품 코드"
+                init={false}
+                note={d.people.filter((x) => x.name).length
+                  ? d.people.filter((x) => x.name).map((x) => `${x.role} ${x.name} ${x.rate}%`).join(' · ')
+                  : '권리자를 적어야 저작권료가 계산됩니다 · 판매 뒤에 채워도 됩니다'}>
               <div className="ad-row">
                 <span className="ad-lb">표지</span>
                 <div className="ad-cvline">
@@ -5496,7 +5578,7 @@ function ScoreEditor({ onList, editCode }) {
                     return (<>
                       <i style={{ background: cv?.bg, color: cv?.fg }}>{cv?.n?.slice(0, 2)}</i>
                       <span>곡집 <b>{d.book}</b>의 표지를 씁니다.
-                        바꾸시려면 <b>곡집 관리 &gt; 수정</b>에서 바꿔 주세요.</span>
+                        바꾸시려면 <b>악보 › 곡집 &gt; 수정</b>에서 바꿔 주세요.</span>
                     </>);
                   })()}
                 </div>
@@ -5504,7 +5586,7 @@ function ScoreEditor({ onList, editCode }) {
               <div className="ad-row">
                 <span className="ad-lb">권리자<Tip>작곡 · 작사 · 편곡을 <b>사람별로</b> 적습니다.
                   <b>요율은 역할마다 다릅니다</b> — 역할을 고르면 기본값(작곡 {ROLE_RATE['작곡']}% · 편곡 {ROLE_RATE['편곡']}%)이 들어가고, 계약이 다른 곡은 그 자리에서 고치시면 됩니다.
-                  여기 적힌 요율이 <button className="ad-link-bt" onClick={() => adGo('royalty')}>저작권료 정산</button>의 지급액 계산에 그대로 쓰입니다.
+                  여기 적힌 요율이 <button className="ad-link-bt" onClick={() => adGo('royalty')}>정산 › 저작권료</button>의 지급액 계산에 그대로 쓰입니다.
                   한마디는 고객 상세 페이지 ‘만든 사람의 말’에 나옵니다 — <b>작곡자도 편곡자도</b> 쓸 수 있습니다.</Tip></span>
                 <div>
                   {d.people.map((pp, i) => (
@@ -5524,16 +5606,18 @@ function ScoreEditor({ onList, editCode }) {
                         <button className="ad-bt ad-bt-sm ad-bt-d" aria-label="빼기"
                           disabled={d.people.length < 2} onClick={() => delPerson(i)}><Trash2 size={12} /></button>
                       </div>
-                      <textarea className="ad-in ad-rights-n" rows={2} value={pp.note || ''}
+                      {(pp.note || pp.noteOpen)
+                        ? <textarea autoFocus={!!pp.noteOpen && !pp.note} className="ad-in ad-rights-n" rows={2} value={pp.note || ''}
                         placeholder={`${pp.name || '이분'}의 한마디 — 고객 상세 페이지에 나옵니다 (비워 두셔도 됩니다)`}
                         onChange={(e) => setPerson(i, 'note', e.target.value)} />
+                        : <button type="button" className="ad-link-bt ad-rights-nb" onClick={() => setPerson(i, 'noteOpen', true)}>+ 고객에게 보일 한마디 적기</button>}
                     </div>
                   ))}
                   <datalist id="ad-payees">{Object.keys(payeesAll).filter((n) => payeesAll[n].st !== 'stop').map((n) => <option key={n} value={n} />)}</datalist>
                   {d.people.some((x) => x.name.trim() && !Object.keys(payeesAll).map(payKey).includes(payKey(x.name))) && (
                     <em className="ad-hint ad-rights-new">
                       <b>처음 보는 권리자</b> — {d.people.filter((x) => x.name.trim() && !Object.keys(payeesAll).map(payKey).includes(payKey(x.name))).map((x) => x.name.trim()).join(' · ')}.
-                      저장하면 <button className="ad-link-bt" onClick={() => adGo('royalty')}>저작권료 정산 › 받는 사람</button>에 ‘연락처 필요’로 추가됩니다.
+                      저장하면 <button className="ad-link-bt" onClick={() => adGo('royalty', 'payees')}>정산 › 저작권료 › 받는 사람</button>에 ‘연락처 필요’로 추가됩니다.
                       이미 있는 분이면 목록에서 골라 주세요(같은 사람이 둘로 갈라지지 않게).</em>
                   )}
                   <div className="ad-rights-f">
@@ -5563,16 +5647,81 @@ function ScoreEditor({ onList, editCode }) {
                   </em>
                 </div>
               </div>
+              </AdFold>
             </div>
           </div>
 
           <div className="ad-sect">
-            <div className="ad-sh"><i>3</i><b>악보 정보</b>
-              <span>고객이 곡을 고를 때 가장 먼저 보는 항목</span></div>
+            <div className="ad-sh"><i>3</i><b>판매 설정</b></div>
             <div className="ad-sb">
-              {/* 선택지는 분류 관리 > 편성·반주 / 절기에서 옵니다. 없으면 여기서 바로 추가할 수 있고, 분류 관리에도 함께 생깁니다. */}
-              {[['편성', 'voice', VOICES, '분류 관리 > 편성 · 반주'], ['반주', 'acc', ACCS, '분류 관리 > 편성 · 반주'],
-                ['난이도', 'level', LEVELS, null], ['절기', 'season', SEASONS, '분류 관리 > 절기']].map(([lb, key, opts, where]) => (
+              <div className="ad-row" id="st-price">
+                <span className="ad-lb">판매가<em>*</em><Tip><b>인쇄 부수 단가</b>입니다. 20부 구매 시 {won(d.price * 20)}이 결제되고,
+                    구매자는 20부까지 인쇄하실 수 있습니다.</Tip></span>
+                <div>
+                  <div className="ad-money" style={{ maxWidth: 180 }}>
+                    <input className="ad-in" value={d.price}
+                      onChange={(e) => set('price', Number(e.target.value.replace(/\D/g, '')) || 0)} />
+                    <span>원</span>
+                  </div>
+                </div>
+              </div>
+              <div className="ad-row">
+                <span className="ad-lb">최소 구매 부수<Tip>고객이 <b>이 부수 아래로는 살 수 없습니다.</b>{' '}
+                  성가대가 한 부만 사서 복사하는 것을 막고, 소액 주문에서 결제 수수료가 커지는 것도 줄여 줍니다.
+                  칸타타처럼 성가대 전체가 부르는 곡에 쓰시면 좋습니다. <b>1이면 제한이 없습니다.</b></Tip></span>
+                <div>
+                  <div className="ad-money" style={{ maxWidth: 140 }}>
+                    <input className="ad-in" value={d.minQty} inputMode="numeric"
+                      onChange={(e) => set('minQty', Math.min(999, Number(e.target.value.replace(/\D/g, '')) || 0))} />
+                    <span>부</span>
+                  </div>
+                  <div className="ad-seg" style={{ marginTop: 8 }}>
+                    {[1, 5, 10, 20].map((v) => (
+                      <button key={v} data-on={d.minQty === v ? '1' : '0'} onClick={() => set('minQty', v)}>
+                        {v === 1 ? '제한 없음' : `${v}부`}
+                      </button>
+                    ))}
+                  </div>
+                  <em className="ad-hint">
+                    {d.minQty > 1
+                      ? <>고객 화면에 “이 곡은 <b>{d.minQty}부부터</b> 구매하실 수 있습니다”가 나오고, 최소 결제액은 <b>{won(d.price * d.minQty)}</b>이 됩니다.</>
+                      : '누구나 1부부터 살 수 있습니다. 기본값은 기본 설정에서 바꿉니다.'}
+                  </em>
+                </div>
+              </div>
+
+              <AdFold title="표시 뱃지" note="‘new’는 켜 두는 쪽을 권합니다">
+              <div className="ad-row">
+                <span className="ad-lb">표시 뱃지</span>
+                <div className="ad-seg">
+                  {['new', '추천'].map((b) => (
+                    <button key={b} data-on={d.badges.includes(b) ? '1' : '0'}
+                      onClick={() => toggleBadge(b)}>{b}</button>
+                  ))}
+                </div>
+              </div>
+              <div className="ad-row">
+                <span />
+                <HintMore style={{ margin: 0 }}>
+                  ‘베스트’는 손으로 붙이지 않습니다. 판매량으로 자동 집계되며
+                  <b> 화면 관리 › 홈 편성 &gt; 베스트 순위</b>에서 기준을 정합니다.
+                </HintMore>
+              </div>
+              </AdFold>
+            </div>
+          </div>
+
+          <div className="ad-more-l"><b>더 입력하기</b><span>판매는 위 세 칸으로 시작할 수 있습니다. 아래는 고객이 곡을 고를 때 도움이 되는 정보로, 나중에 채우셔도 됩니다.</span></div>
+
+          <div className="ad-sect" data-fold={more.info ? '0' : '1'}>
+            <button type="button" className="ad-sh ad-sh-b" aria-expanded={!!more.info} onClick={() => setMore((m) => ({ ...m, info: !m.info }))}>
+              <i>4</i><b>악보 정보</b><span>{[d.voice, d.acc, d.level].filter(Boolean).join(' · ')}{(d.bible || []).filter((x) => x.ref).length ? ` · 성경 ${d.bible.filter((x) => x.ref).length}` : ''}{d.lyrics ? ' · 가사 있음' : ''}{d.range && d.rangeOk ? ' · 음역 확인' : ''}</span>
+              <em className="ad-sh-t">{more.info ? '접기' : '편성 · 음역 · 성경 본문 · 가사'}{more.info ? <ChevronUp size={13} /> : <ChevronDown size={13} />}</em>
+            </button>
+            {more.info && <div className="ad-sb">
+              {/* 선택지는 악보 › 분류 > 편성·반주 / 절기에서 옵니다. 없으면 여기서 바로 추가할 수 있고, 분류 관리에도 함께 생깁니다. */}
+              {[['편성', 'voice', VOICES, '악보 › 분류 > 편성 · 반주'], ['반주', 'acc', ACCS, '악보 › 분류 > 편성 · 반주'],
+                ['난이도', 'level', LEVELS, null], ['절기', 'season', SEASONS, '악보 › 분류 > 절기']].map(([lb, key, opts, where]) => (
                 <div className="ad-row" key={key}>
                   <span className="ad-lb">{lb}<Tip>{where ? <>목록은 <button className="ad-link-bt" onClick={() => adGo('cats')}>{where}</button>에 있습니다. 없는 값은 ‘＋ 추가’로 바로 만드세요(입력할 항목이 이것뿐입니다).</> : '난이도는 쉬움 · 보통 · 어려움 3단계로 고정입니다.'}</Tip></span>
                   <div>
@@ -5594,7 +5743,7 @@ function ScoreEditor({ onList, editCode }) {
                         onAdd={(x) => {
                           (key === 'voice' ? VOICE_DATA : ACC_DATA).push({ v: x.v, d: x.d });
                           opts.push(x.v);
-                          addTo(key, x.v, `‘${x.v}’ ${lb}을 추가했습니다 — 분류 관리 > 편성 · 반주에도 생겼습니다`);
+                          addTo(key, x.v, `‘${x.v}’ ${lb}을 추가했습니다 — 악보 › 분류 > 편성 · 반주에도 생겼습니다`);
                         }} />
                     )}
                     {qa === key && key === 'season' && (
@@ -5607,7 +5756,7 @@ function ScoreEditor({ onList, editCode }) {
                         onAdd={(x) => {
                           SEASON_DATA.push({ n: x.n, d: x.d, date: x.date, on: false });
                           opts.push(x.n);
-                          addTo('season', x.n, `‘${x.n}’ 절기를 추가했습니다 — 고객 화면에는 분류 관리 > 절기에서 켜면 나옵니다`);
+                          addTo('season', x.n, `‘${x.n}’ 절기를 추가했습니다 — 고객 화면에는 악보 › 분류 > 절기에서 켜면 나옵니다`);
                         }} />
                     )}
                   </div>
@@ -5735,12 +5884,15 @@ function ScoreEditor({ onList, editCode }) {
                   </div>
                 </div>
               </AdFold>
-            </div>
+            </div>}
           </div>
 
-          <div className="ad-sect">
-            <div className="ad-sh"><i>4</i><b>상세 페이지 내용</b></div>
-            <div className="ad-sb">
+          <div className="ad-sect" data-fold={more.desc ? '0' : '1'}>
+            <button type="button" className="ad-sh ad-sh-b" aria-expanded={!!more.desc} onClick={() => setMore((m) => ({ ...m, desc: !m.desc }))}>
+              <i>5</i><b>상세 페이지 내용</b><span>{d.desc ? '곡 소개 있음' : '곡 소개 비어 있음'}{d.memo ? ' · 연습 메모 있음' : ''}</span>
+              <em className="ad-sh-t">{more.desc ? '접기' : '곡 소개 · 연습 메모'}{more.desc ? <ChevronUp size={13} /> : <ChevronDown size={13} />}</em>
+            </button>
+            {more.desc && <div className="ad-sb">
               <div className="ad-row">
                 <span className="ad-lb">곡 소개<Tip>"부활절 예배에 적합합니다"처럼 <b>쓰이는 상황</b>을 적으시면 고객이 고르기 쉽습니다.</Tip></span>
                 <div>
@@ -5774,67 +5926,7 @@ function ScoreEditor({ onList, editCode }) {
                   </div>
                 </div>
               </AdFold>
-            </div>
-          </div>
-
-          <div className="ad-sect">
-            <div className="ad-sh"><i>5</i><b>판매 설정</b></div>
-            <div className="ad-sb">
-              <div className="ad-row" id="st-price">
-                <span className="ad-lb">판매가<em>*</em><Tip><b>인쇄 부수 단가</b>입니다. 20부 구매 시 {won(d.price * 20)}이 결제되고,
-                    구매자는 20부까지 인쇄하실 수 있습니다.</Tip></span>
-                <div>
-                  <div className="ad-money" style={{ maxWidth: 180 }}>
-                    <input className="ad-in" value={d.price}
-                      onChange={(e) => set('price', Number(e.target.value.replace(/\D/g, '')) || 0)} />
-                    <span>원</span>
-                  </div>
-                </div>
-              </div>
-              <div className="ad-row">
-                <span className="ad-lb">최소 구매 부수<Tip>고객이 <b>이 부수 아래로는 살 수 없습니다.</b>{' '}
-                  성가대가 한 부만 사서 복사하는 것을 막고, 소액 주문에서 결제 수수료가 커지는 것도 줄여 줍니다.
-                  칸타타처럼 성가대 전체가 부르는 곡에 쓰시면 좋습니다. <b>1이면 제한이 없습니다.</b></Tip></span>
-                <div>
-                  <div className="ad-money" style={{ maxWidth: 140 }}>
-                    <input className="ad-in" value={d.minQty} inputMode="numeric"
-                      onChange={(e) => set('minQty', Math.min(999, Number(e.target.value.replace(/\D/g, '')) || 0))} />
-                    <span>부</span>
-                  </div>
-                  <div className="ad-seg" style={{ marginTop: 8 }}>
-                    {[1, 5, 10, 20].map((v) => (
-                      <button key={v} data-on={d.minQty === v ? '1' : '0'} onClick={() => set('minQty', v)}>
-                        {v === 1 ? '제한 없음' : `${v}부`}
-                      </button>
-                    ))}
-                  </div>
-                  <em className="ad-hint">
-                    {d.minQty > 1
-                      ? <>고객 화면에 “이 곡은 <b>{d.minQty}부부터</b> 구매하실 수 있습니다”가 나오고, 최소 결제액은 <b>{won(d.price * d.minQty)}</b>이 됩니다.</>
-                      : '누구나 1부부터 살 수 있습니다. 기본값은 기본 설정에서 바꿉니다.'}
-                  </em>
-                </div>
-              </div>
-
-              <AdFold title="표시 뱃지" note="‘new’는 켜 두는 쪽을 권합니다">
-              <div className="ad-row">
-                <span className="ad-lb">표시 뱃지</span>
-                <div className="ad-seg">
-                  {['new', '추천'].map((b) => (
-                    <button key={b} data-on={d.badges.includes(b) ? '1' : '0'}
-                      onClick={() => toggleBadge(b)}>{b}</button>
-                  ))}
-                </div>
-              </div>
-              <div className="ad-row">
-                <span />
-                <HintMore style={{ margin: 0 }}>
-                  ‘베스트’는 손으로 붙이지 않습니다. 판매량으로 자동 집계되며
-                  <b> 홈 편성 &gt; 베스트 순위</b>에서 기준을 정합니다.
-                </HintMore>
-              </div>
-              </AdFold>
-            </div>
+            </div>}
           </div>
         </div>
 
@@ -5917,7 +6009,7 @@ function ScoreEditor({ onList, editCode }) {
           <button className="ad-bt" onClick={() => { if (!isEdit) AD_SCORE_DRAFT = null; onList(); }}>{isEdit ? '목록으로' : '취소'}</button>
           {!isEdit && <button className="ad-bt" onClick={() => adToast('임시 저장했습니다 — 판매되지 않습니다')}>임시 저장</button>}
           <button className="ad-bt ad-bt-p" disabled={!file || !d.title || (file.checks || []).some((c) => c.block)} onClick={() => { if (!isEdit) AD_SCORE_DRAFT = null; const nw = regPayees(d.people.map((x) => x.name));
-            adToast((isEdit ? AD_SAVED : '판매를 시작했습니다(시안)') + (nw.length ? ` · 새 권리자 ${nw.join(' · ')} — 저작권료 정산 › 받는 사람에서 연락처를 채워 주세요` : '')); onList(); }}>
+            adToast((isEdit ? AD_SAVED : '판매를 시작했습니다(시안)') + (nw.length ? ` · 새 권리자 ${nw.join(' · ')} — 정산 › 저작권료 › 받는 사람에서 연락처를 채워 주세요` : '')); onList(); }}>
             <Check size={13} /> {isEdit ? '변경사항 저장' : '판매 시작'}
           </button>
         </div>
@@ -6054,7 +6146,7 @@ function Orders({ q0 = '', onClearQ }) {
 
   return (
     <>
-      <AdNote>
+      <AdNote page>
         <AlertCircle size={14} />
         <span>
           <b>재발급은 상태를 바꾸지 않는 도움 동작이고, 환불은 거래를 되돌리는 동작입니다.</b>{' '}
@@ -6265,7 +6357,7 @@ function Orders({ q0 = '', onClearQ }) {
 
 /* ══════════ 다운로드 이력 ══════════ */
 function Downloads() {
-  const cfg = useAdCfg();      /* 기본 설정 > 이상 감지 기준을 그대로 따릅니다 */
+  const cfg = useAdCfg();      /* 설정 > 이상 감지 기준을 그대로 따릅니다 */
   const [f, setF] = useState('전체');
   /* 주문자 이름은 기본으로 가립니다. 연락이 필요할 때만 펴고, 편 사실이 기록에 남습니다 */
   const [bare, setBare] = useState(false);
@@ -6284,7 +6376,7 @@ function Downloads() {
 
   return (
     <>
-      <AdNote>
+      <AdNote page>
         <AlertTriangle size={14} />
         <span>
           <b>구입 부수보다 다운로드가 지나치게 많거나 여러 곳에서 접속한 주문을 표시합니다.</b>{' '}
@@ -6305,7 +6397,7 @@ function Downloads() {
           <span className="ad-card-n">주의 · 관찰 표시</span>
           <span className="ad-card-p">지금 기준 — 부수 ×{cfg.watchMult} 초과 · {cfg.watchPlaces}곳 이상</span>
           <b>{flagged}건</b>
-          <span className="ad-card-b">기준은 기본 설정 &gt; 이상 감지에서 바꿉니다</span>
+          <span className="ad-card-b">기준은 설정 &gt; 이상 감지에서 바꿉니다</span>
         </div>
         <div className="ad-card">
           <span className="ad-card-n">주문당 평균</span>
@@ -6377,7 +6469,7 @@ function Downloads() {
         <span>
           <b>주의</b>는 구입 부수 대비 다운로드가 <b>{cfg.watchMult}배</b>를 넘고 접속 지역이 <b>{cfg.watchPlaces}곳 이상</b>인 경우,
           <b> 관찰</b>은 둘 중 하나만 해당하는 경우입니다.
-          기준은 <b>기본 설정 &gt; 이상 감지</b>에서 바꾸시면 이 목록의 판정도 바로 다시 매겨집니다.
+          기준은 <b>설정 &gt; 이상 감지</b>에서 바꾸시면 이 목록의 판정도 바로 다시 매겨집니다.
         </span>
       </AdNote>
     </>
@@ -6389,7 +6481,7 @@ function Settle() {
   const cur = SETTLE[0];
   return (
     <>
-      <AdNote>
+      <AdNote page>
         <Receipt size={14} />
         <span>
           <b>결제 금액에서 KG이니시스 수수료(3.4%)와 환불액을 뺀 금액이 실제 입금액입니다.</b>{' '}
@@ -6489,6 +6581,8 @@ function Settle() {
    디지털: 발급 기록이 이미 '어느 곡이 몇 부 나갔나'라서, 가운데 네 단계가 필요 없습니다.
    여기서는 곡별 판매 부수 × 판매가 × 요율을 권리자 지분으로 나눠 보여 줍니다. */
 function Royalty() {
+  /* 2026.12 — 한 화면에 다 있던 것을 탭 세 개로 나눴습니다: 이번 달 정산 · 받는 사람 · 발송 기록 */
+  const [tab, setTab] = useAdSub('royalty', 'month');
   const [month, setMonth] = useState(ROY_MONTHS[0]);
   const [open, setOpen] = useState(null);
   /* 표 머리를 누르면 그 칸으로 정렬합니다. 한 번 더 누르면 반대 방향 */
@@ -6833,7 +6927,17 @@ ${list.map(page).join('\n')}
 
   return (
     <>
-      <AdNote>
+      <div className="ad-subtabs" role="tablist">
+        {[['month', '이번 달 정산', null], ['payees', '받는 사람', needN ? `연락처 필요 ${needN}` : null],
+          ['log', '발송 기록', sentList.length ? `${sentList.length}명` : null]].map(([k, n, c]) => (
+          <button key={k} role="tab" aria-selected={tab === k} data-on={tab === k ? '1' : '0'} onClick={() => setTab(k)}>
+            {n}{c && <em data-k={k === 'payees' ? 'warn' : ''}>{c}</em>}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'month' && (<>
+      <AdNote page>
         <Coins size={14} />
         <span>
           <b>따로 적어 두실 것이 없습니다.</b> 고객이 악보를 받을 때마다 <b>어느 곡이 몇 부</b> 나갔는지가 기록으로 남고,
@@ -6893,6 +6997,8 @@ ${list.map(page).join('\n')}
         </div>
       </div>
 
+      <AdFold title="명세서에 넣을 범위" init={buyerLv === 'full'}
+        note={buyerLv === 'full' ? '구매자 이름 · 이메일까지 넣음 (가려서)' : '곡 · 부수 · 금액만 — 구매자 정보는 넣지 않음'}>
       <div className="ad-panel">
         <div className="ad-ph"><div><b>권리자에게 줄 명세에 무엇까지 넣을까</b>
           <span>작곡 · 편곡자에게 나가는 명세서와 엑셀에 들어갈 범위입니다</span></div></div>
@@ -6993,6 +7099,9 @@ ${list.map(page).join('\n')}
         </div>
       )}
 
+      </AdFold>
+
+      <AdFold title="그래프로 보기" note={`지급액이 많은 순 상위 ${chart.length}명`}>
       <div className="ad-panel">
         <div className="ad-ph">
           <div><b>지급액이 많은 순</b><span>상위 {chart.length}명 · {Number(month.slice(5))}월</span></div>
@@ -7002,6 +7111,8 @@ ${list.map(page).join('\n')}
             note="한 사람이 여러 곡에 들어가면 모두 더한 금액입니다. 전체는 아래 표에서 보실 수 있습니다." />
         </div>
       </div>
+
+      </AdFold>
 
       <div className="ad-panel">
         <div className="ad-ph">
@@ -7108,7 +7219,16 @@ ${list.map(page).join('\n')}
         </table>
       </div>
 
-      {sentList.length > 0 && (
+      </>)}
+
+      {tab === 'log' && sentList.length === 0 && (
+        <div className="ad-empty-p">
+          <b>{mLabel}에 보낸 메일이 아직 없습니다</b>
+          <span>‘이번 달 정산’ 탭에서 <b>메일로 보내기</b>를 누르면 여기에 받은 주소 · 첨부 · 결과가 남습니다.</span>
+          <button className="ad-bt ad-bt-p" onClick={() => setTab('month')}>이번 달 정산으로</button>
+        </div>
+      )}
+      {tab === 'log' && sentList.length > 0 && (
         <div className="ad-panel">
           <div className="ad-ph">
             <div><b>발송 기록 · {mLabel}</b>
@@ -7139,6 +7259,7 @@ ${list.map(page).join('\n')}
         </div>
       )}
 
+      {tab === 'payees' && (
       <div className="ad-panel" id="roy-payees">
         <div className="ad-ph">
           <div><b>받는 사람 — 권리자 연락처</b>
@@ -7188,6 +7309,7 @@ ${list.map(page).join('\n')}
             <b> 주민등록번호는 여기 두지 않습니다</b> — 세무 신고용 지급명세서에 필요하면 따로 암호화해 대표 · 전체 권한만 봅니다.</em>
         </div>
       </div>
+      )}
 
       {pe && (
         <AdDrawer title={pe.mode === 'new' ? '권리자 추가' : `${pe.n0} 님`}
@@ -7275,7 +7397,7 @@ ${list.map(page).join('\n')}
                 {x && <em>{x.st === 'ok' ? `이미 보냄 ${x.at}` : '지난번 실패'}</em>}
               </label>); })}
           </div>
-          {rows.some((r) => why(r.n)) && <em className="ad-hint">이메일이나 생년월일이 없는 분은 빠집니다 — 아래 ‘받는 사람’에서 채우면 다시 고를 수 있습니다.</em>}
+          {rows.some((r) => why(r.n)) && <em className="ad-hint">이메일이나 생년월일이 없는 분은 빠집니다 — ‘받는 사람’ 탭에서 채우면 다시 고를 수 있습니다.</em>}
         </AdDrawer>
       )}
 
@@ -7291,13 +7413,13 @@ ${list.map(page).join('\n')}
 
 function SettingsPage() {
   const cfg = useAdCfg();
+  const [t, setT] = useAdSub('settings', 'site');
   const TABS = [
     { k: 'site', n: '사업자 · 고객센터' }, { k: 'pay', n: '결제 수단' },
     { k: 'wm', n: '워터마크' }, { k: 'pdf', n: 'PDF 보호 · 묶어 받기' }, { k: 'file', n: '파일 규격' },
     { k: 'watch', n: '이상 감지 기준' }, { k: 'share', n: '공유 미리보기' }, { k: 'link', n: '연동 상태' },
     { k: 'staff', n: '담당자 권한' },
   ];
-  const [t, setT] = useState('site');
   const [staff, setStaff] = useState([
     { n: '안진영', id: 'finance@joongangart.com', role: '전체 권한', last: '11월 14일 09:12', me: true },
     { n: '담당 직원', id: 'cs@joongangart.com', role: '악보 등록 · 주문 조회', last: '11월 13일 17:44' },
@@ -7338,7 +7460,7 @@ function SettingsPage() {
 
   return (
     <>
-      <AdNote>
+      <AdNote page>
         <Settings size={14} />
         <span>
           <b>여기서 정한 값은 모든 악보에 한꺼번에 적용됩니다.</b>{' '}
@@ -7846,6 +7968,39 @@ const DASH_RANGE = {
     newN: '올해 신규 등록 27개',
   },
 };
+/* ══════════ 오늘 할 일 ══════════
+   2026.12 피드백 "관리자가 복잡하다" — 홈에 들어오면 숫자보다 '지금 손댈 것'을 먼저 보여 줍니다.
+   줄을 누르면 그 화면(필요하면 그 탭)으로 바로 갑니다. 다 처리하면 목록이 비고 초록 문구만 남습니다. */
+function Todo() {
+  const payees = usePayees();
+  const need = Object.keys(payees).filter((n) => payeeState(payees[n]) === '연락처 필요');
+  const drafts = SCORES.filter((x) => x.st === '작성중');
+  const al = (k) => ALERTS.find((a) => a.k === k);
+  const items = [
+    al('link') && { k: 'urgent', i: AlertTriangle, t: '카페24 연동이 26일 후 끊깁니다', d: '설정 › 연동 상태에서 갱신 — 끊기면 고객이 로그인할 수 없습니다', go: () => adGo('settings', 'link') },
+    al('order') && { i: RotateCcw, t: '환불 요청 1건', d: al('order').d, go: () => adGo('orders') },
+    al('watch') && { i: Eye, t: '살펴볼 주문 1건', d: al('watch').d, go: () => adGo('downloads') },
+    need.length > 0 && { i: Coins, t: `연락처 없는 권리자 ${need.length}명`, d: `${need.slice(0, 3).join(' · ')} — 저작권료 명세서를 메일로 보낼 수 없습니다`, go: () => adGo('royalty', 'payees') },
+    drafts.length > 0 && { i: Pencil, t: `작성 중인 악보 ${drafts.length}곡`, d: drafts.slice(0, 2).map((x) => x.t).join(' · ') + ' — 판매 시작만 남았습니다', go: () => adGo('scores') },
+  ].filter(Boolean);
+  return (
+    <div className="ad-todo">
+      <div className="ad-todo-h"><b>오늘 할 일 {items.length}건</b><span>누르면 그 화면으로 갑니다</span></div>
+      {items.length ? (
+        <div className="ad-todo-l">
+          {items.map((x) => (
+            <button key={x.t} data-k={x.k || ''} onClick={x.go}>
+              <i><x.i size={15} /></i>
+              <span><b>{x.t}</b><small>{x.d}</small></span>
+              <em>바로 가기<ChevronRight size={13} /></em>
+            </button>
+          ))}
+        </div>
+      ) : <div className="ad-todo-ok">처리할 일이 없습니다. 오늘도 수고하셨습니다.</div>}
+    </div>
+  );
+}
+
 function Dash({ go }) {
   const [range, setRange] = useState('이번 달');
   const r = DASH_RANGE[range] || DASH_RANGE['이번 달'];
@@ -7860,6 +8015,7 @@ function Dash({ go }) {
   ];
   return (
     <>
+      <Todo />
       <div className="ad-dashbar">
         <div className="ad-dash-t">
           <b>2026년 11월 14일 09:20 기준</b>
@@ -7984,7 +8140,7 @@ function Members() {
 
   return (
     <>
-      <AdNote>
+      <AdNote page>
         <AlertCircle size={14} />
         <span>
           <b>회원 정보는 중앙아트 쇼핑몰 계정에서 옵니다.</b>{' '}
@@ -8129,7 +8285,7 @@ function Members() {
                   <p>다운로드 이력에서 접속 위치와 기기를 확인해 주세요. 회원을 막는 기능은 두지 않고, 연락으로 해결합니다.</p>
                 </AdBox>
               )}
-              <p className="ad-mnote">주문과 다운로드 상세는 <b>주문 관리 · 다운로드 이력</b>에서 회원번호로 찾을 수 있습니다.</p>
+              <p className="ad-mnote">주문과 다운로드 상세는 <b>주문 › 주문 · 다운로드 이력</b>에서 회원번호로 찾을 수 있습니다.</p>
             </div>
             <div className="ad-modal-f">
               <button className="ad-bt" onClick={() => setOpen(null)}>닫기</button>
@@ -8312,8 +8468,8 @@ export default function AdminConsole() {
     window.scrollTo?.({ top: 0 });
   };
 
-  const all = NAV.flatMap((g) => g.items);
-  const cur = all.find((n) => n.k === nav);
+  const cur = navOf(nav);
+  const help = useAdHelp();
   const editing = nav === 'scores' && mode === 'edit';
   const go = (k) => { setNav(k); setMode(k === 'scores' ? 'edit' : 'list'); window.scrollTo?.({ top: 0 }); };
   useEffect(() => {
@@ -8338,22 +8494,17 @@ export default function AdminConsole() {
       <aside className="ad-side">
         {/* 로고 = 관리자 홈(대시보드). 고객 사이트로 나가지 않습니다 — 관리 중에 실수로 화면을 떠나지 않게 */}
         <button className="ad-brand" onClick={() => { setNav('dash'); setMode('list'); window.scrollTo?.({ top: 0 }); }}
-          aria-label="관리자 홈(대시보드)으로" title="대시보드로">
+          aria-label="관리자 홈으로" title="홈으로">
           <Logo size={30} />
           <div><b>중앙아트 <em className="adm-tag">관리자</em></b><span>DIGITAL SHEET MUSIC</span></div>
         </button>
         <nav className="ad-nav">
-          {NAV.map((g) => (
-            <div key={g.g}>
-              <div className="ad-grp">{g.g}</div>
-              {g.items.map((n) => (
-                <button key={n.k} data-on={nav === n.k ? '1' : '0'}
-                  onClick={() => { setNav(n.k); setMode('list'); window.scrollTo?.({ top: 0 }); }}>
-                  <n.i size={15} /> {n.n}
-                  {n.badge && navBadge(n.k) && <em title={n.k === 'orders' ? '결제완료 주문' : '등록된 악보'}>{navBadge(n.k)}</em>}
-                </button>
-              ))}
-            </div>
+          {NAV.map((n) => (
+            <button key={n.k} data-on={cur.k === n.k ? '1' : '0'}
+              onClick={() => { setHeroEdit(false); setNav(n.k); setMode('list'); window.scrollTo?.({ top: 0 }); }}>
+              <n.i size={16} /> {n.n}
+              {n.badge && navBadge(n.k) && <em title={n.k === 'orders' ? '결제완료 주문' : '등록된 악보'}>{navBadge(n.k)}</em>}
+            </button>
           ))}
         </nav>
         <div className="ad-me">
@@ -8371,8 +8522,9 @@ export default function AdminConsole() {
       <div className="ad-main" key={rev}>
         <header className="ad-top">
           <div className="ad-crumb">
-            <b>{editing ? (editCode ? '악보 수정' : '악보 등록') : cur?.n}</b>
-            {editing && <><ChevronRight size={13} /><span>{editCode || '새 악보'}</span></>}
+            <b>{cur.n}</b>
+            {cur.tabs.length > 1 && !editing && <><ChevronRight size={13} /><span>{tabName(nav)}</span></>}
+            {editing && <><ChevronRight size={13} /><span>{editCode ? `악보 수정 · ${editCode}` : '악보 등록'}</span></>}
           </div>
           <div className="ad-topr">
             <div className="ad-srch">
@@ -8382,6 +8534,11 @@ export default function AdminConsole() {
                 placeholder="곡명 · 주문번호 검색 후 Enter" />
               {q && <button className="ad-srch-x" onClick={() => setQ('')} aria-label="지우기"><X size={12} /></button>}
             </div>
+            <button className="ad-help-b" data-on={help.on ? '1' : '0'} aria-pressed={help.on}
+              title={help.on ? '화면 맨 위 안내를 모두 숨깁니다' : '닫았던 안내까지 모두 다시 보여 줍니다'}
+              onClick={() => { AD_HELP.on = !AD_HELP.on; if (AD_HELP.on) AD_HELP.hid.clear(); helpSave(); }}>
+              <HelpCircle size={14} /><span>안내 {help.on ? '켬' : '끔'}</span>
+            </button>
             <button className="ad-ico" aria-label={`알림 ${ALERTS.length}건`}
               onClick={() => setAlerts(true)}>
               <Bell size={15} /><em>{ALERTS.length}</em>
@@ -8392,6 +8549,14 @@ export default function AdminConsole() {
         </header>
 
         <div className="ad-body">
+          {cur.tabs.length > 1 && !editing && !heroEdit && (
+            <div className="ad-mtabs" role="tablist">
+              {cur.tabs.map(([k, n]) => (
+                <button key={k} role="tab" aria-selected={nav === k} data-on={nav === k ? '1' : '0'}
+                  onClick={() => { setNav(k); setMode('list'); window.scrollTo?.({ top: 0 }); }}>{n}</button>
+              ))}
+            </div>
+          )}
           {nav === 'dash' && <Dash go={go} />}
           {nav === 'scores' && (mode === 'list'
             ? <ScoreList q0={found} onNew={() => { setEditCode(null); setMode('edit'); }}
