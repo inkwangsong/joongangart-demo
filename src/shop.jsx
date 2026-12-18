@@ -6101,7 +6101,7 @@ function partNames(p) {
 }
 function ScoreFirstPage({ p, ac, lines, spec }) {
   const uid = useId().replace(/:/g, '');
-  const ink = '#1C1C1C'; const ln = '#8E9097';
+  const ink = '#2A2722'; const ln = '#8F8A80'; const PAPER = '#F8F4EB';
   const SP = 3.3; const ST = SP * 4; const L = 70; const R = 392;
   const names = partNames(p); const acc = hasAcc(p);
   const staves = names.map((nm, i) => ({ k: 'v' + i, nm, gap: 21, clef: /Bass|Baritone|Tenor/.test(nm) && /Bass|Baritone/.test(nm) ? 'fclef' : 'gclef' }))
@@ -6117,11 +6117,21 @@ function ScoreFirstPage({ p, ac, lines, spec }) {
     <svg viewBox="0 0 420 594" className="jm-scorepage jm-scorethumb" aria-hidden="true">
       <defs>
         <linearGradient id={`f${uid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FCFBF8" stopOpacity="0" />
-          <stop offset="0.75" stopColor="#FCFBF8" stopOpacity="1" />
+          <stop offset="0" stopColor={PAPER} stopOpacity="0" />
+          <stop offset="0.75" stopColor={PAPER} stopOpacity="1" />
         </linearGradient>
+        {/* 종이 결 — 아주 옅은 그레인 */}
+        <filter id={`n${uid}`} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" stitchTiles="stitch" />
+          <feColorMatrix values="0 0 0 0 0.42  0 0 0 0 0.36  0 0 0 0 0.26  0 0 0 0.55 0" />
+        </filter>
+        {/* 가장자리 — 살짝 누렇게 */}
+        <radialGradient id={`v${uid}`} cx="50%" cy="46%" r="72%">
+          <stop offset="0.62" stopColor="#E6DCC6" stopOpacity="0" />
+          <stop offset="1" stopColor="#D9CCB0" stopOpacity="0.38" />
+        </radialGradient>
       </defs>
-      <rect width="420" height="594" fill="#FCFBF8" />
+      <rect width="420" height="594" fill={PAPER} />
       {/* 머리 — 제목 · 곡집 · 편성 · 편곡자 */}
       <text x="210" y="70" textAnchor="middle" fontSize={fs} fontWeight="700" fill={ink} letterSpacing="-0.4" fontFamily={TH_SERIF}>{t}</text>
       {hasBook(p) && <text x="210" y="92" textAnchor="middle" fontSize="10" fill="#6E6A62" letterSpacing="0.6" fontFamily={TH_SERIF}>{p.book}</text>}
@@ -6161,6 +6171,8 @@ function ScoreFirstPage({ p, ac, lines, spec }) {
       })}
       {/* 아래 단은 흐리게 — 실제 악보는 미리보기에서 */}
       <rect x="0" y={sys0 + sysH + sysGap + sysH * 0.35} width="420" height={594 - (sys0 + sysH + sysGap + sysH * 0.35)} fill={`url(#f${uid})`} />
+      <rect width="420" height="594" fill={`url(#v${uid})`} />
+      <rect width="420" height="594" filter={`url(#n${uid})`} opacity="0.16" />
       <text x="210" y="574" textAnchor="middle" fontSize="7.5" fill="#8A857B" letterSpacing="1.4" fontFamily={TH_SERIF}>© J&amp;A MUSIC · 중앙아트</text>
     </svg>
   );
