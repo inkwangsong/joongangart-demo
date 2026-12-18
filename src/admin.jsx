@@ -438,8 +438,16 @@ const SETTLE = [
     refund: 15000, net: 1491960, st: '지급완료', pay: '9월 10일' },
 ];
 
-/* ── 시연 기준일 ── 고객 시안(DEMO_TODAY)과 같은 날. 실제 서비스에서는 new Date()를 씁니다 */
-const adNow = () => new Date(2026, 10, 14, 9, 20, 0);
+/* ── 오늘 ── 12/19부터 실제 오늘 날짜(고정 시연일 없음, 인광님 의견). 주소에 ?today=2026-11-14 처럼 붙이면 그 날짜로 봅니다.
+   12/19 전 기록: 2026-11-14 09:20으로 고정 */
+const adNow = () => {
+  const r = new Date();
+  try {
+    const q = new URLSearchParams(window.location.search).get('today');
+    if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) { const [y, m, d] = q.split('-').map(Number); r.setFullYear(y, m - 1, d); }
+  } catch (e) { /* 주소를 못 읽으면 실제 오늘 */ }
+  return r;
+};
 
 /* ── 알림 ── */
 const ALERTS = [
