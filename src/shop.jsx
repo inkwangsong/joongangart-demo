@@ -1578,7 +1578,7 @@ html,body{overflow-anchor:none;}
 /* crop: 위쪽만 크게. 종이 윗변은 곡집 표지 색 띠, 아래는 카드 바탕으로 사라짐 */
 .jm-sth.is-crop{overflow:hidden;padding:0 10px;margin:0 -10px;box-sizing:content-box;
   -webkit-mask-image:linear-gradient(#000 58%,transparent 98%);mask-image:linear-gradient(#000 58%,transparent 98%);}
-.jm-sth.is-crop .jm-sth-pg{border-top:3px solid #203BA1;border-radius:3px 3px 0 0;
+.jm-sth.is-crop .jm-sth-pg{border-radius:3px 3px 0 0;
   box-shadow:0 1px 2px rgba(18,41,45,.08),0 8px 20px rgba(18,41,45,.10);}
 /* book: 곡집 표지(뒤) + 악보 1면(앞).
    평소에는 반듯하게 겹쳐 차분하게(B), 마우스를 올리면 표지가 비스듬히 빠지며 악보가 앞으로 나옵니다(A) —
@@ -1623,7 +1623,7 @@ html,body{overflow-anchor:none;}
 .jm-sth.is-solo .jm-sth-in{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   display:block;width:64%;aspect-ratio:420/594;}
 .jm-sth.is-solo .jm-sth-pg{position:absolute;top:0;right:0;bottom:0;left:0;height:100%;overflow:hidden;
-  border-top:3px solid #203BA1;border-radius:2px;
+  border-radius:2px;
   box-shadow:2px 2px 0 -0.5px #FFFFFF,2px 2px 0 0 rgba(18,41,45,.13),4px 4px 0 -0.5px #FFFFFF,4px 4px 0 0 rgba(18,41,45,.11),6px 6px 0 -0.5px #FFFFFF,6px 6px 0 0 rgba(18,41,45,.09),0 10px 22px rgba(18,41,45,.12);}
 .jm-sth.is-solo .jm-sth-pg .jm-scorepage{height:100%;}
 /* aspect-ratio를 모르는 브라우저(iOS 14 이하 등) — 비율 상자를 padding으로 만들어 썸네일이 납작해지지 않게 */
@@ -1639,7 +1639,7 @@ html,body{overflow-anchor:none;}
 @media (max-width:900px){
   .jm input:not([type="checkbox"]):not([type="radio"]),.jm select,.jm textarea{font-size:16px !important;}
 }
-.jm-sth.is-stack .jm-sth-pg{height:100%;overflow:hidden;border-top:3px solid #203BA1;border-radius:2px;box-shadow:0 1px 2px rgba(18,41,45,.10),0 10px 22px rgba(18,41,45,.12);}
+.jm-sth.is-stack .jm-sth-pg{height:100%;overflow:hidden;border-radius:2px;box-shadow:0 1px 2px rgba(18,41,45,.10),0 10px 22px rgba(18,41,45,.12);}
 .jm-sth-sh{position:absolute;top:0;right:0;bottom:0;left:0;background:#FFFFFF;border-radius:2px;box-shadow:0 1px 3px rgba(18,41,45,.12);}
 .jm-sth-sh:nth-child(1){transform:translate(9px,7px) rotate(2.2deg);background:#F7F7F7;}
 .jm-sth-sh:nth-child(2){transform:translate(5px,3.5px) rotate(1deg);}
@@ -6260,9 +6260,8 @@ function SongThumb({ p, w = 150, mini = false }) {
       </span>
     );
   }
-  /* 곡집은 종이 위쪽 가는 띠(표지 색)로만 알립니다 — 스티커를 붙이지 않습니다 */
-  const c = COVER_SPEC[p.cover] || COVER_SPEC.green;
-  const band = /^#F/i.test(c.ground) ? (c.rule && c.rule !== '#FFFFFF' ? c.rule : '#203BA1') : c.ground;
+  /* 12/19: 종이 위쪽 가는 색 띠(표지 색)는 뺐습니다 — 낱곡에도 의미 없는 띠가 남았고, 썸네일 안에 이미 색 막대가 있어 겹쳤습니다.
+     곡집은 뒤에 겹친 곡집 표지로 알립니다. (12/19 전: 곡집 색을 종이 위쪽 3px 띠로) */
   /* book: 곡집에서 꺼낸 악보 — 곡집 표지가 뒤에, 악보 1면이 앞에 놓입니다(마우스를 올리면 표지가 비스듬히 빠집니다).
      표지로 어느 곡집인지, 앞의 종이로 악보를 받는다는 것을 함께 보여줍니다. 둘 다 이미 있는 이미지라 따로 올릴 것이 없습니다. */
   if (THUMB_MODE === 'book' && hasBook(p)) {
@@ -6280,7 +6279,7 @@ function SongThumb({ p, w = 150, mini = false }) {
       <span aria-hidden="true" className="jm-sth is-solo" style={{ width: '100%', maxWidth: w }}>
         <span className="jm-sth-in">
           <i className="jm-sth-sh" /><i className="jm-sth-sh" />
-          <span className="jm-sth-pg" style={{ borderTopColor: band }}><ScoreThumb p={p} /></span>
+          <span className="jm-sth-pg"><ScoreThumb p={p} /></span>
         </span>
       </span>
     );
@@ -6289,14 +6288,14 @@ function SongThumb({ p, w = 150, mini = false }) {
     return (
       <span aria-hidden="true" className="jm-sth is-stack" style={{ width: '100%', maxWidth: w }}>
         <i className="jm-sth-sh" /><i className="jm-sth-sh" />
-        <span aria-hidden="true" className="jm-sth-pg" style={{ borderTopColor: band }}><ScoreThumb p={p} /></span>
+        <span aria-hidden="true" className="jm-sth-pg"><ScoreThumb p={p} /></span>
       </span>
     );
   }
   /* crop: 종이 윗부분(제목 + 첫 두 단)을 크게, 아래는 카드 바탕으로 사라지게 */
   return (
     <span aria-hidden="true" className="jm-sth is-crop" style={{ width: w, height: Math.round(w * 1.06) }}>
-      <span aria-hidden="true" className="jm-sth-pg" style={{ borderTopColor: band }}><ScoreThumb p={p} /></span>
+      <span aria-hidden="true" className="jm-sth-pg"><ScoreThumb p={p} /></span>
     </span>
   );
 }
