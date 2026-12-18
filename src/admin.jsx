@@ -9,8 +9,11 @@ import {
 } from 'lucide-react';
 
 /* ── 메뉴 ──
-   2026.12 피드백 "관리자가 너무 복잡하다" — 메뉴 15개를 7개로 줄였습니다.
-   예전 메뉴는 없애지 않고 그 메뉴 안의 탭이 됩니다. 탭 키는 예전 메뉴 키 그대로라, adGo('books') 같은 이동이 그대로 됩니다. */
+   2026.12.15 피드백 "관리자가 너무 복잡하다" — 큰 메뉴를 15개에서 7개로 줄였습니다.
+   2026.12.19 — 하위 메뉴는 위쪽 탭 줄이 아니라 왼쪽 메뉴 안에서 펼칩니다(큰 메뉴 h1 · 하위 메뉴 h2).
+   서로 다른 관리 대상(악보 · 곡집 · 분류 …)을 탭으로 두면 두 번 눌러야 하고, 어디 있는지 보이지 않기 때문입니다.
+   탭은 한 화면 안에서만 씁니다(저작권료 · 설정). 좁은 화면은 큰 메뉴 띠 아래에 하위 메뉴 줄을 둡니다.
+   하위 메뉴 키는 예전 메뉴 키 그대로라, adGo('books') 같은 이동이 그대로 됩니다. */
 const NAV = [
   { k: 'dash', n: '홈', i: LayoutDashboard, tabs: [['dash', '오늘']] },
   { k: 'scores', n: '악보', i: Music, badge: true,
@@ -538,6 +541,17 @@ const CSS = `
 .ad-nav button[data-on="1"]{background:var(--side-on);color:#fff;font-weight:600;}
 .ad-nav em{margin-left:auto;font-style:normal;font-size:11px;background:rgba(255,255,255,.14);
   padding:2px 8px;border-radius:var(--pill);}
+/* 큰 메뉴(h1) · 하위 메뉴(h2) — 2026.12.19 */
+.ad-g{margin-bottom:2px;}
+.ad-g-c{margin-left:auto;flex:none;opacity:.55;transition:transform .2s;}
+.ad-g-h em + .ad-g-c{margin-left:8px;}
+.ad-g[data-open="1"] .ad-g-c{transform:rotate(180deg);}
+.ad-nav .ad-g-h[data-in="1"]{color:#fff;font-weight:600;}
+.ad-sub{display:flex;flex-direction:column;gap:1px;margin:2px 0 8px;padding-left:27px;position:relative;}
+.ad-sub::before{content:"";position:absolute;left:19px;top:4px;bottom:4px;width:1px;background:rgba(255,255,255,.14);}
+.ad-nav .ad-sub button{font-size:13px;padding:8px 12px;color:var(--side-tx);}
+.ad-nav .ad-sub button[data-on="1"]{background:var(--side-on);color:#fff;font-weight:600;}
+.ad-body > .ad-msub{display:none;}
 .ad-me{padding:var(--s3) var(--s4);border-top:1px solid rgba(255,255,255,.08);
   display:flex;align-items:center;gap:10px;}
 .ad-me i{width:30px;height:30px;border-radius:50%;background:var(--side-av);display:flex;
@@ -704,11 +718,11 @@ const CSS = `
 .ad-todo-l button>em{}
 @media (max-width:480px){.ad-todo-l button>em{font-size:0;gap:0;}.ad-todo-l button{padding:12px 14px;}}
 .ad-todo-ok{padding:14px 20px 18px;font-size:13px;color:#1C7A3E;}
-.ad-mtabs{display:flex;gap:2px;border-bottom:1px solid var(--ln);margin:-4px 0 var(--s3);overflow-x:auto;scrollbar-width:none;}
-.ad-mtabs::-webkit-scrollbar{display:none;}
-.ad-mtabs button{flex:none;padding:10px 14px 11px;font-size:13.5px;font-weight:600;color:var(--tx3);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;}
-.ad-mtabs button:hover{color:var(--tx);}
-.ad-mtabs button[data-on="1"]{color:var(--pt);border-bottom-color:var(--pt);}
+.ad-msub{display:flex;gap:2px;border-bottom:1px solid var(--ln);margin:-4px 0 var(--s3);overflow-x:auto;scrollbar-width:none;}
+.ad-msub::-webkit-scrollbar{display:none;}
+.ad-msub button{flex:none;padding:10px 14px 11px;font-size:13.5px;font-weight:600;color:var(--tx3);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;}
+.ad-msub button:hover{color:var(--tx);}
+.ad-msub button[data-on="1"]{color:var(--pt);border-bottom-color:var(--pt);}
 .ad-sh-b{width:100%;text-align:left;cursor:pointer;}
 .ad-sh-b:hover b{color:var(--pt);}
 .ad-sh-t{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-style:normal;font-size:12px;font-weight:600;color:var(--pt);white-space:nowrap;}
@@ -1708,9 +1722,9 @@ button.ad-pick{width:100%;text-align:left;font:inherit;cursor:pointer;}
 .ad-todo-l button{border:0;background:#fff;font:inherit;color:inherit;cursor:pointer;}
 .ad-sh-b{border:0;background:#fff;font:inherit;color:inherit;border-radius:var(--r2) var(--r2) 0 0;}
 .ad-sect[data-fold="1"] .ad-sh-b{border-radius:var(--r2);}
-.ad-mtabs button,.ad-subtabs button{border:0;background:none;font-family:inherit;cursor:pointer;}
-.ad-mtabs button{border-bottom:2px solid transparent;}
-.ad-mtabs button[data-on="1"]{border-bottom-color:var(--pt);}
+.ad-msub button,.ad-subtabs button{border:0;background:none;font-family:inherit;cursor:pointer;}
+.ad-msub button{border-bottom:2px solid transparent;}
+.ad-msub button[data-on="1"]{border-bottom-color:var(--pt);}
 .ad-subtabs button[data-on="1"]{background:#fff;}
 .ad-note-c{align-items:flex-start;}
 .ad-note-x{flex:none;margin-left:6px;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--tx3);background:none;border:0;cursor:pointer;}
@@ -1791,6 +1805,10 @@ button.ad-pick{width:100%;text-align:left;font:inherit;cursor:pointer;}
   .ad-grp{display:none;}          /* 가로로 늘어놓으면 그룹 제목이 흐름을 끊습니다 */
   .ad-nav button{width:auto;white-space:nowrap;padding:9px 12px;}
   .ad-nav em{margin-left:6px;}
+  .ad-nav .ad-g{margin:0;display:flex;}
+  .ad-sub,.ad-g-c{display:none !important;}          /* 좁은 화면: 하위 메뉴는 본문 위 줄(.ad-msub)로 */
+  .ad-nav .ad-g-h[data-in="1"]{background:var(--side-on);}
+  .ad-body > .ad-msub{display:flex;}
   .ad-me{border-top:0;border-left:1px solid rgba(255,255,255,.08);
     flex-shrink:0;padding:10px var(--s3);}
   .ad-me span{display:none;}
@@ -8470,6 +8488,10 @@ export default function AdminConsole() {
 
   const cur = navOf(nav);
   const help = useAdHelp();
+  /* 펼침은 한 번에 하나 — 지금 있는 큰 메뉴만 펼칩니다. 그 큰 메뉴를 다시 누르면 접기만 합니다 */
+  const [folded, setFolded] = useState(false);
+  const goMenu = (k) => { setHeroEdit(false); setNav(k); setMode('list'); window.scrollTo?.({ top: 0 }); };
+  useEffect(() => { setFolded(false); }, [cur.k]);
   const editing = nav === 'scores' && mode === 'edit';
   const go = (k) => { setNav(k); setMode(k === 'scores' ? 'edit' : 'list'); window.scrollTo?.({ top: 0 }); };
   useEffect(() => {
@@ -8480,7 +8502,7 @@ export default function AdminConsole() {
 
   /* 좁은 화면의 가로 메뉴 띠 — 고른 메뉴가 띠 밖에 있으면 보이는 자리로 당겨 옵니다 */
   useEffect(() => {
-    const el = document.querySelector('.ad-nav button[data-on="1"]');
+    const el = document.querySelector('.ad-nav .ad-g-h[data-in="1"]');
     if (el && el.scrollIntoView && window.innerWidth <= 900) el.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [nav]);
 
@@ -8499,13 +8521,36 @@ export default function AdminConsole() {
           <div><b>중앙아트 <em className="adm-tag">관리자</em></b><span>DIGITAL SHEET MUSIC</span></div>
         </button>
         <nav className="ad-nav">
-          {NAV.map((n) => (
-            <button key={n.k} data-on={cur.k === n.k ? '1' : '0'}
-              onClick={() => { setHeroEdit(false); setNav(n.k); setMode('list'); window.scrollTo?.({ top: 0 }); }}>
-              <n.i size={16} /> {n.n}
-              {n.badge && navBadge(n.k) && <em title={n.k === 'orders' ? '결제완료 주문' : '등록된 악보'}>{navBadge(n.k)}</em>}
-            </button>
-          ))}
+          {NAV.map((n) => {
+            const multi = n.tabs.length > 1;
+            const here = cur.k === n.k;
+            const open = multi && here && !folded;
+            const badge = n.badge && navBadge(n.k) && <em title={n.k === 'orders' ? '결제완료 주문' : '등록된 악보'}>{navBadge(n.k)}</em>;
+            return (
+              <div key={n.k} className="ad-g" data-open={open ? '1' : '0'}>
+                <button className="ad-g-h" data-k={multi ? undefined : n.tabs[0][0]} data-in={here ? '1' : '0'}
+                  data-on={here && !open ? '1' : '0'} aria-expanded={multi ? open : undefined}
+                  onClick={() => {
+                    /* 다른 큰 메뉴: 그 메뉴의 첫 하위 메뉴로 가면서 펼칩니다. 지금 큰 메뉴: 접기 / 펼치기만 */
+                    if (!here) { goMenu(n.tabs[0][0]); return; }
+                    if (multi) setFolded(!folded);
+                  }}>
+                  <n.i size={16} /> <span>{n.n}</span>
+                  {(!multi || !open) && badge}
+                  {multi && <ChevronDown size={14} className="ad-g-c" />}
+                </button>
+                {multi && open && (
+                  <div className="ad-sub">
+                    {n.tabs.map(([k, t], i) => (
+                      <button key={k} data-k={k} data-on={nav === k ? '1' : '0'} onClick={() => goMenu(k)}>
+                        <span>{t}</span>{i === 0 && badge}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </nav>
         <div className="ad-me">
           <i>안</i>
@@ -8550,10 +8595,10 @@ export default function AdminConsole() {
 
         <div className="ad-body">
           {cur.tabs.length > 1 && !editing && !heroEdit && (
-            <div className="ad-mtabs" role="tablist">
+            <div className="ad-msub" aria-label={`${cur.n} 하위 메뉴`}>
               {cur.tabs.map(([k, n]) => (
-                <button key={k} role="tab" aria-selected={nav === k} data-on={nav === k ? '1' : '0'}
-                  onClick={() => { setNav(k); setMode('list'); window.scrollTo?.({ top: 0 }); }}>{n}</button>
+                <button key={k} data-k={k} aria-current={nav === k ? 'page' : undefined} data-on={nav === k ? '1' : '0'}
+                  onClick={() => goMenu(k)}>{n}</button>
               ))}
             </div>
           )}
