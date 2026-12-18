@@ -6013,67 +6013,51 @@ function thumbAccent(p) {
   return /^#F|^#E/i.test(c.ground) ? c.ink : c.ground;
 }
 function ScoreThumb({ p }) {
-  const uid = useId().replace(/:/g, '');
-  const ac = thumbAccent(p); const ink = '#1A1A1A'; const ln = '#C3C8D0';
-  const SP = 3.4; const ST = SP * 4; const L = 40; const R = 380;
+  /* 12/19 세 번째 시안 — 클래식 악보 출판사 표지처럼 글자 위주로 절제.
+     왼쪽 정렬 타이포 · 큰 높은음자리표는 아주 옅은 워터마크로 오른쪽에 걸치고 · 오선은 아래쪽에 연하게.
+     (전 시안: 가운데 두 겹 이름표 + 파란 음자리표 · 8분음표 장식 → 「유치하다」) */
+  const ac = thumbAccent(p); const ink = '#1C1C1C';
+  const SP = 3.6; const ST = SP * 4; const L = 44; const R = 376;
   const nv = voiceCount(p); const acc = hasAcc(p);
-  const staves = [...Array(nv)].map((_, i) => ({ k: 'v' + i, gap: 19 })).concat(acc ? [{ k: 'p0', gap: 19 }, { k: 'p1', gap: 26 }] : []);
+  const staves = [...Array(nv)].map((_, i) => ({ k: 'v' + i, gap: 20 })).concat(acc ? [{ k: 'p0', gap: 20 }, { k: 'p1', gap: 27 }] : []);
   const sysH = staves.reduce((x, st) => x + st.gap, 0) - staves[staves.length - 1].gap + ST;
-  const top0 = 34; const avail = 504 - top0; const out = [];
-  const n = Math.max(1, Math.min(9, Math.floor((avail + 22) / (sysH + 22))));
-  const gap = n > 1 ? Math.min(60, (avail - n * sysH) / (n - 1)) : 0;
-  for (let sy = 0; sy < n; sy++) out.push({ sy, top: top0 + sy * (sysH + gap) });
   const lines = thumbLines(p.title);
-  const fs = lines.some((x) => x.length > 7) ? 31 : 36; const lh = fs * 1.25;
+  const fs = lines.some((x) => x.length > 7) ? 34 : 40; const lh = fs * 1.2;
   const book = hasBook(p) ? p.book : '';
-  /* 가운데 이름표 — 높은음자리표 · 곡명 · 음표 장식 · 곡집 · 편성 */
-  const PX = 58; const PW = 420 - PX * 2;
-  const clefY = 226; const tTop = 274;
-  const tEnd = tTop + (lines.length - 1) * lh;
-  const ornY = tEnd + 34; const bookY = ornY + 34;
-  const PY = 140; const PH = (book ? bookY + 40 : ornY + 40) - PY;
-  const eighth = (x, y) => <g><ellipse cx={x} cy={y} rx="4.4" ry="3.2" transform={`rotate(-22 ${x} ${y})`} fill={ac} />
-    <line x1={x + 4} y1={y - 1} x2={x + 4} y2={y - 19} stroke={ac} strokeWidth="1.3" /></g>;
+  const t0 = 150; const tEnd = t0 + (lines.length - 1) * lh;
+  const top0 = Math.max(tEnd + 92, 300); const out = [];
+  const n = Math.max(1, Math.floor((520 - top0 + 26) / (sysH + 26)));
+  for (let sy = 0; sy < n; sy++) out.push({ sy, top: top0 + sy * (sysH + 26) });
+  const serif = "'Noto Serif KR', 'Nanum Myeongjo', Georgia, serif";
   return (
     <svg viewBox="0 0 420 594" className="jm-scorepage jm-scorethumb" aria-hidden="true">
-      <defs><filter id={`b${uid}`} x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="0.35" /></filter></defs>
-      <rect width="420" height="594" fill="#FFFEFB" />
-      {/* 뒤의 악보 — 오선 형식만, 뿌옇게. 묶음 수는 편성대로 */}
-      <g filter={`url(#b${uid})`} opacity="0.75">
+      <rect width="420" height="594" fill="#FBFAF6" />
+      {/* 워터마크 — 높은음자리표, 아주 옅게 오른쪽에 걸침 */}
+      <path d={GLYPH.gclef} transform="translate(250 470) scale(0.30 -0.30)" fill={ac} opacity="0.035" />
+      {/* 아래쪽 오선 — 형식만, 편성대로 묶음 */}
+      <g opacity="0.55">
         {out.map(({ sy, top }) => {
           let y = top;
           return (
             <g key={sy}>
-              <line x1={L} y1={top} x2={L} y2={top + sysH} stroke={ln} strokeWidth="1.3" />
+              <line x1={L} y1={top} x2={L} y2={top + sysH} stroke="#CFCCC4" strokeWidth="1" />
               {staves.map((st) => {
                 const y0 = y; y += st.gap;
-                return <g key={st.k}>{[0, 1, 2, 3, 4].map((l) => <line key={l} x1={L} y1={y0 + l * SP} x2={R} y2={y0 + l * SP} stroke={ln} strokeWidth="0.9" />)}</g>;
+                return <g key={st.k}>{[0, 1, 2, 3, 4].map((l) => <line key={l} x1={L} y1={y0 + l * SP} x2={R} y2={y0 + l * SP} stroke="#CFCCC4" strokeWidth="0.7" />)}</g>;
               })}
-              <line x1={R} y1={top} x2={R} y2={top + sysH} stroke={ln} strokeWidth="1.3" />
             </g>
           );
         })}
       </g>
-      {/* 이름표 */}
-      <rect x={PX} y={PY} width={PW} height={PH} fill="#FFFEFB" />
-      <rect x={PX} y={PY} width={PW} height={PH} fill="none" stroke={ac} strokeOpacity="0.55" strokeWidth="1.2" />
-      <rect x={PX + 6} y={PY + 6} width={PW - 12} height={PH - 12} fill="none" stroke={ac} strokeOpacity="0.3" strokeWidth="0.6" />
-      <path d={GLYPH.gclef} transform={`translate(${210 - 15} ${clefY}) scale(0.046 -0.046)`} fill={ac} />
+      {/* 글자 — 왼쪽 정렬 */}
+      <rect x={L} y="62" width="26" height="2" fill={ac} />
+      {book && <text x={L} y="92" fontSize="12.5" fill={ac} letterSpacing="1.2" fontFamily={serif}>{book}</text>}
       {lines.map((x, i) => (
-        <text key={i} x="210" y={tTop + i * lh} textAnchor="middle" dominantBaseline="middle" fontSize={fs} fontWeight="700" fill={ink}
-          letterSpacing="-0.4" fontFamily="'Noto Serif KR', 'Nanum Myeongjo', Georgia, serif">{x}</text>
+        <text key={i} x={L - 2} y={t0 + i * lh} fontSize={fs} fontWeight="700" fill={ink} letterSpacing="-1" fontFamily={serif}>{x}</text>
       ))}
-      {/* 음표 장식 — 짧은 선 · 이음 8분음표 둘 · 짧은 선 */}
-      <line x1="150" y1={ornY} x2="192" y2={ornY} stroke={ac} strokeOpacity="0.6" strokeWidth="0.8" />
-      {eighth(200, ornY + 6)}{eighth(218, ornY + 2)}
-      <line x1="204" y1={ornY - 13} x2="222" y2={ornY - 17} stroke={ac} strokeWidth="3.2" />
-      <line x1="230" y1={ornY} x2="272" y2={ornY} stroke={ac} strokeOpacity="0.6" strokeWidth="0.8" />
-      {book && <text x="210" y={bookY} textAnchor="middle" dominantBaseline="middle" fontSize="14" fill="#4A4A4A"
-        letterSpacing="1.5" fontFamily="'Noto Serif KR', Georgia, serif">{book}</text>}
-      {/* 아래 — 편성 · 발행 */}
-      <text x="210" y="536" textAnchor="middle" fontSize="11" fill="#6B6B6B" letterSpacing="2"
-        fontFamily="'Noto Serif KR', Georgia, serif">{[p.voice, p.acc].filter(Boolean).join(' · ')}</text>
-      <text x="210" y="558" textAnchor="middle" fontSize="8.5" fill={ac} letterSpacing="3.5" fontFamily="Georgia, serif">J&amp;A MUSIC</text>
+      {p.arr && <text x={L} y={tEnd + 38} fontSize="13" fill="#6E6A62" fontStyle="italic" fontFamily={serif}>{p.arr}</text>}
+      <text x={L} y="560" fontSize="10.5" fill="#8A857B" letterSpacing="1.6" fontFamily={serif}>{[p.voice, p.acc].filter(Boolean).join('  ·  ')}</text>
+      <text x={R} y="560" textAnchor="end" fontSize="9" fill={ac} letterSpacing="2.4" fontFamily="Georgia, serif">J&amp;A</text>
     </svg>
   );
 }
