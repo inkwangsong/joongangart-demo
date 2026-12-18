@@ -22,6 +22,9 @@ const SPEC={
  // 12/19 추가 — 왼쪽 메뉴가 바뀐 뒤 D-02~D-16 다시 찍기
  'D-02':{vh:900,full:false,prep:async(p,h)=>{await h.nav('주문');await h.tab('주문');},
    m:{1:['.ad-tbl tbody tr'],3:['.ad-tbl'],4:['button','재발급'],5:['button','환불'],7:['button','엑셀 다운로드']}},
+ // D-02-2: 첫 주문 줄을 눌러 주문 상세 서랍을 연 모습 (D-02의 두 번째 그림)
+ 'D-02-2':{vh:900,full:false,prep:async(p,h)=>{await h.nav('주문');await h.tab('주문');await p.evaluate(()=>document.querySelector('.ad-tbl tbody tr').click());await W(900);},
+   m:{1:['.ad-drw-p'],4:['.ad-drw-f button','재발급'],5:['.ad-drw-f button','환불']}},
  'D-03':{vh:900,full:true,prep:async(p,h)=>{await h.nav('화면 관리');await h.tab('홈 편성');
      await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('배너 관리하기')).click());await W(700);
      await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='수정').click());await W(900);},

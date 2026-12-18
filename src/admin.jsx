@@ -6381,7 +6381,11 @@ function Downloads() {
   const [bare, setBare] = useState(false);
   /* 판정은 기준이 바뀌면 같이 바뀝니다 — 데이터에 박아 두지 않습니다 */
   const all = DOWNLOADS.map((d) => ({ ...d, flag: dlFlag(d, cfg) }));
-  const rows = f === '주의' ? all.filter((d) => d.flag) : all;
+  /* 「확인 필요」 = 주의 + 관찰. 주의를 먼저, 같은 판정 안에서는 최근 순 그대로 (12/19 — 예전엔 탭 이름이 「주의」였는데 관찰도 함께 나와 헷갈렸음) */
+  const FLAG_RANK = { high: 0, watch: 1 };
+  const rows = f === '확인 필요'
+    ? all.filter((d) => d.flag).map((d, i) => [d, i]).sort((x, y) => (FLAG_RANK[x[0].flag] - FLAG_RANK[y[0].flag]) || (x[1] - y[1])).map(([d]) => d)
+    : all;
   const flagged = all.filter((d) => d.flag).length;
   const show = (v) => (bare ? v : maskName(v));
   /* 엑셀은 항상 가린 이름으로 나갑니다 — 파일은 밖으로 돌아다니기 때문입니다 */
@@ -6426,7 +6430,7 @@ function Downloads() {
       </div>
 
       <div className="ad-tabs">
-        {['전체', '주의'].map((t) => (
+        {['전체', '확인 필요'].map((t) => (
           <button key={t} data-on={f === t ? '1' : '0'} onClick={() => setF(t)}>
             {t} <span style={{ color: '#8C8C8C' }}>{t === '전체' ? DOWNLOADS.length : flagged}</span>
           </button>
