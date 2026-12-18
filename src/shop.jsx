@@ -5976,10 +5976,11 @@ function noteHz(v, pos, ks) {
 
 /* ══ 악보 표지형 썸네일 — 목록 썸네일 (2026.12.19 결정) ══
    인광님 의견: 가짜 음표는 곡마다 같은 무늬라 정보가 없고 실제 악보로 오해할 수 있음.
-   → 악보 표지처럼 가운데에 곡명(크게) · 곡집(있을 때만)을 두고, 뒤의 오선은 뿌옇게 '형식만' 보여 줍니다.
+   → 악보 표지처럼 가운데 이름표에 높은음자리표 · 곡명(크게) · 음표 장식 · 곡집(있을 때만), 뒤의 오선은 연하게 '형식만'.
+   - 상세의 큰 그림도 이 그림입니다. 실제 악보(관리자가 올린 공개 면)는 미리보기를 눌렀을 때 비로소 보입니다.
    - 음표는 그리지 않습니다. 오선 묶음 수만 편성을 따릅니다(혼성 4부 4단, SAB 3단, 독주 1단, 반주 있으면 큰보표 2단 더).
    - 종이는 흰 악보지 그대로 — 곡집의 색 표지와 구분되어 '낱곡 PDF'로 읽힙니다.
-   - 실제 악보는 미리보기 창 · 상세의 큰 그림(공개 면 PDF 이미지)에서 봅니다.
+   - 실제 악보는 미리보기 창(공개 면 PDF 이미지)에서 봅니다.
    개발: 화면 코드에서 바로 그립니다(SVG). 이미지 파일을 만들거나 저장하지 않습니다.
    12/19 전 기록(12/18 결정 '규격 샘플 악보'): 같은 틀에 곡명 · 곡집 · 편곡 · 편성을 위에 작게 쓰고, 오선 위에 모든 곡이 같은 회색 장식 음표 무늬. */
 function voiceCount(p) {
@@ -6005,60 +6006,74 @@ function thumbLines(t) {
   }
   return best;
 }
+/* 표지 색 — 곡집 표지의 짙은 색을 포인트로 씁니다. 낱곡 · 밝은 표지는 표지의 글자색, 없으면 CI 블루 */
+function thumbAccent(p) {
+  const c = hasBook(p) && COVER_SPEC[p.cover];
+  if (!c) return '#203BA1';
+  return /^#F|^#E/i.test(c.ground) ? c.ink : c.ground;
+}
 function ScoreThumb({ p }) {
   const uid = useId().replace(/:/g, '');
-  const ln = '#9AA2AE';
-  const SP = 3.4; const ST = SP * 4; const L = 46; const R = 392;
+  const ac = thumbAccent(p); const ink = '#1A1A1A'; const ln = '#C3C8D0';
+  const SP = 3.4; const ST = SP * 4; const L = 40; const R = 380;
   const nv = voiceCount(p); const acc = hasAcc(p);
   const staves = [...Array(nv)].map((_, i) => ({ k: 'v' + i, gap: 19 })).concat(acc ? [{ k: 'p0', gap: 19 }, { k: 'p1', gap: 26 }] : []);
-  const sysH = staves.reduce((a, x) => a + x.gap, 0) - staves[staves.length - 1].gap + ST;
-  const top0 = 40; const avail = 560 - top0; const out = [];
-  const n = Math.max(1, Math.min(9, Math.floor((avail + 24) / (sysH + 24))));
-  const gap = n > 1 ? Math.min(64, (avail - n * sysH) / (n - 1)) : 0;
+  const sysH = staves.reduce((x, st) => x + st.gap, 0) - staves[staves.length - 1].gap + ST;
+  const top0 = 34; const avail = 504 - top0; const out = [];
+  const n = Math.max(1, Math.min(9, Math.floor((avail + 22) / (sysH + 22))));
+  const gap = n > 1 ? Math.min(60, (avail - n * sysH) / (n - 1)) : 0;
   for (let sy = 0; sy < n; sy++) out.push({ sy, top: top0 + sy * (sysH + gap) });
   const lines = thumbLines(p.title);
-  const fs = lines.some((x) => x.length > 7) ? 34 : 40;
+  const fs = lines.some((x) => x.length > 7) ? 31 : 36; const lh = fs * 1.25;
   const book = hasBook(p) ? p.book : '';
-  const tY = book ? 282 : 296; const lh = fs * 1.22;
-  const t0 = tY - ((lines.length - 1) * lh) / 2;
+  /* 가운데 이름표 — 높은음자리표 · 곡명 · 음표 장식 · 곡집 · 편성 */
+  const PX = 58; const PW = 420 - PX * 2;
+  const clefY = 226; const tTop = 274;
+  const tEnd = tTop + (lines.length - 1) * lh;
+  const ornY = tEnd + 34; const bookY = ornY + 34;
+  const PY = 140; const PH = (book ? bookY + 40 : ornY + 40) - PY;
+  const eighth = (x, y) => <g><ellipse cx={x} cy={y} rx="4.4" ry="3.2" transform={`rotate(-22 ${x} ${y})`} fill={ac} />
+    <line x1={x + 4} y1={y - 1} x2={x + 4} y2={y - 19} stroke={ac} strokeWidth="1.3" /></g>;
   return (
     <svg viewBox="0 0 420 594" className="jm-scorepage jm-scorethumb" aria-hidden="true">
-      <defs>
-        <filter id={`b${uid}`} x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="0.9" /></filter>
-        <radialGradient id={`g${uid}`} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#FFFEFB" stopOpacity="1" />
-          <stop offset="62%" stopColor="#FFFEFB" stopOpacity="0.96" />
-          <stop offset="100%" stopColor="#FFFEFB" stopOpacity="0" />
-        </radialGradient>
-      </defs>
+      <defs><filter id={`b${uid}`} x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="0.35" /></filter></defs>
       <rect width="420" height="594" fill="#FFFEFB" />
-      {/* 뒤의 악보 — 오선 형식만, 뿌옇게 */}
-      <g filter={`url(#b${uid})`} opacity="0.42">
+      {/* 뒤의 악보 — 오선 형식만, 뿌옇게. 묶음 수는 편성대로 */}
+      <g filter={`url(#b${uid})`} opacity="0.75">
         {out.map(({ sy, top }) => {
           let y = top;
           return (
             <g key={sy}>
-              <line x1={L} y1={top} x2={L} y2={top + sysH} stroke={ln} strokeWidth="1.4" />
+              <line x1={L} y1={top} x2={L} y2={top + sysH} stroke={ln} strokeWidth="1.3" />
               {staves.map((st) => {
                 const y0 = y; y += st.gap;
-                return <g key={st.k}>{[0, 1, 2, 3, 4].map((l) => <line key={l} x1={L} y1={y0 + l * SP} x2={R} y2={y0 + l * SP} stroke={ln} strokeWidth="1" />)}</g>;
+                return <g key={st.k}>{[0, 1, 2, 3, 4].map((l) => <line key={l} x1={L} y1={y0 + l * SP} x2={R} y2={y0 + l * SP} stroke={ln} strokeWidth="0.9" />)}</g>;
               })}
-              <line x1={R} y1={top} x2={R} y2={top + sysH} stroke={ln} strokeWidth="1.4" />
+              <line x1={R} y1={top} x2={R} y2={top + sysH} stroke={ln} strokeWidth="1.3" />
             </g>
           );
         })}
       </g>
-      {/* 가운데 표지 — 곡명 · 곡집 */}
-      <ellipse cx="210" cy={tY + 4} rx="235" ry={book ? 120 : 104} fill={`url(#g${uid})`} />
+      {/* 이름표 */}
+      <rect x={PX} y={PY} width={PW} height={PH} fill="#FFFEFB" />
+      <rect x={PX} y={PY} width={PW} height={PH} fill="none" stroke={ac} strokeOpacity="0.55" strokeWidth="1.2" />
+      <rect x={PX + 6} y={PY + 6} width={PW - 12} height={PH - 12} fill="none" stroke={ac} strokeOpacity="0.3" strokeWidth="0.6" />
+      <path d={GLYPH.gclef} transform={`translate(${210 - 15} ${clefY}) scale(0.046 -0.046)`} fill={ac} />
       {lines.map((x, i) => (
-        <text key={i} x="210" y={t0 + i * lh} textAnchor="middle" dominantBaseline="middle" fontSize={fs} fontWeight="700" fill="#1A1A1A"
-          letterSpacing="-0.5" fontFamily="'Noto Serif KR', 'Nanum Myeongjo', Georgia, serif">{x}</text>
+        <text key={i} x="210" y={tTop + i * lh} textAnchor="middle" dominantBaseline="middle" fontSize={fs} fontWeight="700" fill={ink}
+          letterSpacing="-0.4" fontFamily="'Noto Serif KR', 'Nanum Myeongjo', Georgia, serif">{x}</text>
       ))}
-      {book && <>
-        <line x1="186" y1={t0 + (lines.length - 1) * lh + fs * 0.85} x2="234" y2={t0 + (lines.length - 1) * lh + fs * 0.85} stroke="#1A1A1A" strokeWidth="1" />
-        <text x="210" y={t0 + (lines.length - 1) * lh + fs * 0.85 + 26} textAnchor="middle" dominantBaseline="middle" fontSize="15" fill="#5C5C5C"
-          letterSpacing="1" fontFamily="'Noto Serif KR', Georgia, serif">{book}</text>
-      </>}
+      {/* 음표 장식 — 짧은 선 · 이음 8분음표 둘 · 짧은 선 */}
+      <line x1="150" y1={ornY} x2="192" y2={ornY} stroke={ac} strokeOpacity="0.6" strokeWidth="0.8" />
+      {eighth(200, ornY + 6)}{eighth(218, ornY + 2)}
+      <line x1="204" y1={ornY - 13} x2="222" y2={ornY - 17} stroke={ac} strokeWidth="3.2" />
+      <line x1="230" y1={ornY} x2="272" y2={ornY} stroke={ac} strokeOpacity="0.6" strokeWidth="0.8" />
+      {book && <text x="210" y={bookY} textAnchor="middle" dominantBaseline="middle" fontSize="14" fill="#4A4A4A"
+        letterSpacing="1.5" fontFamily="'Noto Serif KR', Georgia, serif">{book}</text>}
+      {/* 아래 — 편성 · 발행 */}
+      <text x="210" y="536" textAnchor="middle" fontSize="11" fill="#6B6B6B" letterSpacing="2"
+        fontFamily="'Noto Serif KR', Georgia, serif">{[p.voice, p.acc].filter(Boolean).join(' · ')}</text>
+      <text x="210" y="558" textAnchor="middle" fontSize="8.5" fill={ac} letterSpacing="3.5" fontFamily="Georgia, serif">J&amp;A MUSIC</text>
     </svg>
   );
 }
@@ -7266,9 +7281,11 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
 
       <div className="jm-dt">
         <div>
+          {/* 12/19: 상세의 큰 그림도 목록과 같은 표지형 썸네일 — 실제 악보(관리자가 올린 공개 면)는 미리보기를 눌렀을 때 비로소 보입니다.
+              12/19 전: 여기에 공개 면 1면 PDF 이미지(ScorePage)를 바로 보여 줌 */}
           <button className="jm-dt-img" onClick={() => onPreview(p)}>
-            <ScorePage p={p} page={1} />
-            <span className="jm-dt-imgov">클릭하면 크게 보실 수 있습니다</span>
+            <ScoreThumb p={p} />
+            <span className="jm-dt-imgov">누르면 실제 악보를 미리 볼 수 있습니다</span>
           </button>
           <div className="jm-dt-pvs">
             <button className="jm-bt jm-dt-pv" onClick={() => onPreview(p)}>
