@@ -4801,7 +4801,7 @@ function CollectionPage({ id, go, onOpen, onPreview, mag = false }) {
               </div>
             </div>
             <div className="jm-collhero-pg" aria-hidden="true">
-              {items.slice(0, 3).map((p) => <span key={p.id}><ScorePage p={p} page={1} /></span>)}
+              {items.slice(0, 3).map((p) => <span key={p.id}><ScoreThumb p={p} /></span>)}
             </div>
           </div>
         </div>
@@ -5974,11 +5974,87 @@ function noteHz(v, pos, ks) {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
+/* ══ 규격 샘플 악보 — 목록 썸네일 (2026.12.18 결정) ══
+   개발팀 지적: 실제 PDF는 곡마다 판형 · 제목 위치 · 여백이 달라, 1면을 줄여 쓰면 목록이 들쭉날쭉합니다.
+   그래서 목록 썸네일은 PDF를 쓰지 않고, 관리자 입력값(곡명 · 곡집 · 편곡 · 편성 · 반주)을 같은 틀에 그립니다.
+   - 음표는 모든 곡이 같은 장식 무늬(회색)입니다 — 실제 악보로 오해하지 않게.
+   - 오선 묶음 수만 편성을 따릅니다: 혼성 4부 · TTBB 4단, SAB · SSA 3단, 독주 1단, 반주가 있으면 아래 큰보표 2단.
+   - 실제 악보는 미리보기 창 · 상세의 큰 그림(공개 면 PDF 이미지)에서 봅니다.
+   개발: 화면 코드에서 바로 그립니다(SVG). 이미지 파일을 만들거나 저장하지 않습니다. */
+const TH_DECO = [[5, 4, 3, 4], [6, 6, 5, 3], [4, 5, 6, 7], [5, 3, 2, 3], [4, 4, 5, 6], [7, 6, 5, 4]];
+function voiceCount(p) {
+  const v = String(p.voice || '');
+  if (/피아노/.test(v)) return 0;
+  if (/독주/.test(v)) return 1;
+  if (/총보/.test(v)) return 4;
+  if (['SAB', 'SSA', 'TTB', 'ATB'].includes(v)) return 3;
+  if (/2부|^SA$|^TB$/.test(v)) return 2;
+  return 4;
+}
+const hasAcc = (p) => !/무반주/.test(p.acc || '') && /반주|피아노|오케스트라|독주/.test(p.acc || '') || /피아노/.test(p.voice || '');
+function ScoreThumb({ p }) {
+  const ink = '#1A1A1A'; const ln = '#B6BCC6'; const dot = '#949BA6';
+  const SP = 3.4; const ST = SP * 4; const L = 46; const R = 392;
+  const nv = voiceCount(p); const acc = hasAcc(p);
+  const staves = [...Array(nv)].map((_, i) => ({ k: 'v' + i, gap: 19 })).concat(acc ? [{ k: 'p0', gap: 19, br: true }, { k: 'p1', gap: 26 }] : []);
+  const sysH = staves.reduce((a, x) => a + x.gap, 0) - staves[staves.length - 1].gap + ST;
+  /* 단은 종이 아래(566)까지 고르게 — 편성이 달라도 종이가 비어 보이지 않게 */
+  const top0 = 124; const avail = 566 - top0; const out = [];
+  const n = Math.max(1, Math.min(8, Math.floor((avail + 24) / (sysH + 24))));
+  const gap = n > 1 ? Math.min(64, (avail - n * sysH) / (n - 1)) : 0;
+  for (let sy = 0; sy < n; sy++) out.push({ sy, top: top0 + sy * (sysH + gap) });
+  const notes = (y0, si, row) => {
+    const mW = (R - L - 34) / 4; const res = [];
+    for (let b = 0; b < 4; b++) {
+      const pat = TH_DECO[(row + si + b) % TH_DECO.length];
+      pat.forEach((pos, i) => {
+        const x = L + 34 + b * mW + 8 + i * ((mW - 12) / 4); const y = y0 + ST - pos * (SP / 2);
+        res.push(<g key={`${b}-${i}`}><ellipse cx={x} cy={y} rx="2.25" ry="1.6" transform={`rotate(-20 ${x} ${y})`} fill={dot} />
+          <line x1={x + 2} y1={y} x2={x + 2} y2={y - 10} stroke={dot} strokeWidth="0.55" /></g>);
+      });
+      if (b) res.push(<line key={'bar' + b} x1={L + 34 + b * mW} y1={y0} x2={L + 34 + b * mW} y2={y0 + ST} stroke={ln} strokeWidth="0.5" />);
+    }
+    return res;
+  };
+  return (
+    <svg viewBox="0 0 420 594" className="jm-scorepage jm-scorethumb" aria-hidden="true">
+      <rect width="420" height="594" fill="#FFFEFB" />
+      <text x="210" y="52" textAnchor="middle" fontSize={p.title.length > 12 ? 16 : 19} fontWeight="700" fill={ink}
+        fontFamily="'Noto Serif KR', 'Nanum Myeongjo', Georgia, serif">{p.title}</text>
+      {hasBook(p) && <text x="210" y="69" textAnchor="middle" fontSize="7.5" fill="#6B6B6B" letterSpacing="0.6"
+        fontFamily="'Noto Serif KR', Georgia, serif">{p.book}</text>}
+      <text x={R} y="92" textAnchor="end" fontSize="7.5" fill={ink} fontFamily="'Noto Serif KR', Georgia, serif">{p.arr}</text>
+      <text x={R} y="103" textAnchor="end" fontSize="6.4" fill="#6B6B6B" fontFamily="'Noto Serif KR', Georgia, serif">{[p.voice, p.acc].filter(Boolean).join(' · ')}</text>
+      {out.map(({ sy, top }) => {
+        let y = top;
+        return (
+          <g key={sy}>
+            <line x1={L} y1={top} x2={L} y2={top + sysH} stroke={ln} strokeWidth="0.8" />
+            {staves.map((st, si) => {
+              const y0 = y; y += st.gap;
+              return (
+                <g key={st.k}>
+                  {[0, 1, 2, 3, 4].map((l) => <line key={l} x1={L} y1={y0 + l * SP} x2={R} y2={y0 + l * SP} stroke={ln} strokeWidth="0.5" />)}
+                  <path d={GLYPH[st.k === 'p1' || (nv === 4 && si === 3) ? 'fclef' : 'gclef']}
+                    transform={`translate(${L + 4} ${y0 + ST}) scale(${ST / 1000} ${-ST / 1000})`} fill={dot} />
+                  {notes(y0, si, sy)}
+                </g>
+              );
+            })}
+            <line x1={R} y1={top} x2={R} y2={top + sysH} stroke={ln} strokeWidth="0.8" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 /* ── 낱곡 썸네일 ──
    표지는 곡집에만 씁니다. 낱곡은 '악보 1면'으로 보여 줘서
    책을 사는 게 아니라 악보(PDF)를 받는다는 걸 한눈에 알게 합니다.
    곡집 표지는 왼쪽 아래 작은 딱지로 남겨, 익숙한 곡집으로도 알아보게 합니다.
-   실제 개발: 악보 PDF 1면을 업로드 때 자동으로 이미지화(저해상도·워터마크)해서 씁니다. */
+   2026.12.18: 종이 그림은 '규격 샘플 악보'(ScoreThumb)로 바꿨습니다 — PDF를 쓰지 않고 관리자 입력값으로 그립니다.
+   (예전 결정: 악보 PDF 1면을 업로드 때 자동으로 이미지화해서 쓰기 — PDF 규격이 곡마다 달라 바꿈) */
 /* 시안 비교용 스위치: book(기본) · stack · crop · cover. 확정되면 book만 남깁니다 */
 const THUMB_MODE = (typeof window !== 'undefined' && window.__thumbMode) || 'book';
 function SongThumb({ p, w = 150, mini = false }) {
@@ -5987,7 +6063,7 @@ function SongThumb({ p, w = 150, mini = false }) {
   if (mini) {
     return (
       <span aria-hidden="true" className="jm-sth is-mini" style={{ width: w, height: h }}>
-        <ScorePage p={p} page={1} />
+        <ScoreThumb p={p} />
       </span>
     );
   }
@@ -6000,7 +6076,7 @@ function SongThumb({ p, w = 150, mini = false }) {
     return (
       <span aria-hidden="true" className="jm-sth is-book" style={{ width: '100%', maxWidth: w }}>
         <span aria-hidden="true" className="jm-sth-cv"><Cover k={p.cover} w={120} /></span>
-        <span aria-hidden="true" className="jm-sth-pg"><ScorePage p={p} page={1} /></span>
+        <span aria-hidden="true" className="jm-sth-pg"><ScoreThumb p={p} /></span>
       </span>
     );
   }
@@ -6011,7 +6087,7 @@ function SongThumb({ p, w = 150, mini = false }) {
       <span aria-hidden="true" className="jm-sth is-solo" style={{ width: '100%', maxWidth: w }}>
         <span className="jm-sth-in">
           <i className="jm-sth-sh" /><i className="jm-sth-sh" />
-          <span className="jm-sth-pg" style={{ borderTopColor: band }}><ScorePage p={p} page={1} /></span>
+          <span className="jm-sth-pg" style={{ borderTopColor: band }}><ScoreThumb p={p} /></span>
         </span>
       </span>
     );
@@ -6020,14 +6096,14 @@ function SongThumb({ p, w = 150, mini = false }) {
     return (
       <span aria-hidden="true" className="jm-sth is-stack" style={{ width: '100%', maxWidth: w }}>
         <i className="jm-sth-sh" /><i className="jm-sth-sh" />
-        <span aria-hidden="true" className="jm-sth-pg" style={{ borderTopColor: band }}><ScorePage p={p} page={1} /></span>
+        <span aria-hidden="true" className="jm-sth-pg" style={{ borderTopColor: band }}><ScoreThumb p={p} /></span>
       </span>
     );
   }
   /* crop: 종이 윗부분(제목 + 첫 두 단)을 크게, 아래는 카드 바탕으로 사라지게 */
   return (
     <span aria-hidden="true" className="jm-sth is-crop" style={{ width: w, height: Math.round(w * 1.06) }}>
-      <span aria-hidden="true" className="jm-sth-pg" style={{ borderTopColor: band }}><ScorePage p={p} page={1} /></span>
+      <span aria-hidden="true" className="jm-sth-pg" style={{ borderTopColor: band }}><ScoreThumb p={p} /></span>
     </span>
   );
 }
