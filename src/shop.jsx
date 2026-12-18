@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, createContext, useContext } from 'react';
+import { useState, useEffect, useRef, useMemo, createContext, useContext, useId } from 'react';
 import {
   Search, ShoppingCart, Heart, Menu, AlertTriangle, ChevronUp, ChevronDown, ChevronLeft, ChevronRight,
   X, Check, Download, Printer, Play, Pause, Headphones, FolderOpen,
@@ -5974,14 +5974,14 @@ function noteHz(v, pos, ks) {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
-/* ══ 규격 샘플 악보 — 목록 썸네일 (2026.12.18 결정) ══
-   개발팀 지적: 실제 PDF는 곡마다 판형 · 제목 위치 · 여백이 달라, 1면을 줄여 쓰면 목록이 들쭉날쭉합니다.
-   그래서 목록 썸네일은 PDF를 쓰지 않고, 관리자 입력값(곡명 · 곡집 · 편곡 · 편성 · 반주)을 같은 틀에 그립니다.
-   - 음표는 모든 곡이 같은 장식 무늬(회색)입니다 — 실제 악보로 오해하지 않게.
-   - 오선 묶음 수만 편성을 따릅니다: 혼성 4부 · TTBB 4단, SAB · SSA 3단, 독주 1단, 반주가 있으면 아래 큰보표 2단.
+/* ══ 악보 표지형 썸네일 — 목록 썸네일 (2026.12.19 결정) ══
+   인광님 의견: 가짜 음표는 곡마다 같은 무늬라 정보가 없고 실제 악보로 오해할 수 있음.
+   → 악보 표지처럼 가운데에 곡명(크게) · 곡집(있을 때만)을 두고, 뒤의 오선은 뿌옇게 '형식만' 보여 줍니다.
+   - 음표는 그리지 않습니다. 오선 묶음 수만 편성을 따릅니다(혼성 4부 4단, SAB 3단, 독주 1단, 반주 있으면 큰보표 2단 더).
+   - 종이는 흰 악보지 그대로 — 곡집의 색 표지와 구분되어 '낱곡 PDF'로 읽힙니다.
    - 실제 악보는 미리보기 창 · 상세의 큰 그림(공개 면 PDF 이미지)에서 봅니다.
-   개발: 화면 코드에서 바로 그립니다(SVG). 이미지 파일을 만들거나 저장하지 않습니다. */
-const TH_DECO = [[5, 4, 3, 4], [6, 6, 5, 3], [4, 5, 6, 7], [5, 3, 2, 3], [4, 4, 5, 6], [7, 6, 5, 4]];
+   개발: 화면 코드에서 바로 그립니다(SVG). 이미지 파일을 만들거나 저장하지 않습니다.
+   12/19 전 기록(12/18 결정 '규격 샘플 악보'): 같은 틀에 곡명 · 곡집 · 편곡 · 편성을 위에 작게 쓰고, 오선 위에 모든 곡이 같은 회색 장식 음표 무늬. */
 function voiceCount(p) {
   const v = String(p.voice || '');
   if (/피아노/.test(v)) return 0;
@@ -5992,59 +5992,73 @@ function voiceCount(p) {
   return 4;
 }
 const hasAcc = (p) => !/무반주/.test(p.acc || '') && /반주|피아노|오케스트라|독주/.test(p.acc || '') || /피아노/.test(p.voice || '');
+/* 곡명을 두 줄까지 나눕니다 — 띄어쓰기 기준, 한 줄 9자 안팎 */
+function thumbLines(t) {
+  const s = String(t || '');
+  if (s.length <= 9) return [s];
+  const w = s.split(' ');
+  let best = [s]; let diff = 1e9;
+  for (let i = 1; i < w.length; i++) {
+    const a = w.slice(0, i).join(' '); const b = w.slice(i).join(' ');
+    const d = Math.abs(a.length - b.length);
+    if (d < diff) { diff = d; best = [a, b]; }
+  }
+  return best;
+}
 function ScoreThumb({ p }) {
-  const ink = '#1A1A1A'; const ln = '#B6BCC6'; const dot = '#949BA6';
+  const uid = useId().replace(/:/g, '');
+  const ln = '#9AA2AE';
   const SP = 3.4; const ST = SP * 4; const L = 46; const R = 392;
   const nv = voiceCount(p); const acc = hasAcc(p);
-  const staves = [...Array(nv)].map((_, i) => ({ k: 'v' + i, gap: 19 })).concat(acc ? [{ k: 'p0', gap: 19, br: true }, { k: 'p1', gap: 26 }] : []);
+  const staves = [...Array(nv)].map((_, i) => ({ k: 'v' + i, gap: 19 })).concat(acc ? [{ k: 'p0', gap: 19 }, { k: 'p1', gap: 26 }] : []);
   const sysH = staves.reduce((a, x) => a + x.gap, 0) - staves[staves.length - 1].gap + ST;
-  /* 단은 종이 아래(566)까지 고르게 — 편성이 달라도 종이가 비어 보이지 않게 */
-  const top0 = 124; const avail = 566 - top0; const out = [];
-  const n = Math.max(1, Math.min(8, Math.floor((avail + 24) / (sysH + 24))));
+  const top0 = 40; const avail = 560 - top0; const out = [];
+  const n = Math.max(1, Math.min(9, Math.floor((avail + 24) / (sysH + 24))));
   const gap = n > 1 ? Math.min(64, (avail - n * sysH) / (n - 1)) : 0;
   for (let sy = 0; sy < n; sy++) out.push({ sy, top: top0 + sy * (sysH + gap) });
-  const notes = (y0, si, row) => {
-    const mW = (R - L - 34) / 4; const res = [];
-    for (let b = 0; b < 4; b++) {
-      const pat = TH_DECO[(row + si + b) % TH_DECO.length];
-      pat.forEach((pos, i) => {
-        const x = L + 34 + b * mW + 8 + i * ((mW - 12) / 4); const y = y0 + ST - pos * (SP / 2);
-        res.push(<g key={`${b}-${i}`}><ellipse cx={x} cy={y} rx="2.25" ry="1.6" transform={`rotate(-20 ${x} ${y})`} fill={dot} />
-          <line x1={x + 2} y1={y} x2={x + 2} y2={y - 10} stroke={dot} strokeWidth="0.55" /></g>);
-      });
-      if (b) res.push(<line key={'bar' + b} x1={L + 34 + b * mW} y1={y0} x2={L + 34 + b * mW} y2={y0 + ST} stroke={ln} strokeWidth="0.5" />);
-    }
-    return res;
-  };
+  const lines = thumbLines(p.title);
+  const fs = lines.some((x) => x.length > 7) ? 34 : 40;
+  const book = hasBook(p) ? p.book : '';
+  const tY = book ? 282 : 296; const lh = fs * 1.22;
+  const t0 = tY - ((lines.length - 1) * lh) / 2;
   return (
     <svg viewBox="0 0 420 594" className="jm-scorepage jm-scorethumb" aria-hidden="true">
+      <defs>
+        <filter id={`b${uid}`} x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="0.9" /></filter>
+        <radialGradient id={`g${uid}`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FFFEFB" stopOpacity="1" />
+          <stop offset="62%" stopColor="#FFFEFB" stopOpacity="0.96" />
+          <stop offset="100%" stopColor="#FFFEFB" stopOpacity="0" />
+        </radialGradient>
+      </defs>
       <rect width="420" height="594" fill="#FFFEFB" />
-      <text x="210" y="52" textAnchor="middle" fontSize={p.title.length > 12 ? 16 : 19} fontWeight="700" fill={ink}
-        fontFamily="'Noto Serif KR', 'Nanum Myeongjo', Georgia, serif">{p.title}</text>
-      {hasBook(p) && <text x="210" y="69" textAnchor="middle" fontSize="7.5" fill="#6B6B6B" letterSpacing="0.6"
-        fontFamily="'Noto Serif KR', Georgia, serif">{p.book}</text>}
-      <text x={R} y="92" textAnchor="end" fontSize="7.5" fill={ink} fontFamily="'Noto Serif KR', Georgia, serif">{p.arr}</text>
-      <text x={R} y="103" textAnchor="end" fontSize="6.4" fill="#6B6B6B" fontFamily="'Noto Serif KR', Georgia, serif">{[p.voice, p.acc].filter(Boolean).join(' · ')}</text>
-      {out.map(({ sy, top }) => {
-        let y = top;
-        return (
-          <g key={sy}>
-            <line x1={L} y1={top} x2={L} y2={top + sysH} stroke={ln} strokeWidth="0.8" />
-            {staves.map((st, si) => {
-              const y0 = y; y += st.gap;
-              return (
-                <g key={st.k}>
-                  {[0, 1, 2, 3, 4].map((l) => <line key={l} x1={L} y1={y0 + l * SP} x2={R} y2={y0 + l * SP} stroke={ln} strokeWidth="0.5" />)}
-                  <path d={GLYPH[st.k === 'p1' || (nv === 4 && si === 3) ? 'fclef' : 'gclef']}
-                    transform={`translate(${L + 4} ${y0 + ST}) scale(${ST / 1000} ${-ST / 1000})`} fill={dot} />
-                  {notes(y0, si, sy)}
-                </g>
-              );
-            })}
-            <line x1={R} y1={top} x2={R} y2={top + sysH} stroke={ln} strokeWidth="0.8" />
-          </g>
-        );
-      })}
+      {/* 뒤의 악보 — 오선 형식만, 뿌옇게 */}
+      <g filter={`url(#b${uid})`} opacity="0.42">
+        {out.map(({ sy, top }) => {
+          let y = top;
+          return (
+            <g key={sy}>
+              <line x1={L} y1={top} x2={L} y2={top + sysH} stroke={ln} strokeWidth="1.4" />
+              {staves.map((st) => {
+                const y0 = y; y += st.gap;
+                return <g key={st.k}>{[0, 1, 2, 3, 4].map((l) => <line key={l} x1={L} y1={y0 + l * SP} x2={R} y2={y0 + l * SP} stroke={ln} strokeWidth="1" />)}</g>;
+              })}
+              <line x1={R} y1={top} x2={R} y2={top + sysH} stroke={ln} strokeWidth="1.4" />
+            </g>
+          );
+        })}
+      </g>
+      {/* 가운데 표지 — 곡명 · 곡집 */}
+      <ellipse cx="210" cy={tY + 4} rx="235" ry={book ? 120 : 104} fill={`url(#g${uid})`} />
+      {lines.map((x, i) => (
+        <text key={i} x="210" y={t0 + i * lh} textAnchor="middle" dominantBaseline="middle" fontSize={fs} fontWeight="700" fill="#1A1A1A"
+          letterSpacing="-0.5" fontFamily="'Noto Serif KR', 'Nanum Myeongjo', Georgia, serif">{x}</text>
+      ))}
+      {book && <>
+        <line x1="186" y1={t0 + (lines.length - 1) * lh + fs * 0.85} x2="234" y2={t0 + (lines.length - 1) * lh + fs * 0.85} stroke="#1A1A1A" strokeWidth="1" />
+        <text x="210" y={t0 + (lines.length - 1) * lh + fs * 0.85 + 26} textAnchor="middle" dominantBaseline="middle" fontSize="15" fill="#5C5C5C"
+          letterSpacing="1" fontFamily="'Noto Serif KR', Georgia, serif">{book}</text>
+      </>}
     </svg>
   );
 }
