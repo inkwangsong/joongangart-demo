@@ -6012,52 +6012,77 @@ function thumbAccent(p) {
   if (!c) return '#203BA1';
   return /^#F|^#E/i.test(c.ground) ? c.ink : c.ground;
 }
+/* 표지형 썸네일 — 세 가지 안 (12/19 인광님 레퍼런스 반영). 고르기 전 비교용: sheet.html?thumb=keys|wave|brand
+   keys  : 건반 — 위쪽에 곡집 색 검은건반, 아래 베이지 면에 가운데 정렬 곡명 (Music Notebook 레퍼런스)
+   wave  : 오선 물결 — 곡집 색 오선이 종이를 가로질러 흐르고 흰 음표 셋 (Sound of Music 페이퍼컷 레퍼런스를 평면으로)
+   brand : 중앙아트 표지 계열 — 위쪽 곡집 색 띠에 영문 시리즈명, 아래 큰 산세리프 곡명 (곡집 표지 · 홈페이지 톤) */
+const THUMB_STYLE = (() => {
+  try { const q = new URLSearchParams(window.location.search).get('thumb'); if (q) return q; } catch (e) { /* 미리보기 창 등 */ }
+  return (typeof window !== 'undefined' && window.__thumbStyle) || 'keys';
+})();
+const TH_SERIF = "'Noto Serif KR', 'Nanum Myeongjo', Georgia, serif";
+const TH_SANS = "Pretendard, 'Pretendard Variable', -apple-system, sans-serif";
+function thumbSeries(p) { const c = hasBook(p) && COVER_SPEC[p.cover]; return c ? c.series : 'SHEET MUSIC'; }
+function thumbRule(p) { const c = hasBook(p) && COVER_SPEC[p.cover]; return c && c.rule && c.rule !== '#FFFFFF' ? c.rule : '#C7F04A'; }
 function ScoreThumb({ p }) {
-  /* 12/19 세 번째 시안 — 클래식 악보 출판사 표지처럼 글자 위주로 절제.
-     왼쪽 정렬 타이포 · 큰 높은음자리표는 아주 옅은 워터마크로 오른쪽에 걸치고 · 오선은 아래쪽에 연하게.
-     (전 시안: 가운데 두 겹 이름표 + 파란 음자리표 · 8분음표 장식 → 「유치하다」) */
-  const ac = thumbAccent(p); const ink = '#1C1C1C';
-  const SP = 3.6; const ST = SP * 4; const L = 44; const R = 376;
-  const nv = voiceCount(p); const acc = hasAcc(p);
-  const staves = [...Array(nv)].map((_, i) => ({ k: 'v' + i, gap: 20 })).concat(acc ? [{ k: 'p0', gap: 20 }, { k: 'p1', gap: 27 }] : []);
-  const sysH = staves.reduce((x, st) => x + st.gap, 0) - staves[staves.length - 1].gap + ST;
+  const ac = thumbAccent(p);
   const lines = thumbLines(p.title);
-  const fs = lines.some((x) => x.length > 7) ? 34 : 40; const lh = fs * 1.2;
-  const book = hasBook(p) ? p.book : '';
-  const t0 = 150; const tEnd = t0 + (lines.length - 1) * lh;
-  const top0 = Math.max(tEnd + 92, 300); const out = [];
-  const n = Math.max(1, Math.floor((520 - top0 + 26) / (sysH + 26)));
-  for (let sy = 0; sy < n; sy++) out.push({ sy, top: top0 + sy * (sysH + 26) });
-  const serif = "'Noto Serif KR', 'Nanum Myeongjo', Georgia, serif";
+  const spec = [p.voice, p.acc].filter(Boolean).join(' · ');
+  const book = hasBook(p) ? p.book : '낱곡';
+  if (THUMB_STYLE === 'wave') {
+    const fs = lines.some((x) => x.length > 7) ? 34 : 40; const lh = fs * 1.22;
+    const yT = 470 - (lines.length - 1) * lh;
+    const curve = (o) => `M -20 ${150 + o} C 110 ${40 + o}, 220 ${330 + o}, 440 ${170 + o}`;
+    const notes = [[118, 160], [232, 214], [336, 186]];
+    return (
+      <svg viewBox="0 0 420 594" className="jm-scorepage jm-scorethumb" aria-hidden="true">
+        <rect width="420" height="594" fill="#FBFAF6" />
+        <path d={curve(18)} stroke={ac} strokeOpacity="0.10" strokeWidth="78" fill="none" />
+        {[0, 9, 18, 27, 36].map((o) => <path key={o} d={curve(o)} stroke={ac} strokeOpacity="0.55" strokeWidth="1.3" fill="none" />)}
+        {notes.map(([x, y], i) => (
+          <g key={i}>
+            <line x1={x + 10} y1={y} x2={x + 10} y2={y - 46} stroke={ac} strokeWidth="2.4" />
+            <ellipse cx={x} cy={y} rx="11.5" ry="8.4" transform={`rotate(-22 ${x} ${y})`} fill="#FFFFFF" stroke={ac} strokeWidth="2.4" />
+          </g>
+        ))}
+        <text x="44" y={yT - 52} fontSize="11" fill={ac} letterSpacing="2.6" fontFamily={TH_SANS} fontWeight="600">{thumbSeries(p)}</text>
+        {lines.map((x, i) => <text key={i} x="42" y={yT + i * lh} fontSize={fs} fontWeight="700" fill="#1A1A1A" letterSpacing="-1" fontFamily={TH_SERIF}>{x}</text>)}
+        <text x="44" y="548" fontSize="12" fill="#6B675F" fontFamily={TH_SANS}>{book}</text>
+        <text x="376" y="548" textAnchor="end" fontSize="12" fill="#6B675F" fontFamily={TH_SANS}>{spec}</text>
+      </svg>
+    );
+  }
+  if (THUMB_STYLE === 'brand') {
+    const fs = lines.some((x) => x.length > 7) ? 38 : 46; const lh = fs * 1.16;
+    return (
+      <svg viewBox="0 0 420 594" className="jm-scorepage jm-scorethumb" aria-hidden="true">
+        <rect width="420" height="594" fill="#FFFFFF" />
+        <rect width="420" height="176" fill={ac} />
+        <text x="40" y="70" fontSize="11.5" fill={thumbRule(p)} letterSpacing="3" fontFamily={TH_SANS} fontWeight="600">{thumbSeries(p)}</text>
+        <rect x="40" y="88" width="34" height="3" fill={thumbRule(p)} />
+        <text x="40" y="140" fontSize="15" fill="#FFFFFF" fillOpacity="0.92" fontFamily={TH_SANS} fontWeight="500">{book}</text>
+        {lines.map((x, i) => <text key={i} x="38" y={262 + i * lh} fontSize={fs} fontWeight="800" fill="#141414" letterSpacing="-2" fontFamily={TH_SANS}>{x}</text>)}
+        {p.arr && <text x="40" y={262 + (lines.length - 1) * lh + 44} fontSize="14" fill="#6B6B6B" fontFamily={TH_SANS}>{p.arr}</text>}
+        <line x1="40" y1="520" x2="380" y2="520" stroke="#141414" strokeWidth="1.2" />
+        <text x="40" y="548" fontSize="12.5" fill="#141414" fontFamily={TH_SANS} fontWeight="600">{spec}</text>
+        <text x="380" y="548" textAnchor="end" fontSize="12" fill={ac} letterSpacing="2" fontFamily={TH_SANS} fontWeight="700">J&amp;A MUSIC</text>
+      </svg>
+    );
+  }
+  /* keys — 기본 */
+  const fs = lines.some((x) => x.length > 7) ? 30 : 34; const lh = fs * 1.24;
+  const ty = 372 - ((lines.length - 1) * lh) / 2;
+  const KW = 60; const blacks = [0, 1, 3, 4, 5];
   return (
     <svg viewBox="0 0 420 594" className="jm-scorepage jm-scorethumb" aria-hidden="true">
       <rect width="420" height="594" fill="#FBFAF6" />
-      {/* 워터마크 — 높은음자리표, 아주 옅게 오른쪽에 걸침 */}
-      <path d={GLYPH.gclef} transform="translate(250 470) scale(0.30 -0.30)" fill={ac} opacity="0.035" />
-      {/* 아래쪽 오선 — 형식만, 편성대로 묶음 */}
-      <g opacity="0.55">
-        {out.map(({ sy, top }) => {
-          let y = top;
-          return (
-            <g key={sy}>
-              <line x1={L} y1={top} x2={L} y2={top + sysH} stroke="#CFCCC4" strokeWidth="1" />
-              {staves.map((st) => {
-                const y0 = y; y += st.gap;
-                return <g key={st.k}>{[0, 1, 2, 3, 4].map((l) => <line key={l} x1={L} y1={y0 + l * SP} x2={R} y2={y0 + l * SP} stroke="#CFCCC4" strokeWidth="0.7" />)}</g>;
-              })}
-            </g>
-          );
-        })}
-      </g>
-      {/* 글자 — 왼쪽 정렬 */}
-      <rect x={L} y="62" width="26" height="2" fill={ac} />
-      {book && <text x={L} y="92" fontSize="12.5" fill={ac} letterSpacing="1.2" fontFamily={serif}>{book}</text>}
-      {lines.map((x, i) => (
-        <text key={i} x={L - 2} y={t0 + i * lh} fontSize={fs} fontWeight="700" fill={ink} letterSpacing="-1" fontFamily={serif}>{x}</text>
-      ))}
-      {p.arr && <text x={L} y={tEnd + 38} fontSize="13" fill="#6E6A62" fontStyle="italic" fontFamily={serif}>{p.arr}</text>}
-      <text x={L} y="560" fontSize="10.5" fill="#8A857B" letterSpacing="1.6" fontFamily={serif}>{[p.voice, p.acc].filter(Boolean).join('  ·  ')}</text>
-      <text x={R} y="560" textAnchor="end" fontSize="9" fill={ac} letterSpacing="2.4" fontFamily="Georgia, serif">J&amp;A</text>
+      {[1, 2, 3, 4, 5, 6].map((i) => <line key={i} x1={i * KW} y1="0" x2={i * KW} y2="244" stroke={ac} strokeOpacity="0.14" strokeWidth="1.2" />)}
+      {blacks.map((i) => <rect key={i} x={(i + 1) * KW - 17} y="-6" width="34" height="156" rx="3" fill={ac} />)}
+      <rect y="244" width="420" height="350" fill="#ECE8DF" />
+      <text x="210" y="310" textAnchor="middle" fontSize="11" fill="#6B675F" letterSpacing="3" fontFamily={TH_SANS} fontWeight="500">{thumbSeries(p)}</text>
+      {lines.map((x, i) => <text key={i} x="210" y={ty + i * lh} textAnchor="middle" dominantBaseline="middle" fontSize={fs} fontWeight="600" fill={ac === '#203BA1' ? '#16245E' : '#1A1A1A'} letterSpacing="-0.6" fontFamily={TH_SERIF}>{x}</text>)}
+      <line x1="90" y1={ty + (lines.length - 1) * lh + 40} x2="330" y2={ty + (lines.length - 1) * lh + 40} stroke="#1A1A1A" strokeOpacity="0.45" strokeWidth="0.8" />
+      <text x="210" y={ty + (lines.length - 1) * lh + 66} textAnchor="middle" fontSize="12.5" fill="#55524B" fontFamily={TH_SERIF}>{book}  ·  {spec}</text>
     </svg>
   );
 }
