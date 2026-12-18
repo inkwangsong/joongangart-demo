@@ -4,7 +4,7 @@ import {
   Home, HelpCircle, FileText, Users, Settings, Search, Bell, Plus, X, Check,
   Upload, Eye, EyeOff, Trash2, ChevronRight, ChevronUp, ChevronDown, AlertCircle, AlertTriangle,
   GripVertical, Copy, Calendar, ChevronLeft, Pencil, Sparkles, LogOut, Lock, Menu as MenuIco, ExternalLink,
-  Coins,
+  Coins, ListChecks,
   Loader2, Clock, Mail, Archive, RotateCcw,
 } from 'lucide-react';
 
@@ -391,7 +391,7 @@ const SCORES = [
   { code: 'CV27006', t: '다 이루었다', b: '갈보리 칸타타', pr: 1000, st: '판매중', dl: 96, rev: 96000, wish: 38 },
   { code: 'JA52011', t: '높은 곳에 계신 주께', b: '중앙성가 52집', pr: 1000, st: '판매중', dl: 64, rev: 64000, wish: 19 },
   { code: 'HM20003', t: '주 은혜 놀라워', b: '찬양의 하모니 Vol. 2', pr: 1000, st: '숨김', dl: 41, rev: 41000, wish: 6 },
-  { code: 'JA52016', t: '시온의 영광이 빛나는 아침', b: '중앙성가 52집', pr: 1000, st: '작성중', dl: 0, rev: 0, wish: 0 },
+  { code: 'JA52016', t: '시온의 영광이 빛나는 아침', b: '중앙성가 52집', pr: 1000, st: '작성중', dl: 0, rev: 0, wish: 0, saved: '2026-11-02' },
   /* 곡집에 묶이지 않은 낱곡 — b를 비워 두면 목록과 고객 화면에 '낱곡'으로 나옵니다 */
   { code: 'SG00004', t: '그 밤에 우리에게', b: '', pr: 1500, st: '판매중', dl: 71, rev: 106500, wish: 22 },
   { code: 'SG00001', t: '그 저녁의 노래', b: '', pr: 1500, st: '판매중', dl: 54, rev: 81000, wish: 17 },
@@ -408,7 +408,8 @@ const navBadge = (k) => {
 const ORDERS = [
   { no: '20261111-0000012', who: '김도윤', t: '사랑한다 말하시네', qty: 24, amt: 24000, st: '결제완료', dl: 3 },
   { no: '20261111-0000011', who: '박서준', t: '새벽 빛 오던 날', qty: 32, amt: 32000, st: '결제완료', dl: 1 },
-  { no: '20261110-0000010', who: '이하은', t: '행복한 기쁨', qty: 18, amt: 18000, st: '결제완료', dl: 0 },
+  { no: '20261110-0000010', who: '이하은', t: '행복한 기쁨', qty: 18, amt: 18000, st: '결제완료', dl: 0,
+    req: { at: '2026-11-13 14:31', why: '같은 곡을 다른 편성으로 잘못 샀습니다' } },   /* 고객 환불 요청 — 할 일 T-03 */
   { no: '20261110-0000009', who: '최민서', t: '주님을 예배하는 것', qty: 20, amt: 20000, st: '환불', dl: 0 },
 ];
 
@@ -449,27 +450,74 @@ const adNow = () => {
   return r;
 };
 
-/* ── 알림 ── */
-const ALERTS = [
-  { g: '긴급', k: 'link', t: '카페24 인증 토큰이 26일 후 만료됩니다',
-    d: '만료되면 고객이 로그인할 수 없어 판매가 중단됩니다. 개발자센터에서 갱신해 주세요.',
-    at: '11월 14일 09:20', go: 'settings' },
-  { g: '처리 필요', k: 'watch', t: '주의 표시된 주문이 1건 있습니다',
-    d: '20261029-0000004 · 12부 구매인데 27회 다운로드하고 6곳에서 접속했습니다.',
-    at: '11월 13일 22:07', go: 'downloads' },
-  { g: '처리 필요', k: 'order', t: '환불 요청이 1건 접수되었습니다',
-    d: '20261110-0000009 · 최민서님 · 다운로드 0회로 환불 가능합니다.',
-    at: '11월 13일 14:31', go: 'orders' },
-  { g: '처리 필요', k: 'draft', t: '작성 중인 악보가 12일째 저장만 되어 있습니다',
-    d: 'JA52016 시온의 영광이 빛나는 아침 · 파일은 올라와 있고 판매 시작만 남았습니다.',
-    at: '11월 2일', go: 'scores' },
-  { g: '안내', k: 'coll', t: '고난주간 컬렉션 조회가 지난주보다 늘었습니다',
-    d: '“2027 PASSION WEEK · 갈보리로 가는 길” · 수록곡 4곡 · 지금 곡을 더 담을 수 있습니다.',
-    at: '11월 11일', go: 'colls' },
-  { g: '안내', k: 'settle', t: '10월 정산금이 지급되었습니다',
-    d: '5,636,040원 · 기업 296-055823-04-015 · 11월 10일 입금',
-    at: '11월 10일', go: 'settle' },
+/* ══ 할 일 · 소식 (12/19 확정 — 상세 기획서 D-00 · D-07 「할 일 규칙」) ══
+   할 일 = 관리자가 처리해야 사라지는 것(T-01~T-07). 저장하지 않고 그때그때 조건으로 셉니다(서버 GET /todo).
+   소식 = 알려 주기만 하는 것(N-01~N-03). 읽으면 배지에서 빠지고 30일 보관(서버 GET /news).
+   긴급(T-01 · T-02)은 판매나 로그인이 멈추는 일 — 모든 관리자 화면 맨 위 붉은 띠, 닫을 수 없음.
+   시안: 예시 데이터는 날짜가 고정이라 기간 조건(7일 · 30분 · 3일)은 서버에서만 적용합니다.
+   주소에 ?urgent=1 → 긴급 띠 보기, ?role=manager|viewer → 권한별로 보기 */
+const AD_Q = (() => { try { return new URLSearchParams(window.location.search); } catch (e) { return new URLSearchParams(''); } })();
+const AD_ROLE = ['owner', 'manager', 'viewer'].includes(AD_Q.get('role')) ? AD_Q.get('role') : 'owner';
+const AD_ROLE_NAME = { owner: '전체 권한', manager: '악보 등록 · 주문 조회', viewer: '조회만' };
+const AD_DEMO_URGENT = AD_Q.get('urgent') === '1';
+const AD_ACK = {};      /* 다운로드 이력 「확인함」 — { 주문번호: { by, at, flag } } */
+const AD_FILTER = {};   /* 할 일에서 이동할 때 들고 가는 목록 조건 */
+const TODO_SUBS = new Set();
+function todoBump() { TODO_SUBS.forEach((f) => f()); }
+function useTodoTick() {
+  const [, bump] = useReducer((x) => x + 1, 0);
+  useEffect(() => { TODO_SUBS.add(bump); return () => { TODO_SUBS.delete(bump); }; }, []);
+}
+/* 규칙 — 문구 · 이동 · 권한 · 긴급. see: 알림 판에서 보는 권한, act: 처리할 수 있는 권한 */
+const TODO_DEFS = [
+  { id: 'T-01', short: '카페24 연결', urgent: true, see: ['owner', 'manager'], act: ['owner'], go: ['settings', 'link'], btn: '다시 연결' },
+  { id: 'T-02', short: '결제 확인 지연', urgent: true, see: ['owner', 'manager'], act: ['owner', 'manager'], go: ['orders', null, 'checking'], btn: '주문 보기' },
+  { id: 'T-03', short: '환불 요청', see: ['owner', 'manager'], act: ['owner', 'manager'], go: ['orders', null, 'refund'] },
+  { id: 'T-04', short: '주의 주문', see: ['owner', 'manager'], act: ['owner', 'manager'], go: ['downloads', '확인 필요'] },
+  { id: 'T-05', short: '연락처 없는 권리자', see: ['owner'], act: ['owner'], go: ['royalty', 'payees', 'need'] },
+  { id: 'T-06', short: '오래 멈춘 작성 중 악보', see: ['owner', 'manager'], act: ['owner', 'manager'], go: ['scores', '작성중'] },
+  { id: 'T-07', short: '발급 실패', see: ['owner', 'manager'], act: ['owner', 'manager'], go: ['scores', '전체'] },
 ];
+const DAY_MS = 864e5;
+const daysSince = (s) => Math.max(0, Math.floor((adNow() - new Date(s.replace(' ', 'T'))) / DAY_MS));
+/* 지금 조건으로 할 일을 셉니다 — 0건인 종류는 빠집니다 */
+function adTodos(payees, cfg) {
+  const out = [];
+  const add = (id, n, title, desc, extra = {}) => { if (n > 0) out.push({ ...TODO_DEFS.find((d) => d.id === id), n, title, desc, ...extra }); };
+  if (AD_DEMO_URGENT) add('T-01', 1, '카페24 연결이 끊겼습니다 — 고객이 로그인할 수 없습니다', '자동 갱신이 3번 연속 실패했습니다(마지막 시도 오늘 09:00). 설정 › 연동 상태에서 다시 연결해 주세요.');
+  const checking = ORDERS.filter((o) => o.st === '결제 확인 중');
+  add('T-02', checking.length, `결제 확인 중인 주문 ${checking.length}건`, 'PG 승인 결과를 30분 넘게 받지 못했습니다 — 고객은 결제했는데 악보함이 비어 있을 수 있습니다.');
+  const req = ORDERS.filter((o) => o.req && o.st === '결제완료');
+  const oldest = req.length ? Math.max(...req.map((o) => daysSince(o.req.at))) : 0;
+  add('T-03', req.length, `환불 요청 ${req.length}건`, req.length ? `가장 오래된 요청 ${req.map((o) => o.no).sort()[0]} · ${oldest}일째` : '', { warn: oldest >= 3 });
+  const high = DOWNLOADS.filter((d) => dlFlag(d, cfg) === 'high' && !ackOk(d, cfg));
+  add('T-04', high.length, `주의 주문 ${high.length}건`, '구입 부수보다 다운로드가 많고 여러 곳에서 접속했습니다 — 확인한 뒤 「확인함」을 눌러 주세요.');
+  const need = Object.keys(payees).filter((n) => payeeState(payees[n]) === '연락처 필요');
+  add('T-05', need.length, `연락처 없는 권리자 ${need.length}명`, `${need.slice(0, 3).join(' · ')} — 저작권료 명세서를 메일로 보낼 수 없습니다`);
+  const stale = SCORES.filter((x) => x.st === '작성중' && x.saved);
+  add('T-06', stale.length, `7일 넘게 저장만 된 악보 ${stale.length}곡`, stale.slice(0, 2).map((x) => x.t).join(' · ') + ' — 판매 시작만 남았습니다');
+  return out.sort((x, y) => (y.urgent ? 2 : y.warn ? 1 : 0) - (x.urgent ? 2 : x.warn ? 1 : 0));
+}
+/* 확인함 — 확인한 뒤 판정이 더 높아지면(관찰 → 주의) 확인이 풀립니다 */
+const FLAG_LV = { watch: 1, high: 2 };
+const ackOk = (d, cfg) => { const a = AD_ACK[d.no]; const f = dlFlag(d, cfg); return !!a && (FLAG_LV[f] || 0) <= (FLAG_LV[a.flag] || 0); };
+function useTodos() {
+  useTodoTick(); const payees = usePayees(); const cfg = useAdCfg();
+  const all = adTodos(payees, cfg);
+  return { all, mine: all.filter((t) => t.see.includes(AD_ROLE)), urgent: all.filter((t) => t.urgent) };
+}
+function todoGo(t) {
+  const [k, sub, filter] = t.go;
+  if (filter) AD_FILTER[k] = filter;
+  adGo(k, sub || undefined);
+}
+/* 소식 — 알려 주기만 합니다. 읽으면 배지에서 빠집니다 */
+const NEWS = [
+  { id: 'N-01', t: '10월 정산금이 지급되었습니다', d: '5,636,040원 · 기업 296-055823-04-015 · 11월 10일 입금', at: '11월 10일', go: 'settle' },
+  { id: 'N-02', t: '고난주간 컬렉션 조회가 지난주보다 늘었습니다', d: '「2027 PASSION WEEK · 갈보리로 가는 길」 조회 +64% · 지금 곡을 더 담을 수 있습니다', at: '11월 11일', go: 'colls' },
+  { id: 'N-03', t: '노출 기간이 끝난 배너가 숨겨졌습니다', d: '「추수감사 찬양 모음」 배너 · 11월 9일까지 — 지우지 않았으니 기간만 바꾸면 다시 보입니다', at: '11월 10일', go: 'home' },
+];
+const NEWS_READ = new Set();
 
 const ADMIN_ID = 'admin@joongangart.com';
 const ADMIN_PW = 'joongang2026!';
@@ -664,6 +712,8 @@ const CSS = `
 .ad-st[data-s="작성중"]{background:#FDF4E7;color:#B5761A;}
 .ad-st[data-s="결제완료"]{background:#EAF6EF;color:#1E7A4A;}
 .ad-st[data-s="환불"]{background:var(--red-tint);color:var(--rd);}
+.ad-st[data-s="환불 요청"]{background:#FFF1DC;color:#A15C00;}
+.ad-st[data-s="결제 확인 중"]{background:#FFF1DC;color:#A15C00;}
 
 /* ── form ── */
 /* ── 해야 할 일 띠 ── 대표님 피드백(2026.11): 올릴 게 많아 어렵다 → 최소 경로를 먼저 보여 줍니다 */
@@ -710,6 +760,40 @@ const CSS = `
 .ad-empty-p b{font-size:15px;}
 .ad-empty-p span{font-size:13px;color:var(--tx3);}
 .ad-empty-p .ad-bt{margin-top:8px;}
+.ad-todoline{display:flex;align-items:center;gap:10px;width:100%;margin-bottom:var(--s3);padding:12px 16px;background:#fff;border:1px solid var(--ln);border-radius:var(--r2);font:inherit;text-align:left;cursor:pointer;color:var(--tx);}
+.ad-todoline:hover{background:var(--tint);}
+.ad-todoline>svg{color:var(--pt);flex:none;}
+.ad-todoline[data-warn="1"]>svg{color:var(--warn);}
+.ad-todoline b{font-size:14px;font-weight:700;flex:none;}
+.ad-todoline span{flex:1;min-width:0;font-size:13px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ad-todoline em{flex:none;font-style:normal;font-size:12.5px;font-weight:600;color:var(--pt);display:inline-flex;align-items:center;gap:2px;}
+.ad-urgent{background:#FDECEC;border-bottom:1px solid #F4C7C7;}
+.ad-urgent-i{display:flex;align-items:center;gap:10px;padding:10px var(--s5,24px);color:#9B1C1C;}
+.ad-urgent-i+.ad-urgent-i{border-top:1px solid #F4C7C7;}
+.ad-urgent-i>svg{flex:none;}
+.ad-urgent-i span{flex:1;min-width:0;font-size:13px;line-height:1.5;}
+.ad-urgent-i span b{font-weight:700;margin-right:8px;}
+.ad-urgent-i span em{font-style:normal;color:#B54646;}
+.ad-urgent-i button{flex:none;display:inline-flex;align-items:center;gap:2px;background:#C0392B;color:#fff;border:0;border-radius:var(--pill);padding:7px 14px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;}
+.ad-urgent-i i{flex:none;font-style:normal;font-size:12px;font-weight:600;}
+.ad-urgent-more{padding:6px var(--s5,24px) 9px;font-size:12px;color:#9B1C1C;}
+.ad-al-tabs{display:flex;gap:4px;padding:8px var(--s4) 0;border-bottom:1px solid var(--ln);}
+.ad-al-tabs button{position:relative;background:none;border:0;border-bottom:2px solid transparent;padding:9px 12px 10px;font:inherit;font-size:14px;font-weight:600;color:var(--tx3);cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+.ad-al-tabs button[data-on="1"]{color:var(--tx);border-bottom-color:var(--pt);}
+.ad-al-tabs button span{font-size:12px;color:var(--tx3);font-weight:500;}
+.ad-al-dot{width:7px;height:7px;border-radius:50%;background:#C0392B;display:inline-block;}
+.ad-al-empty{padding:28px var(--s4);font-size:13px;color:var(--tx2);line-height:1.7;}
+.ad-al-empty.ok{color:#1C7A3E;display:flex;align-items:center;gap:6px;}
+.ad-al-i[data-read="1"] .ad-al-x b{color:var(--tx2);font-weight:500;}
+.ad-al-d[data-g="할 일"]{background:var(--pt);}
+.ad-al-d[data-g="읽음"]{background:#E0E0E0;}
+.ad-al-f button[disabled]{opacity:.45;}
+.ad-reqbox{border:1px solid #F1D9A8;background:#FFF8EA;border-radius:var(--r2);padding:12px 14px;margin-bottom:14px;}
+.ad-reqbox b{font-size:13px;}
+.ad-reqbox p{margin:6px 0 10px;font-size:13px;color:var(--tx2);}
+.ad-reqbox-a{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.ad-reqbox-a select{max-width:260px;}
+.ad-ack{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#1C7A3E;}
 .ad-todo{background:#fff;border:1px solid var(--ln);border-radius:var(--r2);margin-bottom:var(--s3);overflow:hidden;}
 .ad-todo-h{display:flex;align-items:baseline;gap:10px;padding:16px 20px 10px;}
 .ad-todo-h b{font-size:16px;font-weight:700;letter-spacing:-.4px;}
@@ -6046,7 +6130,7 @@ function ScoreEditor({ onList, editCode }) {
 
 /* ══════════ 악보 목록 ══════════ */
 function ScoreList({ onNew, onEdit, q0 = '' }) {
-  const [tab, setTab] = useState('전체');
+  const [tab, setTab] = useAdSub('scores', '전체');   /* 할 일 T-06에서 오면 「작성중」 탭 */
   const tabs = ['전체', '판매중', '숨김', '작성중'];
   const [rows, setRows] = useState(SCORES);
   /* 곡이 수천 곡이 되면 탭만으로는 못 찾습니다 — 곡명 · 코드 찾기와 곡집 좁히기, 정렬을 둡니다 (2026.11) */
@@ -6152,12 +6236,18 @@ function Orders({ q0 = '', onClearQ }) {
   const [bare, setBare] = useState(false);
   const who = (v) => (bare ? v : maskName(v));
   /* 위 검색칸에서 들고 온 말로 좁혀 봅니다 */
-  const list = q0 ? ORDERS.filter((o) => (o.no + o.t + o.who).includes(q0)) : ORDERS;
+  /* 할 일에서 오면 그 조건만(환불 요청 · 결제 확인 중) — 상세 기획서 D-07 할 일 규칙 */
+  const [only, setOnly] = useState(() => { const v = AD_FILTER.orders; AD_FILTER.orders = null; return v || null; });
+  const ONLY = { refund: ['환불 요청', (o) => !!o.req && o.st === '결제완료'], checking: ['결제 확인 중', (o) => o.st === '결제 확인 중'] };
+  useTodoTick();
+  const base = q0 ? ORDERS.filter((o) => (o.no + o.t + o.who).includes(q0)) : ORDERS;
+  const list = only && ONLY[only] ? base.filter(ONLY[only][1]) : base;
   const [act, setAct] = useState(null);      // { kind, order }
   const [reason, setReason] = useState('');
   const [resend, setResend] = useState(true);
   const [done, setDone] = useState(null);
   const [view, setView] = useState(null);    // 주문 상세 서랍
+  const [rejWhy, setRejWhy] = useState('이미 다운로드해 사용하신 것으로 확인됨');
   const refundTry = (o) => {
     if (o.st === '환불') { adToast('이미 환불한 주문입니다'); return; }
     if (o.dl > 0) { adToast(`이미 ${o.dl}회 다운로드한 주문이라 환불할 수 없습니다 — 파일이 이미 고객에게 넘어갔습니다`); return; }
@@ -6193,7 +6283,8 @@ function Orders({ q0 = '', onClearQ }) {
       <div className="ad-panel">
         <div className="ad-ph">
           <div><b>주문 {list.length}건</b>
-            <span>{q0 ? <>‘{q0}’으로 좁혀 보고 있습니다</> : <>최근 7일 (11/8 ~ 11/14) · 결제일 순</>}
+            <span>{only && ONLY[only] ? <>{ONLY[only][0]}만 보고 있습니다 <button className="ad-link-bt" onClick={() => setOnly(null)}>전체 보기</button></>
+              : q0 ? <>‘{q0}’으로 좁혀 보고 있습니다</> : <>최근 7일 (11/8 ~ 11/14) · 결제일 순</>}
               {' · '}결제완료 {list.filter((o) => o.st === '결제완료').length}건</span></div>
           {q0 && <button className="ad-bt" onClick={onClearQ}><X size={13} /> 조건 지우기</button>}
           <button className="ad-bt" data-on={bare ? '1' : '0'} onClick={() => {
@@ -6225,7 +6316,7 @@ function Orders({ q0 = '', onClearQ }) {
                 <td className="c">{o.qty}부</td>
                 <td className="r" style={{ fontWeight: 600 }}>{won(o.amt)}</td>
                 <td className="c">{o.dl}회</td>
-                <td className="c"><span className="ad-st" data-s={o.st}>{o.st}</span></td>
+                <td className="c"><span className="ad-st" data-s={o.req && o.st === '결제완료' ? '환불 요청' : o.st}>{o.req && o.st === '결제완료' ? '환불 요청' : o.st}</span></td>
                 <td className="c">
                   {/* 환불은 되돌릴 수 없으므로 재발급과 넉넉히 떼어 둡니다 */}
                   <div className="ad-acts ad-acts-risk">
@@ -6263,6 +6354,22 @@ function Orders({ q0 = '', onClearQ }) {
               <button className="ad-bt" disabled={o.st === '환불'} onClick={() => { setView(null); open('reissue', o); }}>재발급</button>
               <button className="ad-bt ad-bt-p" onClick={() => setView(null)}>닫기</button>
             </>}>
+            {o.req && o.st === '결제완료' && (
+              <div className="ad-reqbox">
+                <b>고객 환불 요청 · {o.req.at}</b>
+                <p>“{o.req.why}”</p>
+                <div className="ad-reqbox-a">
+                  <button className="ad-bt ad-bt-sm ad-bt-d" onClick={() => refundTry(o)}>환불 처리</button>
+                  <select className="ad-in ad-in-sm" value={rejWhy} onChange={(e) => setRejWhy(e.target.value)} aria-label="거절 사유">
+                    {['이미 다운로드해 사용하신 것으로 확인됨', '판매자 잘못이 아닌 단순 변심(다운로드 후)', '같은 주문으로 이미 환불됨', '기타 — 메일로 따로 안내'].map((v) => <option key={v}>{v}</option>)}
+                  </select>
+                  <button className="ad-bt ad-bt-sm" onClick={() => {
+                    o.req = null; todoBump(); setView(null);
+                    setDone(`${o.no} 환불 요청을 거절했습니다 — 고객에게 사유(“${rejWhy}”) 메일이 갑니다.`);
+                  }}>요청 거절</button>
+                </div>
+              </div>
+            )}
             <dl className="ad-mspec">
               <div><dt>상태</dt><dd><span className="ad-st" data-s={o.st}>{o.st}</span></dd></div>
               <div><dt>주문자</dt><dd>{who(o.who)}</dd></div>
@@ -6366,6 +6473,7 @@ function Orders({ q0 = '', onClearQ }) {
               <button className="ad-bt" onClick={() => setAct(null)}>취소</button>
               <button className={act.kind === 'refund' ? 'ad-bt ad-bt-d' : 'ad-bt ad-bt-p'}
                 onClick={() => {
+                  if (act.kind === 'refund') { act.o.st = '환불'; act.o.req = null; todoBump(); }   /* 환불하면 할 일 T-03에서 빠집니다 */
                   setDone(act.kind === 'reissue'
                     ? `${act.o.who}님께 ${act.o.t} 재발급을 처리했습니다.${resend ? ' 안내 메일을 보냈습니다.' : ''}`
                     : `${act.o.no} 주문을 환불 처리했습니다. 카드 취소가 함께 요청되었습니다.`);
@@ -6384,17 +6492,28 @@ function Orders({ q0 = '', onClearQ }) {
 /* ══════════ 다운로드 이력 ══════════ */
 function Downloads() {
   const cfg = useAdCfg();      /* 설정 > 이상 감지 기준을 그대로 따릅니다 */
-  const [f, setF] = useState('전체');
+  const [f, setF] = useAdSub('downloads', '전체');   /* 할 일 T-04에서 오면 「확인 필요」 탭 */
+  useTodoTick();
   /* 주문자 이름은 기본으로 가립니다. 연락이 필요할 때만 펴고, 편 사실이 기록에 남습니다 */
   const [bare, setBare] = useState(false);
   /* 판정은 기준이 바뀌면 같이 바뀝니다 — 데이터에 박아 두지 않습니다 */
   const all = DOWNLOADS.map((d) => ({ ...d, flag: dlFlag(d, cfg) }));
   /* 「확인 필요」 = 주의 + 관찰. 주의를 먼저, 같은 판정 안에서는 최근 순 그대로 (12/19 — 예전엔 탭 이름이 「주의」였는데 관찰도 함께 나와 헷갈렸음) */
   const FLAG_RANK = { high: 0, watch: 1 };
+  /* 12/19: 「확인 필요」 = 주의 + 관찰 중 아직 「확인함」을 누르지 않은 것. 확인한 줄은 「전체」에만 남습니다.
+     확인한 뒤 판정이 더 높아지면(관찰 → 주의) 확인이 풀려 다시 「확인 필요」로 돌아옵니다 */
+  const need = (d) => d.flag && !ackOk(d, cfg);
   const rows = f === '확인 필요'
-    ? all.filter((d) => d.flag).map((d, i) => [d, i]).sort((x, y) => (FLAG_RANK[x[0].flag] - FLAG_RANK[y[0].flag]) || (x[1] - y[1])).map(([d]) => d)
+    ? all.filter(need).map((d, i) => [d, i]).sort((x, y) => (FLAG_RANK[x[0].flag] - FLAG_RANK[y[0].flag]) || (x[1] - y[1])).map(([d]) => d)
     : all;
   const flagged = all.filter((d) => d.flag).length;
+  const needN = all.filter(need).length;
+  const ack = (d) => {
+    const n = adNow(); const p2 = (x) => String(x).padStart(2, '0');
+    AD_ACK[d.no] = { by: '안진영', at: `${n.getMonth() + 1}/${n.getDate()} ${p2(n.getHours())}:${p2(n.getMinutes())}`, flag: d.flag };
+    todoBump(); adToast(`${d.no} — 확인함으로 표시했습니다. 확인 필요 목록과 할 일에서 빠집니다`);
+  };
+  const unack = (d) => { delete AD_ACK[d.no]; todoBump(); adToast(`${d.no} — 확인을 취소했습니다`); };
   const show = (v) => (bare ? v : maskName(v));
   /* 엑셀은 항상 가린 이름으로 나갑니다 — 파일은 밖으로 돌아다니기 때문입니다 */
   const csv = () => adCsvRows(
@@ -6440,7 +6559,7 @@ function Downloads() {
       <div className="ad-tabs">
         {['전체', '확인 필요'].map((t) => (
           <button key={t} data-on={f === t ? '1' : '0'} onClick={() => setF(t)}>
-            {t} <span style={{ color: '#8C8C8C' }}>{t === '전체' ? DOWNLOADS.length : flagged}</span>
+            {t} <span style={{ color: '#8C8C8C' }}>{t === '전체' ? DOWNLOADS.length : needN}</span>
           </button>
         ))}
       </div>
@@ -6465,6 +6584,7 @@ function Downloads() {
               <th className="c" style={{ width: 130 }}>다운로드 / 구입</th>
               <th style={{ width: 150 }}>접속 정보</th>
               <th className="c" style={{ width: 80 }}>판정</th>
+              <th className="c" style={{ width: 132 }}>확인</th>
             </tr>
           </thead>
           <tbody>
@@ -6487,6 +6607,12 @@ function Downloads() {
                   {d.flag === 'high' ? <span className="ad-st" data-s="주의">주의</span>
                     : d.flag === 'watch' ? <span className="ad-st" data-s="관찰">관찰</span>
                     : <span className="ad-st" data-s="정상">정상</span>}
+                </td>
+                <td className="c">
+                  {!d.flag ? <span className="ad-tsub">—</span>
+                    : ackOk(d, cfg)
+                      ? <span className="ad-ack">확인함 · {AD_ACK[d.no].by} {AD_ACK[d.no].at}<button className="ad-link-bt" onClick={() => unack(d)}>취소</button></span>
+                      : <button className="ad-bt ad-bt-sm" onClick={() => ack(d)}><Check size={12} /> 확인함</button>}
                 </td>
               </tr>
             ))}
@@ -6637,7 +6763,7 @@ function Royalty() {
   const payees = usePayees();
   /* 권리자 추가 · 수정 창 — { mode:'new'|'edit', n0, n, mail, birth(새로 넣을 때만), memo, st, into(합칠 대상) } */
   const [pe, setPe] = useState(null);
-  const [needOnly, setNeedOnly] = useState(false);
+  const [needOnly, setNeedOnly] = useState(() => { const v = AD_FILTER.royalty === 'need'; AD_FILTER.royalty = null; return v; });   /* 할 일 T-05에서 오면 연락처 필요한 사람만 */
   /* 발송 기록 — 월마다 따로. { [month]: { [이름]: { st:'ok'|'fail', at, to, why, files } } } */
   const [sent, setSent] = useState({});
   const [sendOpen, setSendOpen] = useState(null);   /* null · 'all' · 이름 하나 */
@@ -7899,7 +8025,7 @@ function SettingsPage() {
                 <span>문제가 생기면 판매가 중단됩니다</span></div></div>
               <div className="ad-pb">
                 {[
-                  ['카페24 회원 인증', '정상', '마지막 확인 11월 14일 09:20 · 토큰 만료 12월 12일'],
+                  ['카페24 회원 인증', '정상', '마지막 자동 갱신 2시간마다 · 리프레시 토큰 14일 — 갱신이 실패하면 할 일 T-01(긴급)'],
                   ['KG이니시스 결제', '정상', '가맹점 joongangart_sheet · 마지막 결제 11월 14일 08:52'],
                   ['악보 파일 저장소', '정상', '사용량 4.2GB / 50GB · 백업 11월 14일 04:00'],
                   ['주문 안내 메일', '정상', '최근 7일 발송 142건 · 실패 0건'],
@@ -7998,57 +8124,67 @@ const DASH_RANGE = {
     newN: '올해 신규 등록 27개',
   },
 };
-/* ══════════ 오늘 할 일 ══════════
-   2026.12 피드백 "관리자가 복잡하다" — 홈에 들어오면 숫자보다 '지금 손댈 것'을 먼저 보여 줍니다.
-   줄을 누르면 그 화면(필요하면 그 탭)으로 바로 갑니다. 다 처리하면 목록이 비고 초록 문구만 남습니다. */
-function Todo() {
-  const payees = usePayees();
-  const need = Object.keys(payees).filter((n) => payeeState(payees[n]) === '연락처 필요');
-  const drafts = SCORES.filter((x) => x.st === '작성중');
-  const al = (k) => ALERTS.find((a) => a.k === k);
-  const items = [
-    al('link') && { k: 'urgent', i: AlertTriangle, t: '카페24 연동이 26일 후 끊깁니다', d: '설정 › 연동 상태에서 갱신 — 끊기면 고객이 로그인할 수 없습니다', go: () => adGo('settings', 'link') },
-    al('order') && { i: RotateCcw, t: '환불 요청 1건', d: al('order').d, go: () => adGo('orders') },
-    al('watch') && { i: Eye, t: '살펴볼 주문 1건', d: al('watch').d, go: () => adGo('downloads') },
-    need.length > 0 && { i: Coins, t: `연락처 없는 권리자 ${need.length}명`, d: `${need.slice(0, 3).join(' · ')} — 저작권료 명세서를 메일로 보낼 수 없습니다`, go: () => adGo('royalty', 'payees') },
-    drafts.length > 0 && { i: Pencil, t: `작성 중인 악보 ${drafts.length}곡`, d: drafts.slice(0, 2).map((x) => x.t).join(' · ') + ' — 판매 시작만 남았습니다', go: () => adGo('scores') },
-  ].filter(Boolean);
+/* ══════════ 홈 — 확인할 일 한 줄 ══════════
+   12/19: 홈 맨 위 「오늘 할 일」 목록(12/15)은 알림 판과 같은 내용을 두 번 보여 주어, 할 일이 있을 때만 한 줄로 줄였습니다.
+   누르면 알림 판(할 일 탭)이 열립니다. 0건이면 이 줄은 없습니다. 긴급은 이 줄이 아니라 화면 맨 위 붉은 띠로 알립니다. */
+function TodoLine() {
+  const { mine } = useTodos();
+  const list = mine.filter((t) => !t.urgent);
+  if (!list.length) return null;
+  const names = list.slice(0, 3).map((t) => `${t.short} ${t.n}`).join(' · ') + (list.length > 3 ? ` 외 ${list.length - 3}` : '');
   return (
-    <div className="ad-todo">
-      <div className="ad-todo-h"><b>오늘 할 일 {items.length}건</b><span>누르면 그 화면으로 갑니다</span></div>
-      {items.length ? (
-        <div className="ad-todo-l">
-          {items.map((x) => (
-            <button key={x.t} data-k={x.k || ''} onClick={x.go}>
-              <i><x.i size={15} /></i>
-              <span><b>{x.t}</b><small>{x.d}</small></span>
-              <em>바로 가기<ChevronRight size={13} /></em>
-            </button>
-          ))}
+    <button className="ad-todoline" data-warn={list.some((t) => t.warn) ? '1' : '0'}
+      onClick={() => { try { window.dispatchEvent(new CustomEvent('ad-alerts', { detail: 'todo' })); } catch (e) { /* 무시 */ } }}>
+      <ListChecks size={16} />
+      <b>확인할 일 {list.length}건</b>
+      <span>{names}</span>
+      <em>모두 보기<ChevronRight size={13} /></em>
+    </button>
+  );
+}
+
+/* ══════════ 긴급 띠 — 모든 관리자 화면 맨 위 ══════════
+   판매나 로그인이 멈추는 일만(T-01 · T-02). 닫을 수 없고, 해결되면 다음에 셀 때 사라집니다.
+   조회만 권한도 봅니다 — 처리 버튼 대신 「전체 권한 담당자에게 알려 주세요」 */
+function UrgentBand() {
+  const { urgent } = useTodos();
+  if (!urgent.length) return null;
+  return (
+    <div className="ad-urgent" role="alert">
+      {urgent.slice(0, 2).map((t) => (
+        <div key={t.id} className="ad-urgent-i">
+          <AlertTriangle size={15} />
+          <span><b>{t.title}</b>{t.desc && <em>{t.desc}</em>}</span>
+          {t.act.includes(AD_ROLE)
+            ? <button onClick={() => todoGo(t)}>{t.btn}<ChevronRight size={13} /></button>
+            : <i>전체 권한 담당자에게 알려 주세요</i>}
         </div>
-      ) : <div className="ad-todo-ok">처리할 일이 없습니다. 오늘도 수고하셨습니다.</div>}
+      ))}
+      {urgent.length > 2 && <div className="ad-urgent-more">긴급한 일 {urgent.length - 2}건이 더 있습니다 — 알림 판에서 보세요</div>}
     </div>
   );
 }
 
 function Dash({ go }) {
+  const nw = adNow(); const hm = `${String(nw.getHours()).padStart(2, '0')}:${String(nw.getMinutes()).padStart(2, '0')}`;
+  const nowTxt = `${nw.getMonth() + 1}월 ${nw.getDate()}일 ${hm}`;
   const [range, setRange] = useState('이번 달');
   const r = DASH_RANGE[range] || DASH_RANGE['이번 달'];
   const onSale = SCORES.filter((x) => x.st === '판매중').length;
   const cards = [
     { n: range + ' 매출', period: r.sale.period, v: r.sale.v, d: r.sale.d, base: r.sale.base },
     { n: range + ' 주문', period: r.sale.period, v: r.ord.v, d: r.ord.d, base: r.ord.base },
-    { n: '판매 중인 악보', period: '11월 14일 09:20 기준', v: onSale + '개',
+    { n: '판매 중인 악보', period: `${nowTxt} 기준`, v: onSale + '개',
       base: r.newN + ' · 숨김 · 작성중 ' + SCORES.filter((x) => x.st !== '판매중').length + '개' },
     { n: '다운로드', period: r.down.period, v: r.down.v,
       d: r.down.d, down: /^-/.test(r.down.d), base: r.down.base },
   ];
   return (
     <>
-      <Todo />
+      <TodoLine />
       <div className="ad-dashbar">
         <div className="ad-dash-t">
-          <b>2026년 11월 14일 09:20 기준</b>
+          <b>{nw.getFullYear()}년 {nowTxt} 기준</b>
           <span>매시 정각에 갱신됩니다. 결제 취소·환불은 반영까지 최대 1시간 걸릴 수 있습니다.</span>
         </div>
         <div className="ad-seg">
@@ -8422,43 +8558,57 @@ function AdminLogin({ onOk }) {
   );
 }
 
-/* ══════════ 알림 ══════════ */
+/* ══════════ 알림 판 — 할 일 · 소식 ══════════
+   12/19: 「긴급 · 처리 필요 · 안내」 한 목록(12/15 전)을 두 탭으로. 종 배지는 할 일 종류 수만 셉니다(소식은 탭에 점). */
 function Alerts({ open, onClose, go }) {
+  const { mine } = useTodos();
+  const [tab, setTab] = useState(open === 'news' ? 'news' : 'todo');
+  const [, bump] = useReducer((x) => x + 1, 0);
+  useEffect(() => { if (open) setTab(open === 'news' ? 'news' : 'todo'); }, [open]);
   if (!open) return null;
-  const groups = ['긴급', '처리 필요', '안내'];
+  const unread = NEWS.filter((n) => !NEWS_READ.has(n.id)).length;
   return (
     <>
       <div className="ad-alveil" onClick={onClose} />
-      <div className="ad-al">
+      <div className="ad-al" role="dialog" aria-label="알림">
         <div className="ad-al-h">
-          <b>알림 {ALERTS.length}건</b>
+          <b>알림</b>
           <button onClick={onClose} aria-label="닫기"><X size={16} /></button>
         </div>
+        <div className="ad-al-tabs" role="tablist">
+          <button role="tab" data-on={tab === 'todo' ? '1' : '0'} onClick={() => setTab('todo')}>할 일 <span>{mine.length}</span></button>
+          <button role="tab" data-on={tab === 'news' ? '1' : '0'} onClick={() => setTab('news')}>소식 {unread > 0 && <i className="ad-al-dot" aria-label={`안 읽은 소식 ${unread}건`} />}</button>
+        </div>
         <div className="ad-al-b">
-          {groups.map((g) => {
-            const rows = ALERTS.filter((a) => a.g === g);
-            if (!rows.length) return null;
-            return (
-              <div key={g}>
-                <div className="ad-al-g" data-g={g}>{g} <span>{rows.length}</span></div>
-                {rows.map((a) => (
-                  <button className="ad-al-i" key={a.t} onClick={() => { go(a.go); onClose(); }}>
-                    <span className="ad-al-d" data-g={g} />
-                    <span className="ad-al-x">
-                      <b>{a.t}</b>
-                      <em>{a.d}</em>
-                      <i>{a.at}</i>
-                    </span>
-                    <ChevronRight size={14} />
-                  </button>
-                ))}
-              </div>
-            );
-          })}
+          {tab === 'todo' && (AD_ROLE === 'viewer'
+            ? <p className="ad-al-empty">조회만 권한에는 할 일이 표시되지 않습니다. 긴급한 일은 화면 맨 위 붉은 띠로 알려 드립니다.</p>
+            : mine.length === 0
+              ? <p className="ad-al-empty ok"><Check size={15} /> 처리할 일이 없습니다.</p>
+              : mine.map((t) => (
+                <button className="ad-al-i" key={t.id} onClick={() => { todoGo(t); onClose(); }}>
+                  <span className="ad-al-d" data-g={t.urgent ? '긴급' : t.warn ? '처리 필요' : '할 일'} />
+                  <span className="ad-al-x">
+                    <b>{t.title}</b>
+                    <em>{t.desc}</em>
+                    <i>{t.id}{t.act.includes(AD_ROLE) ? '' : ' · 보기만 할 수 있습니다'}</i>
+                  </span>
+                  <ChevronRight size={14} />
+                </button>
+              )))}
+          {tab === 'news' && NEWS.map((n) => (
+            <button className="ad-al-i" key={n.id} data-read={NEWS_READ.has(n.id) ? '1' : '0'}
+              onClick={() => { NEWS_READ.add(n.id); bump(); go(n.go); onClose(); }}>
+              <span className="ad-al-d" data-g={NEWS_READ.has(n.id) ? '읽음' : '안내'} />
+              <span className="ad-al-x"><b>{n.t}</b><em>{n.d}</em><i>{n.at}</i></span>
+              <ChevronRight size={14} />
+            </button>
+          ))}
         </div>
         <div className="ad-al-f">
-          <span>알림 받을 항목은 <b>기본 설정</b>에서 정하실 수 있습니다.</span>
-          <button onClick={() => { go('settings'); onClose(); }}>설정</button>
+          {tab === 'todo'
+            ? <span>할 일은 <b>처리하면 저절로 사라집니다</b> · 화면을 열 때와 5분마다 새로 셉니다</span>
+            : <><span>소식은 30일 동안 보관합니다</span>
+              <button onClick={() => { NEWS.forEach((n) => NEWS_READ.add(n.id)); bump(); }} disabled={!unread}>모두 읽음</button></>}
         </div>
       </div>
     </>
@@ -8470,7 +8620,9 @@ export default function AdminConsole() {
   const [rev, setRev] = useState(0);
   useEffect(() => { const on = () => setRev((v) => v + 1); window.addEventListener('ad-revert', on); return () => window.removeEventListener('ad-revert', on); }, []);
   const [authed, setAuthed] = useState(false);
-  const [alerts, setAlerts] = useState(false);
+  const [alerts, setAlerts] = useState(false);   /* false | 'todo' | 'news' */
+  useEffect(() => { const on = (e) => setAlerts(e.detail || 'todo'); window.addEventListener('ad-alerts', on); return () => window.removeEventListener('ad-alerts', on); }, []);
+  const todos = useTodos();
   const [nav, setNav] = useState('dash');
   const [mode, setMode] = useState('list');
   const [editCode, setEditCode] = useState(null);
@@ -8596,15 +8748,16 @@ export default function AdminConsole() {
               onClick={() => { AD_HELP.on = !AD_HELP.on; if (AD_HELP.on) AD_HELP.hid.clear(); helpSave(); }}>
               <HelpCircle size={14} /><span>안내 {help.on ? '켬' : '끔'}</span>
             </button>
-            <button className="ad-ico" aria-label={`알림 ${ALERTS.length}건`}
-              onClick={() => setAlerts(true)}>
-              <Bell size={15} /><em>{ALERTS.length}</em>
+            <button className="ad-ico" aria-label={`알림 — 할 일 ${todos.mine.length}건`}
+              onClick={() => setAlerts('todo')}>
+              <Bell size={15} />{todos.mine.length > 0 && <em>{todos.mine.length > 9 ? '9+' : todos.mine.length}</em>}
             </button>
             <button className="ad-ico" aria-label="로그아웃" title="로그아웃"
               onClick={() => setAuthed(false)}><LogOut size={15} /></button>
           </div>
         </header>
 
+        <UrgentBand />
         <div className="ad-body">
           {cur.tabs.length > 1 && !editing && !heroEdit && (
             <div className="ad-msub" aria-label={`${cur.n} 하위 메뉴`}>

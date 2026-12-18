@@ -5,10 +5,13 @@ const W=ms=>new Promise(r=>setTimeout(r,ms));const fs=require('fs');
 const URL='file://'+E.ROOT+'/admin.html';
 // finder: [selector, textStartsWith?] → bounding box in page px
 const SPEC={
- 'D-00-2':{vh:900,full:false,prep:async(p,h)=>{await h.nav('악보');},
-   m:{5:['.ad-side .ad-brand, .ad-side > :first-child'],6:['.ad-srch'],7:['.ad-ico[aria-label^="알림"]'],9:['.ad-nav'],16:['.ad-sub'],17:['.ad-help-b']}},
+ // q: 주소 뒤에 붙일 값 — ?urgent=1 이면 긴급 띠(D-00 18)가 보입니다
+ 'D-00-2':{vh:900,full:false,q:'?urgent=1',prep:async(p,h)=>{await h.nav('악보');},
+   m:{5:['.ad-side .ad-brand, .ad-side > :first-child'],6:['.ad-srch'],7:['.ad-ico[aria-label^="알림"]'],9:['.ad-nav'],16:['.ad-sub'],17:['.ad-help-b'],18:['.ad-urgent']}},
+ 'D-00-3':{vh:900,full:false,q:'?urgent=1',prep:async(p,h)=>{await h.nav('홈');await p.click('.ad-ico[aria-label^="알림"]');await W(600);},
+   m:{18:['.ad-urgent'],19:['.ad-al']}},
  'D-07':{vh:900,full:true,prep:async(p,h)=>{await h.nav('홈');},
-   m:{1:['.ad-dashbar .ad-seg'],2:['.ad-card-n'],3:['.ad-ph b','월별 매출'],4:['.ad-ph b','분류별 매출'],5:['.ad-note b','부활절'],6:['.ad-panel .ad-ph .ad-bt-p','악보 등록'],7:['.ad-ph b','최근 등록한 악보'],8:['.ad-todo-h b']}},
+   m:{1:['.ad-dashbar .ad-seg'],2:['.ad-card-n'],3:['.ad-ph b','월별 매출'],4:['.ad-ph b','분류별 매출'],5:['.ad-note b','부활절'],6:['.ad-panel .ad-ph .ad-bt-p','악보 등록'],7:['.ad-ph b','최근 등록한 악보'],8:['.ad-todoline']}},
  'D-01':{vh:900,full:true,prep:async(p,h)=>{await h.nav('악보');await p.evaluate(()=>{const r=document.querySelector('.ad-tbl tbody tr');r.click()});await W(900);
      const fi=await p.$('input[type=file][accept*="pdf"]');if(fi&&require('fs').existsSync(E.ROOT+'/server/var/scores/WF01002/v1.pdf')){await fi.setInputFiles(E.ROOT+'/server/var/scores/WF01002/v1.pdf');await W(3500);}
      await p.evaluate(()=>{document.querySelectorAll('.ad-sh-b[aria-expanded="false"]').forEach(b=>b.click())});await W(300);
@@ -23,8 +26,8 @@ const SPEC={
  'D-02':{vh:900,full:false,prep:async(p,h)=>{await h.nav('주문');await h.tab('주문');},
    m:{1:['.ad-tbl tbody tr'],3:['.ad-tbl'],4:['button','재발급'],5:['button','환불'],7:['button','엑셀 다운로드']}},
  // D-02-2: 첫 주문 줄을 눌러 주문 상세 서랍을 연 모습 (D-02의 두 번째 그림)
- 'D-02-2':{vh:900,full:false,prep:async(p,h)=>{await h.nav('주문');await h.tab('주문');await p.evaluate(()=>document.querySelector('.ad-tbl tbody tr').click());await W(900);},
-   m:{1:['.ad-drw-p'],4:['.ad-drw-f button','재발급'],5:['.ad-drw-f button','환불']}},
+ 'D-02-2':{vh:900,full:false,prep:async(p,h)=>{await h.nav('주문');await h.tab('주문');await p.evaluate(()=>[...document.querySelectorAll('.ad-tbl tbody tr')].find(r=>r.innerText.includes('0000010')).click());await W(900);},
+   m:{1:['.ad-drw-p'],4:['.ad-drw-f button','재발급'],5:['.ad-drw-f button','환불'],8:['.ad-reqbox']}},
  'D-03':{vh:900,full:true,prep:async(p,h)=>{await h.nav('화면 관리');await h.tab('홈 편성');
      await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('배너 관리하기')).click());await W(700);
      await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='수정').click());await W(900);},
@@ -47,7 +50,7 @@ const SPEC={
  'D-11':{vh:900,full:true,prep:async(p,h)=>{await h.nav('악보');await h.tab('분류');await p.evaluate(()=>document.querySelector('.ad-set').click());await W(600);},
    m:{1:['.ad-poltabs'],2:['.ad-blk-h'],3:['button','분류 추가'],4:['.ad-blk-a > :last-child'],5:['.ad-lb','영문 표기'],6:['.ad-lb','하위 분류'],7:['.ad-poltabs button','편성'],8:['.ad-poltabs button','절기']}},
  'D-12':{vh:900,full:true,prep:async(p,h)=>{await h.nav('주문');await h.tab('다운로드 이력');},
-   m:{1:['.ad-tabs'],2:['.ad-tbl'],3:['th','주문자'],4:['button','이름 펼치기'],5:['.ad-note','주의는'],6:['button','엑셀 다운로드']}},
+   m:{1:['.ad-tabs'],2:['.ad-tbl'],3:['th','주문자'],4:['button','이름 펼치기'],5:['.ad-note','주의는'],6:['button','엑셀 다운로드'],7:['th','확인']}},
  'D-13':{vh:900,full:true,prep:async(p,h)=>{await h.nav('화면 관리');await h.tab('홈 편성');},
    m:{1:['.ad-blk-n b','메인 배너'],2:['.ad-blk-n b','바로 찾기'],5:['.ad-blk-n b','베스트 순위'],6:['.ad-blk-n b','이번 절기'],8:['.ad-blk-n b','곡집으로 찾기'],9:['.ad-srchset-h b','추천 검색어'],10:['.ad-srchset-h b','제외할 검색어'],11:['.ad-save-r']}},
  'D-14':{vh:900,full:true,prep:async(p,h)=>{await h.nav('화면 관리');await h.tab('이용안내');},
@@ -63,7 +66,7 @@ const SPEC={
 const ONLY=process.argv.slice(2);
 for(const [id,sp] of Object.entries(SPEC)){if(ONLY.length&&!ONLY.includes(id))continue;
  const p=await b.newPage({viewport:{width:1440,height:sp.vh},deviceScaleFactor:1.5});await fonts(p);
- await p.goto(URL);await W(800);await p.click('.al-test button');await W(300);await p.click('.al-go');await W(1300);
+ await p.goto(URL+(sp.q||''));await W(800);await p.click('.al-test button');await W(300);await p.click('.al-go');await W(1300);
  const h={nav:async nm=>{await p.evaluate(nm=>{{const e=[...document.querySelectorAll('.ad-nav .ad-g-h')].find(x=>(x.innerText||'').trim().startsWith(nm));if(e.dataset.in!=='1')e.click()}},nm);await W(700)},
    tab:async nm=>{await p.evaluate(nm=>{[...document.querySelectorAll('.ad-sub button, .ad-msub button')].filter(x=>x.offsetParent).find(x=>(x.innerText||'').trim().startsWith(nm)).click()},nm);await W(700)}};
  await sp.prep(p,h);await p.mouse.move(0,0);await W(300);

@@ -31,7 +31,8 @@ create table score (
   status       text not null default 'draft' check (status in ('draft','on_sale','stopped')),
   file_version int  not null default 0,
   pages        int,
-  created_at   timestamptz not null default now()
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()   -- 마지막 저장 — 할 일 T-06(7일 넘게 저장만 된 작성 중 악보)
 );
 create table score_file (                        -- 교체 이력 영구 보관 (P-05~07)
   score_code text not null references score(code), version int not null,
@@ -69,7 +70,8 @@ create sequence order_seq;
 create table orders (
   order_no   text primary key,                   -- 20261108-0000131
   member_id  int not null references member(id),
-  status     text not null default 'pending' check (status in ('pending','paid','failed','partially_refunded','refunded')),
+  status     text not null default 'pending' check (status in ('pending','checking','paid','failed','partially_refunded','refunded')),   -- checking = 결제 확인 중(승인 결과를 못 받아 PG에 조회 중, C-03)
+  checking_at timestamptz,                       -- 결제 확인 중이 된 때 — 할 일 T-02(30분 넘음)
   amount     int not null check (amount >= 0),
   pay_method text, pg_tid text unique,
   agree_digital_at timestamptz not null,         -- 다운로드 후 환불 제한 동의 (F-02)
@@ -167,4 +169,21 @@ create table job (                               -- 오래 걸리는 작업(묶�
 );
 create table pii_view_log (                      -- 개인정보 펼침 기록 (M-08)
   id serial primary key, admin_id int not null, member_id int not null, reason text not null, at timestamptz not null default now()
+);
+
+-- ── 할 일 · 소식 (12/19, 상세 기획서 D-00 · D-07 「할 일 규칙」) ──
+create table download_ack (                      -- 다운로드 이력 「확인함」 (D-12). 확인한 뒤 판정이 더 높아지면 풀림
+  order_item_id int primary key references order_item(id), flag text not null check (flag in ('watch','high')),
+  admin_id int not null, at timestamptz not null default now()
+);
+create table issue_fail (                        -- 발급 실패(워터마크 · 암호 만들기 실패) — 할 일 T-07. 같은 곡이 다시 발급되면 resolved
+  id serial primary key, order_item_id int not null, score_code text not null, error text not null,
+  at timestamptz not null default now(), resolved_at timestamptz
+);
+create table admin_news (                        -- 소식 (N-01 정산 지급 · N-02 조회 급증 · N-03 기간 끝난 배너 · 추천 검색어). 30일 보관
+  id serial primary key, kind text not null, title text not null, body text, go text, at timestamptz not null default now()
+);
+create table admin_news_read (
+  admin_id int not null, news_id int not null references admin_news(id), at timestamptz not null default now(),
+  primary key (admin_id, news_id)
 );

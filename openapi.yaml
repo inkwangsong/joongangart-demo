@@ -891,6 +891,7 @@ paths:
   /api/admin/v1/dashboard:
     get:
       summary: 대시보드
+      description: 숫자 · 그래프만. 할 일은 GET /api/admin/v1/todo(12/19 — 전에는 이 응답의 todo)
       tags:
       - 관리자 · 현황
       responses:
@@ -1409,8 +1410,20 @@ paths:
   /api/admin/v1/downloads:
     get:
       summary: 다운로드 이력 · 판정
+      description: |
+        판정은 저장하지 않고 그때그때 기본 설정 기준(downloadWatch.mult · places)으로 셉니다.
+        주의 = 다운로드 수 > 구입 부수 × mult 이고 접속 곳(서로 다른 접속 주소) ≥ places, 관찰 = 둘 중 하나.
+        tab=check 이면 주의 · 관찰 중 아직 확인하지 않은 것만, 주의 먼저.
       tags:
       - 관리자 · 주문
+      parameters:
+      - name: tab
+        in: query
+        required: false
+        description: check = 확인 필요만
+        schema:
+          type: string
+          enum: [check]
       responses:
         '200':
           description: 성공
@@ -1423,10 +1436,274 @@ paths:
                     type: array
                     items:
                       type: object
+                      properties:
+                        itemId:
+                          type: integer
+                        orderNo:
+                          type: string
+                        title:
+                          type: string
+                        copies:
+                          type: integer
+                        downloads:
+                          type: integer
+                        ips:
+                          type: integer
+                          description: 서로 다른 접속 주소 수
+                        buyer:
+                          type: string
+                          description: 항상 가린 이름 (M-08)
+                        verdict:
+                          type: string
+                          enum: [정상, 관찰, 주의]
+                        ack:
+                          type: object
+                          nullable: true
+                          description: 확인함 — 확인한 뒤 판정이 더 높아지면 null로 돌아갑니다
+                          properties:
+                            by:
+                              type: string
+                            at:
+                              type: string
+                              format: date-time
+                        needsCheck:
+                          type: boolean
       security:
       - admin: []
       x-policy: DL-04
       x-screen: D-12
+  /api/admin/v1/downloads/{itemId}:ack:
+    post:
+      summary: 확인함 — 확인 필요와 할 일 T-04에서 빠집니다
+      tags:
+      - 관리자 · 주문
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        description: 주문 항목 번호
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: 성공 — 그때 판정(flag)을 남깁니다
+        '403':
+          description: 조회만 권한
+        '422':
+          description: 정상 판정은 확인할 것이 없음
+      security:
+      - admin: []
+      x-role: manager
+      x-screen: D-12
+  /api/admin/v1/downloads/{itemId}:unack:
+    post:
+      summary: 확인 취소
+      tags:
+      - 관리자 · 주문
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        description: 주문 항목 번호
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: 성공
+      security:
+      - admin: []
+      x-role: manager
+      x-screen: D-12
+  /api/admin/v1/refund-requests/{id}:reject:
+    post:
+      summary: 고객 환불 요청 거절 — 사유를 남기고 고객에게 메일, 할 일 T-03에서 빠집니다
+      tags:
+      - 관리자 · 주문
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: 환불 요청 번호
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 2
+                  example: 이미 다운로드해 사용하신 것으로 확인됨
+      responses:
+        '200':
+          description: 성공
+        '404':
+          description: 처리할 요청이 없음(이미 처리 · 거절)
+      security:
+      - admin: []
+      x-role: manager
+      x-screen: D-02
+  /api/admin/v1/todo:
+    get:
+      summary: 할 일 — 알림 판 · 긴급 띠 · 홈 한 줄
+      description: |
+        저장하지 않고 부를 때마다 조건으로 셉니다(상세 기획서 D-07 할 일 규칙표). 화면은 열 때와 refreshSec(300초)마다 다시 부르고,
+        할 일을 처리하는 동작(환불 · 거절 · 확인함 · 연락처 저장 · 판매 시작 · 다시 연결) 뒤에는 바로 다시 부릅니다.
+        items는 이 관리자 권한으로 보는 할 일(viewer는 빈 배열), urgent는 권한과 관계없이 긴급(T-01 · T-02) — 붉은 띠용.
+        정렬: urgent → warn → normal, 같은 등급은 oldestAt 오래된 순.
+      tags:
+      - 관리자 · 현황
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, level, count, title, go, canAct]
+                          properties:
+                            id:
+                              type: string
+                              enum: [T-01, T-02, T-03, T-04, T-05, T-06, T-07]
+                              description: 할 일 종류 — 상세 기획서 D-07 할 일 규칙표
+                            level:
+                              type: string
+                              enum: [urgent, warn, normal]
+                              description: urgent = 긴급(T-01 · T-02, 모든 화면 붉은 띠), warn = 기한 넘김(T-03 접수 3일 넘음), normal = 그 밖
+                            count:
+                              type: integer
+                              minimum: 1
+                              description: 건수 — 0건인 종류는 목록에 없습니다
+                            title:
+                              type: string
+                              example: 환불 요청 2건
+                            desc:
+                              type: string
+                              example: 가장 오래된 요청 4일째
+                            oldestAt:
+                              type: string
+                              format: date-time
+                              nullable: true
+                              description: 가장 오래된 대상의 시각 — 같은 등급 안에서 오래된 순으로 정렬
+                            go:
+                              type: object
+                              description: 누르면 가는 곳 — 화면 · 탭 · 목록 조건
+                              properties:
+                                screen:
+                                  type: string
+                                  example: D-02
+                                path:
+                                  type: string
+                                  example: /admin/orders
+                                tab:
+                                  type: string
+                                  example: check
+                                filter:
+                                  type: object
+                                  additionalProperties: true
+                                  example:
+                                    refundRequest: requested
+                            canAct:
+                              type: boolean
+                              description: 이 관리자가 처리할 수 있는지 — false면 「보기만 할 수 있습니다」
+                      urgent:
+                        type: array
+                        description: 긴급만 — 모든 관리자 화면 맨 위 붉은 띠
+                        items:
+                          type: object
+                      badge:
+                        type: integer
+                        description: 종 배지 = items 개수(종류 수, 소식 제외). 0이면 배지 없음, 10 이상은 9+
+                      checkedAt:
+                        type: string
+                        format: date-time
+                      refreshSec:
+                        type: integer
+                        example: 300
+      security:
+      - admin: []
+      x-screen: D-00 · D-07
+  /api/admin/v1/news:
+    get:
+      summary: 소식 — 30일 보관, 사람마다 읽음
+      tags:
+      - 관리자 · 현황
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            kind:
+                              type: string
+                              enum: [N-01, N-02, N-03]
+                              description: N-01 정산금 지급 · N-02 조회 급증 · N-03 노출 기간 끝남
+                            title:
+                              type: string
+                            body:
+                              type: string
+                            go:
+                              type: string
+                              description: 누르면 가는 메뉴
+                            at:
+                              type: string
+                              format: date-time
+                            read:
+                              type: boolean
+                      unread:
+                        type: integer
+                        description: 안 읽은 소식 수 — 소식 탭의 점(종 배지에는 넣지 않음)
+      security:
+      - admin: []
+      x-screen: D-00
+  /api/admin/v1/news/read:
+    post:
+      summary: 소식 읽음 — 골라서 또는 모두
+      tags:
+      - 관리자 · 현황
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: integer
+                all:
+                  type: boolean
+      responses:
+        '200':
+          description: 성공
+      security:
+      - admin: []
+      x-screen: D-00
   /api/admin/v1/royalty/{month}:
     get:
       summary: 저작권료 월

@@ -21,13 +21,13 @@ for(const nm of names){await nav(nm);const tabs=await p.evaluate(()=>[...documen
 console.log(out.join('  '));
 if(vw===1440){
  await nav('홈');await p.screenshot({path:'shots_ux/home.png'});
- // todo jump to royalty payees
- await p.evaluate(()=>{[...document.querySelectorAll('.ad-todo-l button')].find(x=>x.innerText.includes('연락처'))?.click()});await W(600);
+ // 알림 판(할 일)에서 연락처 없는 권리자로 이동 — 12/19 전에는 홈 「오늘 할 일」 목록에서 눌렀음
+ await p.click('.ad-ico[aria-label^="알림"]');await W(500);await p.evaluate(()=>{[...document.querySelectorAll('.ad-al-b button')].find(x=>x.innerText.includes('연락처'))?.click()});await W(600);
  console.log('jump->', await p.evaluate(()=>document.querySelector('.ad-top b')?.innerText+' / '+document.querySelector('.ad-subtabs button[data-on="1"]')?.innerText));
  await p.screenshot({path:'shots_ux/roy_payees.png'});
  await tab('이번 달');await p.screenshot({path:'shots_ux/roy_month.png',fullPage:true});console.log('roy month h',await H());
  await tab('발송 기록');await p.screenshot({path:'shots_ux/roy_log.png'});
- await nav('홈');await p.evaluate(()=>{[...document.querySelectorAll('.ad-todo-l button')].find(x=>x.innerText.includes('카페24'))?.click()});await W(600);
+ await p.goto(URL+'?urgent=1');await W(800);await p.click('.al-test button');await W(300);await p.click('.al-go');await W(1200);await p.evaluate(()=>{[...document.querySelectorAll('.ad-urgent button')].find(x=>x.innerText.includes('다시 연결'))?.click()});await W(600);
  console.log('jump2->', await p.evaluate(()=>document.querySelector('.ad-pol [data-on="1"], .ad-tabs button[data-on="1"]')?.innerText));
  await nav('악보');await p.evaluate(()=>{[...document.querySelectorAll('button')].find(x=>x.innerText.trim()==='악보 등록')?.click()});await W(800);
  console.log('editor h',await H());await p.screenshot({path:'shots_ux/editor.png',fullPage:true});

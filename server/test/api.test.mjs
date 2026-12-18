@@ -365,7 +365,7 @@ test('올리기(임시 주소 → uploadId) · 교체는 사유 필요 · 곡집
 
 test('대시보드 · 매출 정산 · 다운로드 이력 · 회원 펼치기 · 설정 · 연동 상태', async () => {
   const ow = await admin('owner'); const mg = await admin('manager'); const month = kstDate().slice(0, 7);
-  const d = (await mg.get('/api/admin/v1/dashboard?period=month')).json.data; assert.ok(d.sales > 0 && d.orders > 0 && Array.isArray(d.top) && d.todo.refundRequests >= 1);
+  const d = (await mg.get('/api/admin/v1/dashboard?period=month')).json.data; assert.ok(d.sales > 0 && d.orders > 0 && Array.isArray(d.top) && !('todo' in d));   // 할 일은 GET /todo로 (12/19)
   assert.equal((await mg.get(`/api/admin/v1/settle?month=${month}`)).status, 403);
   const s = (await ow.get(`/api/admin/v1/settle?month=${month}`)).json.data; assert.equal(s.net, s.paid - s.refunded); assert.ok(s.days.length >= 1);
   const dl = (await mg.get('/api/admin/v1/downloads')).json.data; assert.ok(dl.length > 0 && dl.every((x) => ['정상', '관찰', '주의'].includes(x.verdict) && x.buyer.includes('*') && !('name' in x && x.name)));
@@ -379,6 +379,46 @@ test('대시보드 · 매출 정산 · 다운로드 이력 · 회원 펼치기 �
   assert.equal((await ow.patch('/api/admin/v1/settings', { json: { nope: 1 } })).status, 400);
   assert.ok((await ow.get('/api/admin/v1/integrations')).json.data.every((x) => x.status === 'fake'));
   assert.ok((await ow.get('/api/admin/v1/payees/template.csv')).bytes.toString('utf8').includes('이름,이메일'));
+});
+
+test('할 일 · 소식 · 확인함 · 환불 요청 거절 (D-07 할 일 규칙 T-01~T-07)', async () => {
+  const ow = await admin('owner'); const mg = await admin('manager'); const vw = await admin('viewer');
+  const ids = async (cl) => (await cl.get('/api/admin/v1/todo')).json.data.items.map((x) => x.id);
+  // T-03 환불 요청 — 고객이 요청하면 생깁니다. 조회만 권한에는 할 일이 없습니다
+  const c = await member(3); const po = await paidOrder(c, [{ code: 'JA52001', copies: 2 }]);
+  const [pi] = (await c.get(`/api/v1/orders/${po.orderNo}`)).json.data.items;
+  assert.equal((await c.post(`/api/v1/orders/${po.orderNo}/refund-requests`, { json: { itemIds: [pi.id], reason: '잘못 샀습니다' }, headers: idem() })).status, 201);
+  assert.ok((await ids(mg)).includes('T-03')); assert.deepEqual(await ids(vw), []);
+  // T-04 주의 주문 — 다운로드 > 부수 × 2 이고 접속 3곳 이상
+  const po2 = await paidOrder(c, [{ code: 'JA52004', copies: 2 }]); const [pi2] = (await c.get(`/api/v1/orders/${po2.orderNo}`)).json.data.items;
+  assert.equal((await c.post(`/api/v1/library/items/${pi2.id}/issue`, { json: {} })).status, 200);
+  const [it] = await db.query('select i.id, i.copies, x.id issue from order_item i join issue x on x.order_item_id=i.id where i.id=$1 limit 1', [pi2.id]);
+  for (let k = 0; k < it.copies * 2 + 1; k++) await db.query('insert into download_log(issue_id,member_id,what,ip) values($1,1,$2,$3)', [it.issue, 'pdf', `10.0.${k % 4}.1`]);
+  let dl = (await mg.get('/api/admin/v1/downloads?tab=check')).json.data; const row = dl.find((x) => x.itemId === it.id);
+  assert.equal(row.verdict, '주의'); assert.ok((await ids(mg)).includes('T-04'));
+  assert.equal((await vw.post(`/api/admin/v1/downloads/${it.id}:ack`)).status, 403);                     // 조회만은 확인할 수 없음
+  assert.equal((await mg.post(`/api/admin/v1/downloads/${it.id}:ack`)).status, 200);
+  assert.ok(!(await ids(mg)).includes('T-04')); dl = (await mg.get('/api/admin/v1/downloads?tab=check')).json.data; assert.ok(!dl.some((x) => x.itemId === it.id));
+  await mg.post(`/api/admin/v1/downloads/${it.id}:unack`); assert.ok((await ids(mg)).includes('T-04'));   // 확인 취소하면 다시
+  // T-06 — 7일 넘게 저장만 된 작성 중 악보
+  await db.query("insert into score(code,title,price,status,updated_at) values('TD00001','작성 중 시험 곡',1000,'draft',now() - interval '8 days')");
+  assert.ok((await ids(mg)).includes('T-06'));
+  // T-01 긴급 — 조회만 권한도 urgent로 받고, 처리 권한은 없음
+  await db.query("insert into settings(key,value) values('cafe24Token',$1) on conflict (key) do update set value=excluded.value", [JSON.stringify({ failCount: 3, lastTryAt: new Date().toISOString() })]);
+  const v = (await vw.get('/api/admin/v1/todo')).json.data; assert.equal(v.urgent[0].id, 'T-01'); assert.equal(v.urgent[0].canAct, false); assert.equal(v.badge, 0);
+  const o = (await ow.get('/api/admin/v1/todo')).json.data; assert.equal(o.items[0].id, 'T-01'); assert.equal(o.items[0].level, 'urgent'); assert.equal(o.badge, o.items.length);
+  await db.query("delete from settings where key='cafe24Token'");
+  // T-03 거절하면 빠집니다
+  await db.query("update refund_request set status='done' where status='requested' and order_no<>$1", [po.orderNo]);   // 다른 테스트가 남긴 요청은 정리
+  const [rq] = await db.query("select id from refund_request where status='requested' and order_no=$1", [po.orderNo]);
+  assert.equal(code(await mg.post(`/api/admin/v1/refund-requests/${rq.id}:reject`, { json: {} })), 'VALIDATION');
+  assert.equal((await mg.post(`/api/admin/v1/refund-requests/${rq.id}:reject`, { json: { reason: '이미 사용하신 것으로 확인됨' } })).status, 200);
+  assert.ok(!(await ids(mg)).includes('T-03'));
+  // 소식 — 사람마다 읽음
+  await db.query("insert into admin_news(kind,title,body,go) values('N-01','10월 정산금이 지급되었습니다','5,636,040원','settle')");
+  assert.equal((await ow.get('/api/admin/v1/news')).json.data.unread, 1);
+  await ow.post('/api/admin/v1/news/read', { json: { all: true } });
+  assert.equal((await ow.get('/api/admin/v1/news')).json.data.unread, 0); assert.equal((await mg.get('/api/admin/v1/news')).json.data.unread, 1);
 });
 
 test('명세서 다시 보내기 · 반송 통지 · XLSX', async () => {

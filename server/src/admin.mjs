@@ -57,14 +57,14 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
     for (const k of Object.keys(map)) if (k in b) { vals.push(b[k]); sets.push(`${map[k]}=$${vals.length}`); }
     if ('price' in b && !(Number.isInteger(b.price) && b.price >= 0)) throw E.validation('판매가를 확인해 주세요', 'price');
     if ('minCopies' in b && !(Number.isInteger(b.minCopies) && b.minCopies >= 1 && b.minCopies <= 999)) throw E.validation('최소 부수는 1~999입니다', 'minCopies');
-    if (sets.length) await db.query(`update score set ${sets.join(',')} where code=$1`, vals);   // 가격을 바꿔도 이미 끝난 주문은 주문 때 단가 그대로 (R-03)
+    if (sets.length) await db.query(`update score set ${sets.join(',')}, updated_at=now() where code=$1`, vals);   // 가격을 바꿔도 이미 끝난 주문은 주문 때 단가 그대로 (R-03)
     await h.audit(db, a, `score:${code}`, 'update', before, b);
     return h.ok(c, await scoreOut(code));
   });
   app.post(`${P}/scores/:code/publish`, async (c) => {
     const a = h.admin(c, 'manager'); const s = await scoreOut(c.req.param('code'));
     if (!s.fileVersion) throw E.rule('VALIDATION', '악보 PDF를 먼저 올려 주세요', 'file');     // 판매 시작에 필요한 3가지: PDF · 곡명 · 판매가
-    await db.query("update score set status='on_sale' where code=$1", [s.code]); await h.audit(db, a, `score:${s.code}`, 'publish');
+    await db.query("update score set status='on_sale', updated_at=now() where code=$1", [s.code]); await h.audit(db, a, `score:${s.code}`, 'publish');
     return h.ok(c, await scoreOut(s.code));
   });
   app.post(`${P}/scores/:code/stop`, async (c) => {
@@ -95,7 +95,7 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
     await storage.put(key, bytes);
     await db.tx(async (q) => {
       await q.query('insert into score_file(score_code,version,storage_key,pages,reason,notify,by_admin) values($1,$2,$3,$4,$5,$6,$7)', [code, version, key, doc.getPageCount(), reason, notify, a.aid]);
-      await q.query('update score set file_version=$2, pages=$3 where code=$1', [code, version, doc.getPageCount()]);   // 다음 발급부터 새 파일. 지난 버전은 영구 보관 (P-05~07)
+      await q.query('update score set file_version=$2, pages=$3, updated_at=now() where code=$1', [code, version, doc.getPageCount()]);   // 다음 발급부터 새 파일. 지난 버전은 영구 보관 (P-05~07)
       await h.audit(q, a, `score:${code}`, 'file', { version: s.fileVersion }, { version });
     });
     const open = (await db.query('select open_pages from score where code=$1', [code]))[0].open_pages.filter((n) => n <= doc.getPageCount());
@@ -156,6 +156,7 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
       const [{ n }] = await q.query("select count(*)::int n from order_item where order_no=$1 and status='active'", [orderNo]);
       const status = n ? 'partially_refunded' : 'refunded';
       await q.query('update orders set status=$2, refunded_at=now() where order_no=$1', [orderNo, status]);                                 // ③
+      await q.query("update refund_request set status='done' where order_no=$1 and status='requested'", [orderNo]);                          // 고객 요청은 처리됨 → 할 일 T-03에서 빠짐
       await q.query("insert into refund(order_no,item_ids,amount,kind,reason,pg_cancel_tid,status,by_admin) values($1,$2,$3,$4,$5,$6,'done',$7)", [orderNo, b.itemIds, amount, b.kind, b.reason || null, r.cancelTid, a.aid]);
       const res = { orderNo, amount, kind: b.kind, pgCancelTid: r.cancelTid, status: 'done', orderStatus: status };
       await q.query('insert into idempotency(scope,key,response) values($1,$2,$3)', [`refund:${orderNo}`, key, JSON.stringify(res)]);

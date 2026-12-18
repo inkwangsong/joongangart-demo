@@ -16,7 +16,7 @@ export const SETTING_DEFAULTS = {
   mergeLimit: 20, wishMax: 200,
   pdfPasswordRule: 'orderNoLast6',                                   // DL-05
   royaltyRates: { '작곡': 8, '작사': 2, '작사 · 작곡': 10, '편곡': 5, '원곡': 3 },   // 역할 요율 기본값 (S-04)
-  downloadWatch: { watch: 5, warn: 10 },                              // 한 곡 발급 횟수: 관찰 · 주의 기준
+  downloadWatch: { mult: 2, places: 3 },                              // D-12 판정: 다운로드 > 구입 부수 × mult, 접속 곳 ≥ places. 둘 다 주의 · 하나 관찰 (12/19 — 전: 발급 횟수 5 · 10)
   best: { range: '최근 3개월', n: 5 },
 };
 const id = (p) => `${p}_${randomBytes(6).toString('base64url')}`;
@@ -157,8 +157,8 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
     const [dl] = await db.query(`select count(*)::int n from issue where at >= ${r.from}`);
     const top = await db.query(`select i.score_code code, max(i.title_at_order) title, sum(i.copies)::int copies, sum(i.amount)::int amount from order_item i join orders o on o.order_no=i.order_no
       where o.paid_at >= ${r.from} and i.status='active' group by i.score_code order by copies desc limit 5`);
-    const [todo] = await db.query("select (select count(*)::int from refund_request where status='requested') refund_requests, (select count(*)::int from payee where status='active' and (email is null or birth_enc is null)) payees_need_contact, (select count(*)::int from score where status='draft') drafts");
-    return h.ok(c, { period: c.req.query('period') || 'month', sales: cur.sales, orders: cur.orders, downloads: dl.n, prev: { sales: prev.sales, orders: prev.orders }, top, todo: { refundRequests: todo.refund_requests, payeesNeedContact: todo.payees_need_contact, drafts: todo.drafts } });
+    /* 할 일은 GET /todo로 옮겼습니다(12/19). 전: dashboard 응답의 todo { refundRequests · payeesNeedContact · drafts } */
+    return h.ok(c, { period: c.req.query('period') || 'month', sales: cur.sales, orders: cur.orders, downloads: dl.n, prev: { sales: prev.sales, orders: prev.orders }, top });
   });
   /** 매출 정산 (S-01~03) — 결제한 달에 더하고 환불한 달에 뺍니다. PG 입금 내역과 맞춰 보는 대사는 배치의 일입니다 */
   app.get(`${P}/settle`, async (c) => {
@@ -176,13 +176,108 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
     const requests = await db.query('select id, item_ids "itemIds", reason, status, at from refund_request where order_no=$1 order by id', [o.order_no]);
     return h.ok(c, { orderNo: o.order_no, status: o.status, amount: o.amount, paidAt: o.paid_at, buyer: maskName(o.name), email: maskEmail(o.email), memberId: o.member_id, items, issues, refunds, refundRequests: requests });
   });
-  /** 다운로드 이력 (DL-04) — 곡마다 발급 횟수로 정상 · 관찰 · 주의. 기준은 기본 설정에서 바꿉니다 */
+  /** 다운로드 이력 (DL-04 · D-12) — 판정은 저장하지 않고 그때그때 기본 설정 기준으로 셉니다.
+      주의 = 다운로드 > 구입 부수 × 배수 이고 접속 곳 ≥ 기준, 관찰 = 둘 중 하나. 접속 곳은 서로 다른 접속 주소(IP) 수로 셉니다 */
+  const verdictOf = (r, w) => { const over = r.downloads > r.copies * w.mult; const many = r.ips >= w.places; return over && many ? 'high' : over || many ? 'watch' : null; };
+  const LV = { watch: 1, high: 2 };
+  const dlRows = (limit = 300) => db.query(`select i.id "itemId", o.order_no "orderNo", i.score_code "code", i.title_at_order title, i.copies, m.name,
+        (select count(*)::int from download_log d join issue y on y.id=d.issue_id where y.order_item_id=i.id) downloads,
+        (select count(distinct d.ip)::int from download_log d join issue y on y.id=d.issue_id where y.order_item_id=i.id and d.ip is not null) ips,
+        max(x.at) "lastAt", a.flag "ackFlag", a.at "ackAt", (select name from admin_user u where u.id=a.admin_id) "ackBy"
+      from order_item i join orders o on o.order_no=i.order_no join member m on m.id=o.member_id join issue x on x.order_item_id=i.id
+      left join download_ack a on a.order_item_id=i.id
+      group by i.id, o.order_no, m.name, a.flag, a.at, a.admin_id order by max(x.at) desc limit ${limit}`);
+  const withVerdict = (rows, w) => rows.map((r) => {
+    const f = verdictOf(r, w); const acked = !!r.ackFlag && (LV[f] || 0) <= LV[r.ackFlag];      // 확인한 뒤 판정이 더 높아지면 확인이 풀립니다
+    return { itemId: r.itemId, orderNo: r.orderNo, code: r.code, title: r.title, copies: r.copies, downloads: r.downloads, ips: r.ips, lastAt: r.lastAt,
+      buyer: maskName(r.name), verdict: f === 'high' ? '주의' : f === 'watch' ? '관찰' : '정상', flag: f,
+      ack: acked ? { by: r.ackBy, at: r.ackAt } : null, needsCheck: !!f && !acked };   // 내보내는 값은 항상 가려서 (M-08)
+  });
   app.get(`${P}/downloads`, async (c) => {
     h.admin(c); const w = (await getSettings()).downloadWatch;
-    const rows = await db.query(`select i.id "itemId", o.order_no "orderNo", i.title_at_order title, i.copies, m.name, count(x.id)::int rounds, max(x.at) "lastAt",
-        (select count(distinct d.ip)::int from download_log d join issue y on y.id=d.issue_id where y.order_item_id=i.id and d.ip is not null) ips
-      from order_item i join orders o on o.order_no=i.order_no join member m on m.id=o.member_id join issue x on x.order_item_id=i.id group by i.id, o.order_no, m.name order by max(x.at) desc limit 300`);
-    return h.ok(c, rows.map((r) => ({ ...r, name: undefined, buyer: maskName(r.name), verdict: r.rounds >= w.warn ? '주의' : r.rounds >= w.watch ? '관찰' : '정상' })));   // 내보내는 값은 항상 가려서 (M-08)
+    const all = withVerdict(await dlRows(), w);
+    return h.ok(c, c.req.query('tab') === 'check' ? all.filter((x) => x.needsCheck).sort((a, b) => (LV[b.flag] - LV[a.flag])) : all);
+  });
+  /** 확인함 (D-12) — 확인한 사람 · 시각 · 그때 판정을 남깁니다. 「확인 필요」와 할 일 T-04에서 빠집니다 */
+  app.post(`${P}/downloads/:itemId{[0-9]+:ack}`, async (c) => {
+    const a = h.admin(c, 'manager'); const itemId = parseInt(c.req.param('itemId'), 10); const w = (await getSettings()).downloadWatch;
+    const row = withVerdict(await dlRows(1000), w).find((x) => x.itemId === itemId);
+    if (!row) throw E.notFound('다운로드 기록이 없는 주문 항목입니다');
+    if (!row.flag) throw E.rule('VALIDATION', '정상 판정은 확인할 것이 없습니다');
+    await db.query('insert into download_ack(order_item_id,flag,admin_id) values($1,$2,$3) on conflict (order_item_id) do update set flag=excluded.flag, admin_id=excluded.admin_id, at=now()', [itemId, row.flag, a.aid]);
+    await h.audit(db, a, `download:${itemId}`, 'ack', null, { flag: row.flag });
+    return h.ok(c, { itemId, flag: row.flag });
+  });
+  app.post(`${P}/downloads/:itemId{[0-9]+:unack}`, async (c) => {
+    const a = h.admin(c, 'manager'); const itemId = parseInt(c.req.param('itemId'), 10);
+    await db.query('delete from download_ack where order_item_id=$1', [itemId]); await h.audit(db, a, `download:${itemId}`, 'unack');
+    return h.ok(c, { itemId });
+  });
+  /** 고객 환불 요청 거절 — 사유를 남기고 고객에게 메일(개발 때 메일 연결). 할 일 T-03에서 빠집니다 */
+  app.post(`${P}/refund-requests/:id{[0-9]+:reject}`, async (c) => {
+    const a = h.admin(c, 'manager'); const rid = parseInt(c.req.param('id'), 10); const reason = String((await h.body(c)).reason || '').trim();
+    if (reason.length < 2) throw E.validation('거절 사유를 적어 주세요', 'reason');
+    const [r] = await db.query("update refund_request set status='rejected' where id=$1 and status='requested' returning id, order_no", [rid]);
+    if (!r) throw E.notFound('처리할 환불 요청이 없습니다');
+    await h.audit(db, a, `refund_request:${rid}`, 'reject', null, { reason });
+    return h.ok(c, { id: rid, status: 'rejected' });
+  });
+
+  /** 할 일 (D-07 할 일 규칙 T-01~T-07) — 저장하지 않고 그때그때 셉니다. 0건인 종류는 빠집니다.
+      권한: viewer는 할 일 목록이 없고 긴급(urgent)만 받습니다. canAct = 처리할 수 있는 권한인지 */
+  const TODO = {
+    'T-01': { short: '카페24 연결', urgent: true, see: ['owner', 'manager'], act: ['owner'], go: { screen: 'D-16', path: '/admin/settings', tab: 'link' } },
+    'T-02': { short: '결제 확인 지연', urgent: true, see: ['owner', 'manager'], act: ['owner', 'manager'], go: { screen: 'D-02', path: '/admin/orders', filter: { status: 'checking' } } },
+    'T-03': { short: '환불 요청', see: ['owner', 'manager'], act: ['owner', 'manager'], go: { screen: 'D-02', path: '/admin/orders', filter: { refundRequest: 'requested' } } },
+    'T-04': { short: '주의 주문', see: ['owner', 'manager'], act: ['owner', 'manager'], go: { screen: 'D-12', path: '/admin/downloads', tab: 'check' } },
+    'T-05': { short: '연락처 없는 권리자', see: ['owner'], act: ['owner'], go: { screen: 'D-17', path: '/admin/royalty', tab: 'payees', filter: { contact: 'missing' } } },
+    'T-06': { short: '오래 멈춘 작성 중 악보', see: ['owner', 'manager'], act: ['owner', 'manager'], go: { screen: 'D-08', path: '/admin/scores', filter: { status: 'draft' } } },
+    'T-07': { short: '발급 실패', see: ['owner', 'manager'], act: ['owner', 'manager'], go: { screen: 'D-01', path: '/admin/scores', filter: { issueFail: true } } },
+  };
+  async function todoItems() {
+    const out = []; const add = (id, n, title, desc, extra = {}) => { if (n > 0) out.push({ id, ...TODO[id], count: n, title, desc, level: TODO[id].urgent ? 'urgent' : extra.warn ? 'warn' : 'normal', oldestAt: extra.oldestAt || null }); };
+    const st = (await getSettings()).cafe24Token || null;                                // { refreshExpiresAt, failCount, lastTryAt } — 갱신 작업이 남깁니다
+    if (st && (st.failCount > 0 || (st.refreshExpiresAt && new Date(st.refreshExpiresAt) - Date.now() <= 3 * 864e5))) {
+      const fail = st.failCount > 0;
+      add('T-01', 1, fail ? '카페24 연결이 끊겼습니다 — 고객이 로그인할 수 없습니다' : '카페24 연결이 3일 안에 끊깁니다 — 다시 연결해 주세요',
+        fail ? `자동 갱신이 ${st.failCount}번 연속 실패했습니다` : '자동 갱신이 돌지 않았습니다', { oldestAt: st.lastTryAt || null });
+    }
+    const [chk] = await db.query("select count(*)::int n, min(checking_at) o from orders where status='checking' and checking_at < now() - interval '30 minutes'");
+    add('T-02', chk.n, `결제 확인 중인 주문 ${chk.n}건`, 'PG 승인 결과를 30분 넘게 받지 못했습니다', { oldestAt: chk.o });
+    const [rq] = await db.query("select count(*)::int n, min(at) o, (min(at) < now() - interval '3 days') late from refund_request where status='requested'");
+    add('T-03', rq.n, `환불 요청 ${rq.n}건`, rq.n ? `가장 오래된 요청 ${Math.floor((Date.now() - new Date(rq.o)) / 864e5)}일째` : '', { warn: rq.late, oldestAt: rq.o });
+    const w = (await getSettings()).downloadWatch;
+    const hi = withVerdict(await dlRows(1000), w).filter((x) => x.flag === 'high' && !x.ack && new Date(x.lastAt) > Date.now() - 7 * 864e5);
+    add('T-04', hi.length, `주의 주문 ${hi.length}건`, '구입 부수보다 다운로드가 많고 여러 곳에서 접속했습니다', { oldestAt: hi.length ? hi.map((x) => x.lastAt).sort()[0] : null });
+    const [py] = await db.query(`select count(distinct p.id)::int n from payee p join royalty_line l on l.payee_id=p.id join royalty_month m on m.month=l.month
+      where m.status='confirmed' and p.status='active' and (p.email is null or p.birth_enc is null)
+        and not exists (select 1 from statement_send s where s.month=l.month and s.payee_id=p.id and s.status='sent')`);
+    add('T-05', py.n, `연락처 없는 권리자 ${py.n}명`, '저작권료 명세서를 메일로 보낼 수 없습니다 — 이메일 또는 명세서 암호(생년월일)가 없습니다');
+    const [dr] = await db.query("select count(*)::int n, min(updated_at) o from score where status='draft' and updated_at < now() - interval '7 days'");
+    add('T-06', dr.n, `7일 넘게 저장만 된 악보 ${dr.n}곡`, '판매 시작 · 숨김 · 삭제 중 하나를 정해 주세요', { oldestAt: dr.o });
+    const [fl] = await db.query('select count(distinct score_code)::int n, min(at) o from issue_fail where resolved_at is null');
+    add('T-07', fl.n, `발급에 실패한 악보 ${fl.n}곡`, '고객이 받으려 했지만 워터마크 PDF를 만들지 못했습니다', { oldestAt: fl.o });
+    return out.sort((x, y) => ({ urgent: 0, warn: 1, normal: 2 }[x.level] - { urgent: 0, warn: 1, normal: 2 }[y.level]) || String(x.oldestAt || '').localeCompare(String(y.oldestAt || '')));
+  }
+  app.get(`${P}/todo`, async (c) => {
+    const a = h.admin(c); const all = await todoItems();
+    const pub = (t) => ({ id: t.id, level: t.level, count: t.count, title: t.title, desc: t.desc, oldestAt: t.oldestAt, go: t.go, canAct: t.act.includes(a.role) });
+    const items = all.filter((t) => t.see.includes(a.role)).map(pub);
+    return h.ok(c, { items, urgent: all.filter((t) => t.urgent).map(pub), badge: items.length, checkedAt: new Date().toISOString(), refreshSec: 300 });
+  });
+  /** 소식 (N-01~N-03) — 30일 보관, 사람마다 읽음 */
+  app.get(`${P}/news`, async (c) => {
+    const a = h.admin(c);
+    const rows = await db.query(`select n.id, n.kind, n.title, n.body, n.go, n.at, (r.news_id is not null) "read" from admin_news n
+      left join admin_news_read r on r.news_id=n.id and r.admin_id=$1 where n.at > now() - interval '30 days' order by n.at desc`, [a.aid]);
+    return h.ok(c, { items: rows, unread: rows.filter((r) => !r.read).length });
+  });
+  app.post(`${P}/news/read`, async (c) => {
+    const a = h.admin(c); const b = await h.body(c);
+    const ids = b.all ? (await db.query("select id from admin_news where at > now() - interval '30 days'")).map((r) => r.id) : (Array.isArray(b.ids) ? b.ids.map(Number).filter(Boolean) : []);
+    if (!ids.length) throw E.validation('읽음으로 할 소식을 골라 주세요', 'ids');
+    for (const id of ids) await db.query('insert into admin_news_read(admin_id,news_id) values($1,$2) on conflict do nothing', [a.aid, id]);
+    return h.ok(c, { read: ids.length });
   });
   app.get(`${P}/members`, async (c) => {
     h.admin(c, 'manager');

@@ -197,7 +197,13 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     const m = await h.member(c); const it = await ownedItem(m.id, c.req.param('itemId'));
     const kind = (await c.req.json().catch(() => ({}))).kind === 'print' ? 'print' : 'pdf';
     const one = await db.tx((q) => issueOne(q, it, m.name, kind));
-    const pdf = await protect(await watermark(one.bytes, one.info), pwOf(it.order_no), cfg.pdfOwnerPw);
+    let pdf;
+    try { pdf = await protect(await watermark(one.bytes, one.info), pwOf(it.order_no), cfg.pdfOwnerPw); }
+    catch (err) {                                                                     // 발급 실패 — 할 일 T-07로 관리자에게 알립니다
+      await db.query('insert into issue_fail(order_item_id,score_code,error) values($1,$2,$3)', [it.id, it.score_code, String(err?.message || err).slice(0, 300)]);
+      throw err;
+    }
+    await db.query('update issue_fail set resolved_at=now() where score_code=$1 and resolved_at is null', [it.score_code]);   // 같은 곡이 다시 발급되면 풀림
     await storage.put(one.key, pdf);
     const fileName = `${safeName(it.title)}_${it.copies}부.pdf`;
     return h.ok(c, { url: fileUrl({ k: one.key, n: fileName, i: one.issueId, m: m.id }), expiresAt: expiresAt(), fileName, password: pwOf(it.order_no), round: one.round, kind });
