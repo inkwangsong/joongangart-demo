@@ -19,9 +19,46 @@ const SPEC={
  'D-17':{vh:900,full:true,prep:async(p,h)=>{await h.nav('정산');await h.tab('저작권료');
      await p.evaluate(()=>{[...document.querySelectorAll('.ad-fold-h')].filter(x=>/명세서에 넣을|그래프로/.test(x.innerText)).forEach(x=>x.click())});await W(400);},
    m:{1:['.ad-note b','따로 적어'],2:['.ad-ph b','권리자에게 줄 명세'],3:['button','넣지 않음'],4:['button','이메일까지'],8:['.ad-roy-top .ad-seg'],9:['.ad-cards'],10:['.ad-ph b','지급액이 많은'],11:['button','엑셀 다운로드'],12:['button','지급 명세서 만들기'],13:['.ad-ph b','권리자별 지급액'],15:['.ad-mbox-h','종이 주문'],30:['.ad-subtabs'],31:['.ad-fold-h b','명세서에 넣을'],32:['.ad-fold-h b','그래프로']}},
+ // 12/19 추가 — 왼쪽 메뉴가 바뀐 뒤 D-02~D-16 다시 찍기
+ 'D-02':{vh:900,full:false,prep:async(p,h)=>{await h.nav('주문');await h.tab('주문');},
+   m:{1:['.ad-tbl tbody tr'],3:['.ad-tbl'],4:['button','재발급'],5:['button','환불'],7:['button','엑셀 다운로드']}},
+ 'D-03':{vh:900,full:true,prep:async(p,h)=>{await h.nav('화면 관리');await h.tab('홈 편성');
+     await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('배너 관리하기')).click());await W(700);
+     await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='수정').click());await W(900);},
+   m:{1:['button','배너 목록'],3:['.ad-sh b','형식'],4:['.ad-lb','윗줄 라벨'],5:['.ad-lb','제목'],6:['.ad-lb','설명'],7:['.ad-lb','버튼 문구'],8:['.ad-lb','배경 색'],9:['b','통이미지'],
+      11:['.ad-hspec-mini'],12:['.ad-lb','누르면 이동'],13:['.ad-lb','노출 기간'],14:['.ad-save-r']}},
+ 'D-04':{vh:900,full:true,prep:async(p,h)=>{await h.nav('정산');await h.tab('매출');},
+   m:{1:['.ad-cards'],2:['.ad-ph b','월별 정산액'],3:['.ad-tbl'],4:['button','엑셀 다운로드']}},
+ 'D-05':{vh:900,full:true,prep:async(p,h)=>{await h.nav('회원');},
+   m:{1:['.ad-mem-q'],2:['.ad-seg'],3:['.ad-tbl'],4:['button','보기'],5:['button','펼치기'],6:['.ad-ph b','개인정보 열람']}},
+ 'D-06':{vh:900,full:true,prep:async(p,h)=>{await h.nav('화면 관리');await h.tab('메뉴');},
+   m:{1:['.ad-ph b','상단 메뉴'],2:['.ad-lb','이름'],3:['.ad-lb','연결'],4:['.ad-lb','노출 기간'],5:['.ad-lb','NEW'],6:['.ad-mn-snb-h'],7:['.ad-poltabs button','서비스 탭'],8:['.ad-save-r']}},
+ 'D-08':{vh:900,full:true,prep:async(p,h)=>{await h.nav('악보');await h.tab('악보');},
+   m:{1:['.ad-tabs'],2:['.ad-find'],3:['button','악보 등록'],4:['.ad-tbl'],5:['button','수정'],6:['button','복제']}},
+ // D-09: 서랍을 다 보이게 높이 1500. 2(곡집 등록)는 서랍에 가려 표시 안 함
+ 'D-09':{vh:1500,full:false,prep:async(p,h)=>{await h.nav('악보');await h.tab('곡집');await p.evaluate(()=>document.querySelector('.ad-tbl tbody tr').click());await W(900);},
+   m:{1:['.ad-tbl'],3:['.ad-lb','곡집명'],4:['.ad-lb','분류'],5:['.ad-lb','표지'],6:['.ad-lb','소개 문구'],7:['.ad-lb','대표곡'],8:['.ad-lb','실물 곡집'],9:['.ad-lb','파트연습실'],
+      10:['.ad-lb','수록곡 순서'],11:['.ad-lb','상태'],12:['button','곡집 삭제'],13:['button','저장하고 닫기']}},
+ 'D-10':{vh:900,full:true,prep:async(p,h)=>{await h.nav('악보');await h.tab('기획전');await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='수정').click());await W(900);},
+   m:{3:['.ad-lb','영문명'],4:['.ad-lb','제목'],5:['.ad-lb','절기'],6:['.ad-lb','배경 분위기'],7:['.ad-lb','공개 기간'],8:['.ad-lb','한 줄 소개'],9:['.ad-lb','고른 이유'],10:['.ad-sh b','수록 악보'],11:['.ad-pv'],12:['.ad-save-r']}},
+ 'D-11':{vh:900,full:true,prep:async(p,h)=>{await h.nav('악보');await h.tab('분류');await p.evaluate(()=>document.querySelector('.ad-set').click());await W(600);},
+   m:{1:['.ad-poltabs'],2:['.ad-blk-h'],3:['button','분류 추가'],4:['.ad-blk-a > :last-child'],5:['.ad-lb','영문 표기'],6:['.ad-lb','하위 분류'],7:['.ad-poltabs button','편성'],8:['.ad-poltabs button','절기']}},
+ 'D-12':{vh:900,full:true,prep:async(p,h)=>{await h.nav('주문');await h.tab('다운로드 이력');},
+   m:{1:['.ad-tabs'],2:['.ad-tbl'],3:['th','주문자'],4:['button','이름 펼치기'],5:['.ad-note','주의는'],6:['button','엑셀 다운로드']}},
+ 'D-13':{vh:900,full:true,prep:async(p,h)=>{await h.nav('화면 관리');await h.tab('홈 편성');},
+   m:{1:['.ad-blk-n b','메인 배너'],2:['.ad-blk-n b','바로 찾기'],5:['.ad-blk-n b','베스트 순위'],6:['.ad-blk-n b','이번 절기'],8:['.ad-blk-n b','곡집으로 찾기'],9:['.ad-srchset-h b','추천 검색어'],10:['.ad-srchset-h b','제외할 검색어'],11:['.ad-save-r']}},
+ 'D-14':{vh:900,full:true,prep:async(p,h)=>{await h.nav('화면 관리');await h.tab('이용안내');},
+   m:{1:['.ad-sh b','3단계'],2:['.ad-sh b','자주 묻는'],3:['.ad-save-r']}},
+ 'D-15':{vh:900,full:false,prep:async(p,h)=>{await h.nav('화면 관리');await h.tab('약관');},
+   m:{1:['.ad-poltabs'],2:['textarea.ad-in'],4:['button','고객 화면에서'],5:['button','수정 이력'],6:['.ad-save-l'],7:['.ad-save-r']}},
+ 'D-16':{vh:900,full:true,prep:async(p,h)=>{await h.nav('설정');},
+   m:{1:['.ad-poltabs button','사업자'],2:['.ad-poltabs button','결제 수단'],3:['.ad-poltabs button','워터마크'],7:['.ad-poltabs button','PDF 보호'],12:['.ad-poltabs button','파일 규격'],14:['.ad-poltabs button','이상 감지'],15:['.ad-poltabs button','공유 미리보기'],
+      16:['.ad-poltabs button','연동 상태'],17:['.ad-poltabs button','담당자'],18:['.ad-save-r']}},
 };
 (async()=>{const b=await chromium.launch({executablePath:EXE});const out={};
-for(const [id,sp] of Object.entries(SPEC)){
+// 인자로 화면 ID를 주면 그것만 찍음 (예: node reshoot-spec.cjs D-02 D-03)
+const ONLY=process.argv.slice(2);
+for(const [id,sp] of Object.entries(SPEC)){if(ONLY.length&&!ONLY.includes(id))continue;
  const p=await b.newPage({viewport:{width:1440,height:sp.vh},deviceScaleFactor:1.5});await fonts(p);
  await p.goto(URL);await W(800);await p.click('.al-test button');await W(300);await p.click('.al-go');await W(1300);
  const h={nav:async nm=>{await p.evaluate(nm=>{{const e=[...document.querySelectorAll('.ad-nav .ad-g-h')].find(x=>(x.innerText||'').trim().startsWith(nm));if(e.dataset.in!=='1')e.click()}},nm);await W(700)},
@@ -39,4 +76,5 @@ for(const [id,sp] of Object.entries(SPEC)){
  await p.screenshot({path:`reshoot/${id}.jpg`,type:'jpeg',quality:80,fullPage:false});
  out[id]={W:1440,H,boxes};console.log(id,H,Object.entries(boxes).filter(([k,v])=>!v).map(([k])=>k).join(',')||'all found');
  await p.close();}
-fs.writeFileSync('reshoot/boxes.json',JSON.stringify(out,null,1));await b.close();})();
+let prev={};try{prev=JSON.parse(fs.readFileSync('reshoot/boxes.json','utf8'))}catch(e){}
+fs.writeFileSync('reshoot/boxes.json',JSON.stringify(Object.assign(prev,out),null,1));await b.close();})();
