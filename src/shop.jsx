@@ -6012,13 +6012,15 @@ function thumbAccent(p) {
   if (!c) return '#203BA1';
   return /^#F|^#E/i.test(c.ground) ? c.ink : c.ground;
 }
-/* 표지형 썸네일 — 세 가지 안 (12/19 인광님 레퍼런스 반영). 고르기 전 비교용: sheet.html?thumb=keys|wave|brand
+/* 표지형 썸네일 (12/19). 기본 score = 악보집 첫 면처럼 — 가운데 제목 · 오른쪽 편곡자, 첫 단에 파트 이름 · 괄호 · 음자리표 · 박자표 · 온쉼표,
+   아래 단은 점점 흐리게. 가짜 선율(음표)은 그리지 않습니다 — 합창이 쉬는 전주 마디처럼 쉼표만.
+   비교용 다른 안: sheet.html?thumb=keys|wave|brand
    keys  : 건반 — 위쪽에 곡집 색 검은건반, 아래 베이지 면에 가운데 정렬 곡명 (Music Notebook 레퍼런스)
    wave  : 오선 물결 — 곡집 색 오선이 종이를 가로질러 흐르고 흰 음표 셋 (Sound of Music 페이퍼컷 레퍼런스를 평면으로)
    brand : 중앙아트 표지 계열 — 위쪽 곡집 색 띠에 영문 시리즈명, 아래 큰 산세리프 곡명 (곡집 표지 · 홈페이지 톤) */
 const THUMB_STYLE = (() => {
   try { const q = new URLSearchParams(window.location.search).get('thumb'); if (q) return q; } catch (e) { /* 미리보기 창 등 */ }
-  return (typeof window !== 'undefined' && window.__thumbStyle) || 'keys';
+  return (typeof window !== 'undefined' && window.__thumbStyle) || 'score';
 })();
 const TH_SERIF = "'Noto Serif KR', 'Nanum Myeongjo', Georgia, serif";
 const TH_SANS = "Pretendard, 'Pretendard Variable', -apple-system, sans-serif";
@@ -6069,7 +6071,8 @@ function ScoreThumb({ p }) {
       </svg>
     );
   }
-  /* keys — 기본 */
+  if (THUMB_STYLE === 'score') return <ScoreFirstPage p={p} ac={ac} lines={lines} spec={spec} />;
+  /* keys */
   const fs = lines.some((x) => x.length > 7) ? 30 : 34; const lh = fs * 1.24;
   const ty = 372 - ((lines.length - 1) * lh) / 2;
   const KW = 60; const blacks = [0, 1, 3, 4, 5];
@@ -6083,6 +6086,82 @@ function ScoreThumb({ p }) {
       {lines.map((x, i) => <text key={i} x="210" y={ty + i * lh} textAnchor="middle" dominantBaseline="middle" fontSize={fs} fontWeight="600" fill={ac === '#203BA1' ? '#16245E' : '#1A1A1A'} letterSpacing="-0.6" fontFamily={TH_SERIF}>{x}</text>)}
       <line x1="90" y1={ty + (lines.length - 1) * lh + 40} x2="330" y2={ty + (lines.length - 1) * lh + 40} stroke="#1A1A1A" strokeOpacity="0.45" strokeWidth="0.8" />
       <text x="210" y={ty + (lines.length - 1) * lh + 66} textAnchor="middle" fontSize="12.5" fill="#55524B" fontFamily={TH_SERIF}>{book}  ·  {spec}</text>
+    </svg>
+  );
+}
+
+/* 악보집 첫 면 — ScoreThumb 기본 */
+function partNames(p) {
+  const v = String(p.voice || '');
+  const map = { S: 'Soprano', A: 'Alto', T: 'Tenor', B: 'Bass' };
+  if (/^[SATB]{2,4}$/.test(v)) return v.split('').map((c, i, arr) => (c === 'B' && arr.length === 3 && arr.includes('A') ? 'Baritone' : map[c]));
+  const n = voiceCount(p);
+  if (n === 1) return [v.replace(/독주|솔로/g, '').trim() || 'Solo'];
+  return [...Array(n)].map((_, i) => `Part ${i + 1}`);
+}
+function ScoreFirstPage({ p, ac, lines, spec }) {
+  const uid = useId().replace(/:/g, '');
+  const ink = '#1C1C1C'; const ln = '#8E9097';
+  const SP = 3.3; const ST = SP * 4; const L = 70; const R = 392;
+  const names = partNames(p); const acc = hasAcc(p);
+  const staves = names.map((nm, i) => ({ k: 'v' + i, nm, gap: 21, clef: /Bass|Baritone|Tenor/.test(nm) && /Bass|Baritone/.test(nm) ? 'fclef' : 'gclef' }))
+    .concat(acc ? [{ k: 'p0', nm: 'Piano', gap: 19, clef: 'gclef', pno: true }, { k: 'p1', nm: '', gap: 26, clef: 'fclef', pno: true }] : []);
+  const sysH = staves.reduce((x, st) => x + st.gap, 0) - staves[staves.length - 1].gap + ST;
+  const one = lines.length === 1;
+  const t = one ? lines[0] : lines.join(' ');
+  const fs = t.length > 12 ? 19 : 24;
+  const sys0 = 150; const sysGap = 30; const out = [];
+  for (let y = sys0, i = 0; y < 560; y += sysH + sysGap, i++) out.push({ i, top: y });
+  const bars = (first) => (first ? [L + 50, L + 50 + (R - L - 50) / 2, R] : [L + 18, L + 18 + (R - L - 18) / 3, L + 18 + 2 * (R - L - 18) / 3, R]);
+  return (
+    <svg viewBox="0 0 420 594" className="jm-scorepage jm-scorethumb" aria-hidden="true">
+      <defs>
+        <linearGradient id={`f${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#FCFBF8" stopOpacity="0" />
+          <stop offset="0.75" stopColor="#FCFBF8" stopOpacity="1" />
+        </linearGradient>
+      </defs>
+      <rect width="420" height="594" fill="#FCFBF8" />
+      {/* 머리 — 제목 · 곡집 · 편성 · 편곡자 */}
+      <text x="210" y="70" textAnchor="middle" fontSize={fs} fontWeight="700" fill={ink} letterSpacing="-0.4" fontFamily={TH_SERIF}>{t}</text>
+      {hasBook(p) && <text x="210" y="92" textAnchor="middle" fontSize="10" fill="#6E6A62" letterSpacing="0.6" fontFamily={TH_SERIF}>{p.book}</text>}
+      <text x="30" y="126" fontSize="8.5" fill="#6E6A62" fontStyle="italic" fontFamily={TH_SERIF}>{spec}</text>
+      {p.arr && <text x={R} y="126" textAnchor="end" fontSize="9.5" fill={ink} fontFamily={TH_SERIF}>{p.arr}</text>}
+      {/* 단 */}
+      {out.map(({ i, top }) => {
+        let y = top; const first = i === 0; const bx = bars(first);
+        const vTop = top; const vBot = top + staves.filter((x) => !x.pno).reduce((a, x) => a + x.gap, 0) - (staves.some((x) => x.pno) ? 21 : 0) + (staves.some((x) => x.pno) ? 0 : 0);
+        return (
+          <g key={i}>
+            <line x1={L} y1={top} x2={L} y2={top + sysH} stroke={ln} strokeWidth="0.9" />
+            {staves.map((st) => {
+              const y0 = y; y += st.gap;
+              return (
+                <g key={st.k}>
+                  {[0, 1, 2, 3, 4].map((l) => <line key={l} x1={L} y1={y0 + l * SP} x2={R} y2={y0 + l * SP} stroke={ln} strokeWidth="0.55" />)}
+                  <path d={GLYPH[st.clef]} transform={st.clef === 'gclef' ? `translate(${L + 3} ${y0 + ST - SP}) scale(${ST / 1150} ${-ST / 1150})` : `translate(${L + 3} ${y0 + SP * 0.2}) scale(${ST / 1050} ${-ST / 1050}) translate(0 -900)`} fill={ink} />
+                  {first && <text x={L - 6} y={y0 + ST / 2 + 2.6} textAnchor="end" fontSize="7.4" fontStyle="italic" fill={ink} fontFamily={TH_SERIF}>{st.nm}</text>}
+                  {first && <g fontSize="9" fontWeight="700" fill={ink} fontFamily={TH_SERIF} textAnchor="middle"><text x={L + 34} y={y0 + SP * 2 - 0.4}>4</text><text x={L + 34} y={y0 + SP * 4 - 0.4}>4</text></g>}
+                  {bx.slice(0, -1).map((x0, k) => {
+                    const cx = (x0 + bx[k + 1]) / 2;
+                    return <rect key={k} x={cx - 3.2} y={y0 + SP} width="6.4" height={SP * 0.62} fill={ink} />;
+                  })}
+                  {bx.slice(1, -1).map((x) => <line key={x} x1={x} y1={y0} x2={x} y2={y0 + ST} stroke={ln} strokeWidth="0.6" />)}
+                </g>
+              );
+            })}
+            {/* 합창 묶음 괄호 · 피아노 괄호 */}
+            {(() => { const nv = staves.filter((x) => !x.pno).length; if (nv < 2) return null; const yb = top + (nv - 1) * 21 + ST;
+              return <g><rect x={L - 4.5} y={top - 1} width="2.2" height={yb - top + 2} fill={ink} /><path d={`M ${L - 4.5} ${top - 1} q 5 -1 8 -5`} stroke={ink} strokeWidth="1.2" fill="none" /><path d={`M ${L - 4.5} ${yb + 1} q 5 1 8 5`} stroke={ink} strokeWidth="1.2" fill="none" /></g>; })()}
+            {acc && (() => { const nv = staves.filter((x) => !x.pno).length; const y1 = top + nv * 21; const y2 = y1 + 19 + ST;
+              return <path d={`M ${L - 3} ${y1} C ${L - 9} ${y1 + 4}, ${L - 3} ${(y1 + y2) / 2 - 4}, ${L - 8} ${(y1 + y2) / 2} C ${L - 3} ${(y1 + y2) / 2 + 4}, ${L - 9} ${y2 - 4}, ${L - 3} ${y2}`} stroke={ink} strokeWidth="1.1" fill="none" />; })()}
+            <line x1={R} y1={top} x2={R} y2={top + sysH} stroke={ln} strokeWidth="0.9" />
+          </g>
+        );
+      })}
+      {/* 아래 단은 흐리게 — 실제 악보는 미리보기에서 */}
+      <rect x="0" y={sys0 + sysH + sysGap + sysH * 0.35} width="420" height={594 - (sys0 + sysH + sysGap + sysH * 0.35)} fill={`url(#f${uid})`} />
+      <text x="210" y="574" textAnchor="middle" fontSize="7.5" fill="#8A857B" letterSpacing="1.4" fontFamily={TH_SERIF}>© J&amp;A MUSIC · 중앙아트</text>
     </svg>
   );
 }
