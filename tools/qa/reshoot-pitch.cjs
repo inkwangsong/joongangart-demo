@@ -1,0 +1,20 @@
+const E=require('./env.cjs');
+const {chromium}=E.pw;const fonts=E.fonts;
+const EXE=E.EXE;
+const W=ms=>new Promise(r=>setTimeout(r,ms));const O=E.OUT+'/pshots/';require('fs').mkdirSync(O,{recursive:true});
+(async()=>{const b=await chromium.launch({executablePath:EXE});
+const shot=async(name,vw,vh,prep,clip)=>{const p=await b.newPage({viewport:{width:vw,height:vh}});await fonts(p);const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.goto('file://'+E.ROOT+'/admin.html');await W(800);await p.click('.al-test button');await W(300);await p.click('.al-go');await W(1300);
+ const h={nav:async nm=>{await p.evaluate(nm=>{{const e=[...document.querySelectorAll('.ad-nav .ad-g-h')].find(x=>(x.innerText||'').trim().startsWith(nm));if(e.dataset.in!=='1')e.click()}},nm);await W(700)},
+   tab:async nm=>{await p.evaluate(nm=>{[...document.querySelectorAll('.ad-sub button, .ad-msub button')].filter(x=>x.offsetParent).find(x=>(x.innerText||'').trim().startsWith(nm)).click()},nm);await W(700)}};
+ await prep(p,h);await p.mouse.move(0,0);await W(400);
+ await p.screenshot({path:O+name,type:'jpeg',quality:85,clip:clip||undefined});console.log(name,errs);await p.close();};
+await shot('a-dash2.jpg',1440,900,async(p,h)=>{});
+const edit=async(p,h)=>{await h.nav('악보');await p.evaluate(()=>document.querySelector('.ad-tbl tbody tr').click());await W(900)};
+await shot('a-edit.jpg',1500,938,edit);
+await shot('a-range.jpg',1500,938,async(p,h)=>{await edit(p,h);await p.evaluate(()=>window.scrollTo(0,0))},{x:200,y:0,width:1300,height:938});
+await shot('a-home.jpg',1500,938,async(p,h)=>{await h.nav('화면 관리');await p.evaluate(()=>{const r=document.querySelector('.ad-blk-h');r&&r.click()});await W(600)});
+await shot('a-order.jpg',1500,938,async(p,h)=>{await h.nav('주문');await p.evaluate(()=>document.querySelector('.ad-tbl tbody tr').click());await W(700)});
+await shot('a-down.jpg',1500,938,async(p,h)=>{await h.nav('주문');await h.tab('다운로드');});
+await shot('royalty.jpg',1500,938,async(p,h)=>{await h.nav('정산');await h.tab('저작권료');await p.evaluate(()=>[...document.querySelectorAll('button')].find(x=>x.innerText.trim().includes('메일로 보내기')).click());await W(700)});
+await b.close();})();
