@@ -10,6 +10,7 @@ import {
 /* ── 시연 기준일 ──
    시연 기준일은 오늘(2026년 11월 14일)입니다 — 관리자 시안의 adNow()와 같은 날 — 오픈 시점에 가장 가까운 장면이라서(2026.11).
    D-day · 절기 블록 · 추천 검색어 · 베스트 집계 기간이 모두 이 날짜를 따릅니다.
+   12/19: 홈 시안 전환 버튼 옆의 「시연 기준일 2026. 11. 14」 표시는 뺐습니다(인광님 의견) — 날짜 자체는 그대로 씁니다.
    주소에 ?today=2026-11-09 처럼 붙이면 그 날짜로, ?today=real 이면 실제 오늘로 봅니다. 실제 서비스에서는 쓰지 않습니다. */
 const DEMO_TODAY = (() => {
   try {
@@ -4345,6 +4346,7 @@ function SeasonNow({ go, onOpen, onPreview }) {
    3) 화면 밖으로 나가면 멈춥니다 (배터리·발열)
    4) 실패하면 조용히 평면 그림으로 남습니다 */
 /* ── 메인 배너 그림 ──
+   12/19: 배너 속 악보 종이도 목록 썸네일과 같은 표지형(ScoreThumb) — 가짜 음표 악보(ScorePage)는 미리보기 · 다운로드 창에서만.
    일러스트 대신 실제 화면에서 쓰는 악보 · 표지 · 구매 요소로 그립니다.
    실제 사진이 생기면 관리자 > 홈 편성 > 메인 배너에서 이미지로 바꿀 수 있습니다. */
 function HeroArt({ kind, s: sl }) {
@@ -4356,7 +4358,7 @@ function HeroArt({ kind, s: sl }) {
     return (
       <div className="jm-ha jm-ha-cant" aria-hidden="true">
         <div className="jm-ha-glow" />
-        <div className="jm-ha-pg jm-ha-cant-pg"><ScorePage p={song} page={1} /></div>
+        <div className="jm-ha-pg jm-ha-cant-pg"><ScoreThumb p={song} /></div>
         <span className="jm-ha-cant-cv"><Cover k={sl.cover} w={214} /></span>
         <div className="jm-ha-chip">
           <Headphones size={15} />
@@ -4369,9 +4371,9 @@ function HeroArt({ kind, s: sl }) {
     return (
       <div className="jm-ha jm-ha-sheet" aria-hidden="true">
         <div className="jm-ha-glow" />
-        <div className="jm-ha-pg jm-ha-pg-b"><ScorePage p={sample} page={2} /></div>
+        <div className="jm-ha-pg jm-ha-pg-b"><ScoreThumb p={PRODUCTS[1] || sample} /></div>
         <div className="jm-ha-pg jm-ha-pg-a">
-          <ScorePage p={sample} page={1} wm={{ no: '20270315-0000128', seq: 1, buyer: '김도윤', qty: 20 }} />
+          <ScoreThumb p={sample} />
         </div>
         <div className="jm-ha-chip">
           <Printer size={15} />
@@ -4396,7 +4398,7 @@ function HeroArt({ kind, s: sl }) {
       <div className="jm-ha-glow" />
       <div className="jm-ha-card s1">
         <em>1 · 미리보기</em>
-        <div className="jm-ha-mini"><ScorePage p={sample} page={1} /></div>
+        <div className="jm-ha-mini"><ScoreThumb p={sample} /></div>
         <span>1면을 그대로 보고 고릅니다</span>
       </div>
       <div className="jm-ha-card s2">
@@ -5355,7 +5357,7 @@ function HomeC({ go, onOpen, onPreview }) {
           )}
         </div>
         <button className="jx-hero-pg" onClick={() => onOpen(hero.id)} aria-label={`${hero.title} 상세보기`}>
-          <ScorePage p={hero} page={1} />
+          <ScoreThumb p={hero} />
         </button>
         <div className="jx-tick" ref={tickRef} data-run="1" aria-hidden="true">
           <div className="jx-tick-in">
@@ -5417,7 +5419,7 @@ function HomeC({ go, onOpen, onPreview }) {
             ))}
             {/* 마우스를 올린 곡 한 장만 그립니다(미리 여러 장 만들어 두지 않음 — 메모리 절약) */}
             <div ref={floatRef} className="jx-float" data-on={hov !== null ? '1' : '0'} aria-hidden="true">
-              {hov !== null && issue[hov] && <span data-on="1"><ScorePage p={issue[hov]} page={1} /></span>}
+              {hov !== null && issue[hov] && <span data-on="1"><ScoreThumb p={issue[hov]} /></span>}
             </div>
           </ol>
         </div>
@@ -5425,7 +5427,7 @@ function HomeC({ go, onOpen, onPreview }) {
 
       {/* 3. 이 주의 한 곡 — 먹색 면, 지휘자 노트를 큰 인용으로 */}
       <section className="jx-feat" style={{ '--tone': featTone }}>
-        <div className="jx-feat-pg" aria-hidden="true"><ScorePage p={feat} page={1} /></div>
+        <div className="jx-feat-pg" aria-hidden="true"><ScoreThumb p={feat} bare /></div>
         <div className="jm-w jx-feat-in">
           <div className="jx-feat-tx">
             <p className="jx-label is-lime"><span>02</span><span>이 주의 한 곡</span></p>
@@ -5513,7 +5515,7 @@ function HomeC({ go, onOpen, onPreview }) {
 function HomeSwitch({ v, set }) {
   return (
     <div className="jm-hsw" role="group" aria-label="홈 시안 전환">
-      <span>홈 시안{DEMO_TODAY ? <em className="jm-hsw-d"> · 시연 기준일 {DEMO_TODAY.slice(0, 4)}. {+DEMO_TODAY.slice(5, 7)}. {+DEMO_TODAY.slice(8)}</em> : null}</span>
+      <span>홈 시안</span>
       {/* 서점형(옛 B)은 분위기가 맞지 않아 뺐고, 매거진형(옛 C)을 B로 부릅니다(2026.11). 서점형은 ?home=store 로만 */}
       {[['a', 'A 카탈로그형'], ['b', 'B 매거진형']].map(([k, n]) => (
         <button key={k} data-on={v === k ? '1' : '0'} onClick={() => set(k)}>{n}</button>
@@ -6029,9 +6031,9 @@ const TH_SERIF = "'Noto Serif KR', 'Nanum Myeongjo', Georgia, serif";
 const TH_SANS = "Pretendard, 'Pretendard Variable', -apple-system, sans-serif";
 function thumbSeries(p) { const c = hasBook(p) && COVER_SPEC[p.cover]; return c ? c.series : 'SHEET MUSIC'; }
 function thumbRule(p) { const c = hasBook(p) && COVER_SPEC[p.cover]; return c && c.rule && c.rule !== '#FFFFFF' ? c.rule : '#C7F04A'; }
-function ScoreThumb({ p }) {
+function ScoreThumb({ p, bare = false }) {
   const ac = thumbAccent(p);
-  if (THUMB_STYLE === 'type') return <ScoreTypeCover p={p} ac={ac} />;
+  if (THUMB_STYLE === 'type') return <ScoreTypeCover p={p} ac={ac} bare={bare} />;
   const lines = thumbLines(p.title);
   const spec = [p.voice, p.acc].filter(Boolean).join(' · ');
   const book = hasBook(p) ? p.book : '낱곡';
@@ -6104,7 +6106,8 @@ function thumbClef(p) {
   const d = [...String(p.title || '')].reduce((x, ch) => x + ch.charCodeAt(0), 0);
   return d % 2 ? 'fclef' : 'gclef';
 }
-function ScoreTypeCover({ p, ac }) {
+/* bare: 글자 없이 오선 · 음자리표만 — 큰 제목 옆 배경 종이처럼 곡명이 겹쳐 보이면 안 되는 자리(B안 「이 주의 한 곡」) */
+function ScoreTypeCover({ p, ac, bare = false }) {
   const ink = '#1A1A1A';
   const SP = 3.6; const ST = SP * 4; const L = 44; const R = 376;
   const nv = voiceCount(p); const acc = hasAcc(p);
@@ -6139,6 +6142,7 @@ function ScoreTypeCover({ p, ac }) {
           );
         })}
       </g>
+      {!bare && <>
       {/* 글자 — 왼쪽 정렬, 산세리프 */}
       <rect x={L} y="62" width="26" height="2.4" fill={ac} />
       {hasBook(p) && <text x={L} y="94" fontSize="12.5" fill={ac} letterSpacing="0.2" fontFamily={TH_SANS} fontWeight="600">{p.book}</text>}
@@ -6151,6 +6155,7 @@ function ScoreTypeCover({ p, ac }) {
       <image href={MALL_LOGO_SRC} x={R - 86} y="545" width="20" height="20" />
       <text x={R - 61} y="554.5" fontSize="10.5" fontWeight="700" fill="#1A1A1A" letterSpacing="-0.2" fontFamily={TH_SANS}>중앙아트</text>
       <text x={R - 61} y="564" fontSize="5" fill="#8A8A8A" letterSpacing="0.9" fontFamily={TH_SANS}>DIGITAL SHEET MUSIC</text>
+      </>}
     </svg>
   );
 }
