@@ -1574,7 +1574,7 @@ html,body{overflow-anchor:none;}
 .jm-sth .jm-scorepage{display:block;width:100%;height:auto;max-width:none;}
 .jm-thumb .jm-sth svg{filter:none;border-radius:0;}
 .jm-sth.is-mini .jm-scorepage{height:100%;border-radius:2px;box-shadow:0 0 0 1px rgba(18,41,45,.10),0 2px 6px rgba(18,41,45,.10);}
-.jm-sth-pg{display:block;position:relative;background:#FFFEFB;}
+.jm-sth-pg{display:block;position:relative;background:#FFFFFF;}
 /* crop: 위쪽만 크게. 종이 윗변은 곡집 표지 색 띠, 아래는 카드 바탕으로 사라짐 */
 .jm-sth.is-crop{overflow:hidden;padding:0 10px;margin:0 -10px;box-sizing:content-box;
   -webkit-mask-image:linear-gradient(#000 58%,transparent 98%);mask-image:linear-gradient(#000 58%,transparent 98%);}
@@ -1640,8 +1640,8 @@ html,body{overflow-anchor:none;}
   .jm input:not([type="checkbox"]):not([type="radio"]),.jm select,.jm textarea{font-size:16px !important;}
 }
 .jm-sth.is-stack .jm-sth-pg{height:100%;overflow:hidden;border-top:3px solid #203BA1;border-radius:2px;box-shadow:0 1px 2px rgba(18,41,45,.10),0 10px 22px rgba(18,41,45,.12);}
-.jm-sth-sh{position:absolute;top:0;right:0;bottom:0;left:0;background:#FBFAF6;border-radius:2px;box-shadow:0 1px 3px rgba(18,41,45,.12);}
-.jm-sth-sh:nth-child(1){transform:translate(9px,7px) rotate(2.2deg);background:#F4F2EC;}
+.jm-sth-sh{position:absolute;top:0;right:0;bottom:0;left:0;background:#FFFFFF;border-radius:2px;box-shadow:0 1px 3px rgba(18,41,45,.12);}
+.jm-sth-sh:nth-child(1){transform:translate(9px,7px) rotate(2.2deg);background:#F7F7F7;}
 .jm-sth-sh:nth-child(2){transform:translate(5px,3.5px) rotate(1deg);}
 .jm-card:hover .jm-thumb .jm-sth svg{transform:none;}
 .jm-card:hover .jm-thumb .jm-sth.is-stack{transform:translateY(-3px);}
@@ -6101,7 +6101,7 @@ function partNames(p) {
 }
 function ScoreFirstPage({ p, ac, lines, spec }) {
   const uid = useId().replace(/:/g, '');
-  const ink = '#2A2722'; const ln = '#8F8A80'; const PAPER = '#F8F4EB';
+  const ink = '#222222'; const ln = '#8E9097'; const PAPER = '#FFFFFF';
   const SP = 3.3; const ST = SP * 4; const L = 70; const R = 392;
   const names = partNames(p); const acc = hasAcc(p);
   const staves = names.map((nm, i) => ({ k: 'v' + i, nm, gap: 21, clef: /Bass|Baritone|Tenor/.test(nm) && /Bass|Baritone/.test(nm) ? 'fclef' : 'gclef' }))
@@ -6123,7 +6123,7 @@ function ScoreFirstPage({ p, ac, lines, spec }) {
         {/* 종이 결 — 아주 옅은 그레인 */}
         <filter id={`n${uid}`} x="0" y="0" width="100%" height="100%">
           <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" stitchTiles="stitch" />
-          <feColorMatrix values="0 0 0 0 0.42  0 0 0 0 0.36  0 0 0 0 0.26  0 0 0 0.55 0" />
+          <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.45  0 0 0 0 0.45  0 0 0 0.55 0" />
         </filter>
         {/* 가장자리 — 살짝 누렇게 */}
         <radialGradient id={`v${uid}`} cx="50%" cy="46%" r="72%">
@@ -6171,8 +6171,7 @@ function ScoreFirstPage({ p, ac, lines, spec }) {
       })}
       {/* 아래 단은 흐리게 — 실제 악보는 미리보기에서 */}
       <rect x="0" y={sys0 + sysH + sysGap + sysH * 0.35} width="420" height={594 - (sys0 + sysH + sysGap + sysH * 0.35)} fill={`url(#f${uid})`} />
-      <rect width="420" height="594" fill={`url(#v${uid})`} />
-      <rect width="420" height="594" filter={`url(#n${uid})`} opacity="0.16" />
+      <rect width="420" height="594" filter={`url(#n${uid})`} opacity="0.09" />
       <text x="210" y="574" textAnchor="middle" fontSize="7.5" fill="#8A857B" letterSpacing="1.4" fontFamily={TH_SERIF}>© J&amp;A MUSIC · 중앙아트</text>
     </svg>
   );
