@@ -1594,7 +1594,7 @@ html,body{overflow-anchor:none;}
   transition:transform .55s cubic-bezier(.22,.8,.24,1);}
 .jm-sth.is-book .jm-sth-cv svg{display:block;width:100%;height:auto;border-radius:2px;}
 .jm-sth.is-book .jm-sth-pg{position:absolute;right:2%;bottom:0;width:64%;aspect-ratio:420/594;overflow:hidden;border-radius:2px;
-  box-shadow:-6px 0 14px rgba(18,41,45,.10),0 1px 2px rgba(18,41,45,.10),0 14px 28px rgba(18,41,45,.15);
+  box-shadow:2px 2px 0 -0.5px #FFFFFF,2px 2px 0 0 rgba(18,41,45,.13),4px 4px 0 -0.5px #FFFFFF,4px 4px 0 0 rgba(18,41,45,.11),6px 6px 0 -0.5px #FFFFFF,6px 6px 0 0 rgba(18,41,45,.09),-6px 0 14px rgba(18,41,45,.10),0 14px 28px rgba(18,41,45,.15);
   transform:translate3d(0,0,0);transform-origin:50% 100%;
   will-change:transform;backface-visibility:hidden;
   transition:transform .55s cubic-bezier(.22,.8,.24,1);}
@@ -1624,7 +1624,7 @@ html,body{overflow-anchor:none;}
   display:block;width:64%;aspect-ratio:420/594;}
 .jm-sth.is-solo .jm-sth-pg{position:absolute;top:0;right:0;bottom:0;left:0;height:100%;overflow:hidden;
   border-top:3px solid #203BA1;border-radius:2px;
-  box-shadow:0 1px 2px rgba(18,41,45,.10),0 10px 22px rgba(18,41,45,.12);}
+  box-shadow:2px 2px 0 -0.5px #FFFFFF,2px 2px 0 0 rgba(18,41,45,.13),4px 4px 0 -0.5px #FFFFFF,4px 4px 0 0 rgba(18,41,45,.11),6px 6px 0 -0.5px #FFFFFF,6px 6px 0 0 rgba(18,41,45,.09),0 10px 22px rgba(18,41,45,.12);}
 .jm-sth.is-solo .jm-sth-pg .jm-scorepage{height:100%;}
 /* aspect-ratio를 모르는 브라우저(iOS 14 이하 등) — 비율 상자를 padding으로 만들어 썸네일이 납작해지지 않게 */
 @supports not (aspect-ratio:1/1){
@@ -1777,6 +1777,7 @@ html,body{overflow-anchor:none;}
 .jm-dt{display:grid;grid-template-columns:390px 1fr;gap:var(--s6);align-items:start;}
 .jm-dt-img{display:block;width:100%;background:var(--card);padding:var(--s5);border:none;
   border-radius:var(--r4);position:relative;overflow:hidden;}
+.jm-dt-img .jm-scorepage.jm-scorethumb{box-shadow:3px 3px 0 -1px #FFFFFF,3px 3px 0 0 rgba(18,41,45,.13),6px 6px 0 -1px #FFFFFF,6px 6px 0 0 rgba(18,41,45,.11),9px 9px 0 -1px #FFFFFF,9px 9px 0 0 rgba(18,41,45,.09),0 14px 30px rgba(18,41,45,.12);border-radius:2px;}
 .jm-dt-img .jm-scorepage{max-width:none;transition:transform .4s cubic-bezier(.2,.7,.2,1);}
 .jm-dt-img:hover .jm-scorepage{transform:scale(1.02);}
 .jm-dt-imgov{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.62);color:#fff;
@@ -6012,7 +6013,9 @@ function thumbAccent(p) {
   if (!c) return '#203BA1';
   return /^#F|^#E/i.test(c.ground) ? c.ink : c.ground;
 }
-/* 표지형 썸네일 (12/19). 기본 score = 악보집 첫 면처럼 — 가운데 제목 · 오른쪽 편곡자, 첫 단에 파트 이름 · 괄호 · 음자리표 · 박자표 · 온쉼표,
+/* 표지형 썸네일 (12/19). 기본 type = 글자 위주 악보 표지(인광님이 고른 안) — 왼쪽 정렬 곡명(Pretendard) · 편곡자,
+   큰 음자리표 워터마크(편성 따라 높은음 / 낮은음), 가운데 연한 오선, 맨 아래 편성 · 중앙아트 로고. 종이 몇 장이 겹친 그림자.
+   다른 안 score = 악보집 첫 면처럼 — 가운데 제목 · 오른쪽 편곡자, 첫 단에 파트 이름 · 괄호 · 음자리표 · 박자표 · 온쉼표,
    아래 단은 점점 흐리게. 가짜 선율(음표)은 그리지 않습니다 — 합창이 쉬는 전주 마디처럼 쉼표만.
    비교용 다른 안: sheet.html?thumb=keys|wave|brand
    keys  : 건반 — 위쪽에 곡집 색 검은건반, 아래 베이지 면에 가운데 정렬 곡명 (Music Notebook 레퍼런스)
@@ -6020,7 +6023,7 @@ function thumbAccent(p) {
    brand : 중앙아트 표지 계열 — 위쪽 곡집 색 띠에 영문 시리즈명, 아래 큰 산세리프 곡명 (곡집 표지 · 홈페이지 톤) */
 const THUMB_STYLE = (() => {
   try { const q = new URLSearchParams(window.location.search).get('thumb'); if (q) return q; } catch (e) { /* 미리보기 창 등 */ }
-  return (typeof window !== 'undefined' && window.__thumbStyle) || 'score';
+  return (typeof window !== 'undefined' && window.__thumbStyle) || 'type';
 })();
 const TH_SERIF = "'Noto Serif KR', 'Nanum Myeongjo', Georgia, serif";
 const TH_SANS = "Pretendard, 'Pretendard Variable', -apple-system, sans-serif";
@@ -6028,6 +6031,7 @@ function thumbSeries(p) { const c = hasBook(p) && COVER_SPEC[p.cover]; return c 
 function thumbRule(p) { const c = hasBook(p) && COVER_SPEC[p.cover]; return c && c.rule && c.rule !== '#FFFFFF' ? c.rule : '#C7F04A'; }
 function ScoreThumb({ p }) {
   const ac = thumbAccent(p);
+  if (THUMB_STYLE === 'type') return <ScoreTypeCover p={p} ac={ac} />;
   const lines = thumbLines(p.title);
   const spec = [p.voice, p.acc].filter(Boolean).join(' · ');
   const book = hasBook(p) ? p.book : '낱곡';
@@ -6086,6 +6090,67 @@ function ScoreThumb({ p }) {
       {lines.map((x, i) => <text key={i} x="210" y={ty + i * lh} textAnchor="middle" dominantBaseline="middle" fontSize={fs} fontWeight="600" fill={ac === '#203BA1' ? '#16245E' : '#1A1A1A'} letterSpacing="-0.6" fontFamily={TH_SERIF}>{x}</text>)}
       <line x1="90" y1={ty + (lines.length - 1) * lh + 40} x2="330" y2={ty + (lines.length - 1) * lh + 40} stroke="#1A1A1A" strokeOpacity="0.45" strokeWidth="0.8" />
       <text x="210" y={ty + (lines.length - 1) * lh + 66} textAnchor="middle" fontSize="12.5" fill="#55524B" fontFamily={TH_SERIF}>{book}  ·  {spec}</text>
+    </svg>
+  );
+}
+
+/* 워터마크 음자리표 — 편성으로 정합니다.
+   남성 합창(TTBB · TB · TTB) · 저음 → 낮은음자리표, 여성 · 어린이(SSA · SA) · 독주 · 피아노 → 높은음자리표,
+   혼성(SATB · SAB …)은 곡명 글자값으로 번갈아 — 목록이 한 모양으로만 늘어서지 않게 */
+function thumbClef(p) {
+  const v = String(p.voice || '');
+  if (['TTBB', 'TTB', 'TB'].includes(v) || /남성/.test(v)) return 'fclef';
+  if (['SSAA', 'SSA', 'SA'].includes(v) || /여성|어린이|피아노|독주/.test(v)) return 'gclef';
+  const d = [...String(p.title || '')].reduce((x, ch) => x + ch.charCodeAt(0), 0);
+  return d % 2 ? 'fclef' : 'gclef';
+}
+function ScoreTypeCover({ p, ac }) {
+  const ink = '#1A1A1A';
+  const SP = 3.6; const ST = SP * 4; const L = 44; const R = 376;
+  const nv = voiceCount(p); const acc = hasAcc(p);
+  const staves = [...Array(nv)].map((_, i) => ({ k: 'v' + i, gap: 20 })).concat(acc ? [{ k: 'p0', gap: 20 }, { k: 'p1', gap: 27 }] : []);
+  const sysH = staves.reduce((x, st) => x + st.gap, 0) - staves[staves.length - 1].gap + ST;
+  const lines = thumbLines(p.title);
+  const fs = lines.some((x) => x.length > 7) ? 34 : 40; const lh = fs * 1.2;
+  const t0 = 150; const tEnd = t0 + (lines.length - 1) * lh;
+  const top0 = Math.max(tEnd + 92, 300); const out = [];
+  const n = Math.max(1, Math.floor((520 - top0 + 26) / (sysH + 26)));
+  for (let sy = 0; sy < n; sy++) out.push({ sy, top: top0 + sy * (sysH + 26) });
+  const clef = thumbClef(p);
+  return (
+    <svg viewBox="0 0 420 594" className="jm-scorepage jm-scorethumb" aria-hidden="true">
+      <rect width="420" height="594" fill="#FFFFFF" />
+      {/* 워터마크 — 높은음자리표 또는 낮은음자리표, 아주 옅게 오른쪽에 걸침 */}
+      {clef === 'gclef'
+        ? <path d={GLYPH.gclef} transform="translate(250 470) scale(0.30 -0.30)" fill={ac} opacity="0.05" />
+        : <path d={GLYPH.fclef} transform="translate(112 572) scale(0.42 -0.42)" fill={ac} opacity="0.05" />}
+      {/* 오선 — 형식만, 편성대로 묶음 */}
+      <g opacity="0.6">
+        {out.map(({ sy, top }) => {
+          let y = top;
+          return (
+            <g key={sy}>
+              <line x1={L} y1={top} x2={L} y2={top + sysH} stroke="#CFCFCF" strokeWidth="1" />
+              {staves.map((st) => {
+                const y0 = y; y += st.gap;
+                return <g key={st.k}>{[0, 1, 2, 3, 4].map((l) => <line key={l} x1={L} y1={y0 + l * SP} x2={R} y2={y0 + l * SP} stroke="#CFCFCF" strokeWidth="0.7" />)}</g>;
+              })}
+            </g>
+          );
+        })}
+      </g>
+      {/* 글자 — 왼쪽 정렬, 산세리프 */}
+      <rect x={L} y="62" width="26" height="2.4" fill={ac} />
+      {hasBook(p) && <text x={L} y="94" fontSize="12.5" fill={ac} letterSpacing="0.2" fontFamily={TH_SANS} fontWeight="600">{p.book}</text>}
+      {lines.map((x, i) => (
+        <text key={i} x={L - 2} y={t0 + i * lh} fontSize={fs} fontWeight="700" fill={ink} letterSpacing="-1.6" fontFamily={TH_SANS}>{x}</text>
+      ))}
+      {p.arr && <text x={L} y={tEnd + 36} fontSize="13.5" fill="#6B6B6B" fontFamily={TH_SANS}>{p.arr}</text>}
+      {/* 맨 아래 — 편성 · 중앙아트 로고 */}
+      <text x={L} y="560" fontSize="11" fill="#8A8A8A" letterSpacing="0.4" fontFamily={TH_SANS} fontWeight="500">{[p.voice, p.acc].filter(Boolean).join('  ·  ')}</text>
+      <image href={MALL_LOGO_SRC} x={R - 86} y="545" width="20" height="20" />
+      <text x={R - 61} y="554.5" fontSize="10.5" fontWeight="700" fill="#1A1A1A" letterSpacing="-0.2" fontFamily={TH_SANS}>중앙아트</text>
+      <text x={R - 61} y="564" fontSize="5" fill="#8A8A8A" letterSpacing="0.9" fontFamily={TH_SANS}>DIGITAL SHEET MUSIC</text>
     </svg>
   );
 }
