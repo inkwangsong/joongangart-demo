@@ -1205,9 +1205,10 @@ html,body{overflow-anchor:none;}
 .jc-count-n b{display:block;font-size:52px;font-weight:900;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums;}
 .jc-count-n span{display:block;margin-top:10px;font-size:15px;font-weight:700;}
 .jc-count-n em{display:block;margin-top:2px;font-style:normal;font-size:13px;font-weight:500;color:var(--jc-sub);}
-.jc-count-bar{height:6px;margin:20px 0 10px;border-radius:99px;background:#EFEEF5;overflow:hidden;}
-.jc-count-bar i{display:block;height:100%;border-radius:inherit;background:var(--jc-acc);}
-.jc-count-s{margin:0 0 auto;padding-bottom:18px;font-size:13px;color:var(--jc-sub);line-height:1.5;}
+.jc-count-s{display:grid;grid-template-columns:1fr 1fr;margin:22px 0 auto;padding:16px 0 22px;border-top:1px solid var(--jc-ln);}
+.jc-count-s div + div{padding-left:16px;border-left:1px solid var(--jc-ln);}
+.jc-count-s dt{font-size:12px;color:var(--jc-sub);}
+.jc-count-s dd{margin:4px 0 0;font-size:18px;font-weight:800;letter-spacing:-.02em;}
 
 /* ② 새 악보 */
 .jc-arrows{display:flex;gap:6px;}
@@ -5769,8 +5770,8 @@ function HomeD({ go, onOpen, onPreview, user }) {
             {next ? (
               <>
                 <div className="jc-count-n"><b>D-{next.days}</b><span>{next.k}<em>{next.d}</em></span></div>
-                <div className="jc-count-bar"><i style={{ width: `${Math.max(6, 100 - Math.min(100, next.days / 0.84))}%` }} /></div>
-                <p className="jc-count-s">연습까지 약 {next.w}주 · 이번 절기 악보 {seasonN}곡</p>
+                {/* 12/19 — 진행 막대는 뺌(인광님 의견). 숫자 두 개만 나란히 */}
+                <dl className="jc-count-s"><div><dt>남은 주</dt><dd>{next.w}주</dd></div><div><dt>절기 악보</dt><dd>{seasonN}곡</dd></div></dl>
                 <button className="jc-bt is-soft" onClick={() => go('season', next.k)}>{next.k} 악보 모두 보기 <ChevronRight size={15} /></button>
               </>
             ) : (
