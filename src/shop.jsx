@@ -5,7 +5,7 @@ import {
   Lock, Minus, Plus, Mic, HelpCircle, Camera, Receipt,
   User, LogOut, Volume2, Share2, Link2,
   BookOpen, FileText, Copy,
-  SkipBack, SkipForward,
+  SkipBack, SkipForward, Music, Music2, Users, Drum, Guitar, Piano, Sparkles, House, LayoutGrid, ExternalLink,
 } from 'lucide-react';
 
 /* ── 오늘 날짜 ──
@@ -1152,28 +1152,60 @@ html,body{overflow-anchor:none;}
 .jm-guide-cs-a:hover i{transform:translateX(4px);}
 
 
-/* ══ C 플레이어형(12/19 초안 · 2차) ══
-   2차: 왼쪽 세로 메뉴 뺌(GNB와 겹침) · 곡집은 한 줄로 · 그림은 색면 + 잘린 반투명 음자리표 · 글자 윤곽 대신 아래 그늘 */
-.jc{--jc-ink:#111322;--jc-sub:#6E7287;--jc-ln:#ECEBF2;--jc-acc:#6A4CFF;position:relative;
-  background:#F6F5FA;color:var(--jc-ink);padding:28px 0 150px;font-family:var(--sans,'Pretendard Variable',Pretendard,sans-serif);}
-.jc-wrap{max-width:1240px;margin:0 auto;padding:0 24px;display:flex;flex-direction:column;gap:40px;}
-.jc-top-row{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;}
-.jc-mid-row{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start;}
+/* ══ C 플레이어형(12/19 초안 · 3차) ══
+   3차(저녁): 분류(GNB)를 왼쪽 메뉴로 옮기고 헤더는 한 줄. 강조색은 CI 파랑(메뉴 · 숫자)과 라임(듣기)만.
+   기록: 2차 — 왼쪽 메뉴 없음 · 먹색 강조 / 1차 — 왼쪽 메뉴 + 분홍·보라 그라데이션 */
+.jc{--jc-ink:#101223;--jc-sub:#6C7085;--jc-ln:#E9E9F0;--jc-bg:#F6F6F9;--jc-side:248px;position:relative;
+  background:var(--jc-bg);color:var(--jc-ink);padding:0 0 140px;font-family:var(--sans,'Pretendard Variable',Pretendard,sans-serif);}
+.jc-shell{display:grid;grid-template-columns:var(--jc-side) minmax(0,1fr);align-items:start;}
+
+/* 왼쪽 메뉴 */
+.jc-side{position:sticky;top:64px;height:calc(100vh - 64px);height:calc(100dvh - 64px);display:flex;flex-direction:column;justify-content:space-between;gap:16px;
+  padding:18px 14px 18px;background:#fff;border-right:1px solid var(--jc-ln);overflow-y:auto;scrollbar-width:none;}
+.jc-side::-webkit-scrollbar{display:none;}
+.jc-nav{display:flex;flex-direction:column;gap:2px;}
+.jc-nav-h{margin:18px 12px 6px;font-size:11.5px;font-weight:700;letter-spacing:.06em;color:#A2A5B6;}
+.jc-nav-i{display:flex;align-items:center;gap:12px;width:100%;height:42px;padding:0 12px;border:none;border-radius:12px;background:none;
+  color:#3E4257;font-size:14.5px;font-weight:600;text-align:left;cursor:pointer;transition:background .15s,color .15s;}
+.jc-nav-i svg{flex:none;color:#8C90A3;transition:color .15s;}
+.jc-nav-i span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jc-nav-i:hover{background:#F3F4F8;color:var(--jc-ink);}
+.jc-nav-i:hover svg{color:var(--jc-ink);}
+.jc-nav-i[data-on="1"]{background:var(--pt-tint,#EEF1FB);color:var(--pt,#203BA1);}
+.jc-nav-i[data-on="1"] svg{color:var(--pt,#203BA1);}
+.jc-nav-new{font-style:normal;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:99px;background:var(--lime,#C7F04A);color:#12292D;}
+.jc-nav-out{flex:none;opacity:.5;}
+.jc-side-foot{display:flex;flex-direction:column;gap:2px;padding-top:14px;border-top:1px solid var(--jc-ln);}
+.jc-side-foot .jc-nav-i{height:38px;font-size:13.5px;font-weight:500;color:var(--jc-sub);}
+.jc-side-cs{display:flex;flex-direction:column;gap:2px;margin:10px 12px 0;text-decoration:none;color:var(--jc-ink);}
+.jc-side-cs b{font-size:16px;font-weight:800;letter-spacing:-.01em;}
+.jc-side-cs span{font-size:12px;color:var(--jc-sub);}
+.jc-side-n{margin:10px 12px 0;font-size:11.5px;line-height:1.55;color:#A2A5B6;}
+
+/* 본문 */
+.jc-main{min-width:0;max-width:1180px;padding:34px 40px 0;display:flex;flex-direction:column;gap:44px;}
+.jc-chips{display:none;}
+.jc-greet{margin-bottom:-18px;}
+.jc-greet p{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--jc-sub);}
+.jc-greet h1{margin:0;font-size:clamp(24px,2.4vw,32px);font-weight:800;letter-spacing:-.035em;line-height:1.3;}
+.jc-greet h1 b{color:var(--pt,#203BA1);}
+.jc-top-row{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:20px;}
+.jc-mid-row{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:20px;align-items:start;}
 .jc-card{background:#fff;border-radius:24px;padding:24px;border:1px solid var(--jc-ln);}
 .jc-card-h{margin:0 0 14px;font-size:13px;font-weight:600;color:var(--jc-sub);}
-.jc-sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 16px;}
+.jc-sec-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 16px;}
+.jc-sec-k{margin:0 0 4px;font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--pt,#203BA1);}
 .jc-sec-h h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.03em;}
-.jc-sec-h h2 small{margin-left:10px;font-size:13px;font-weight:500;letter-spacing:0;color:#9A9DB0;}
-.jc-more{display:inline-flex;align-items:center;gap:2px;border:none;background:none;color:var(--jc-sub);font-size:13px;font-weight:600;cursor:pointer;}
+.jc-more{display:inline-flex;align-items:center;gap:2px;border:none;background:none;color:var(--jc-sub);font-size:13px;font-weight:600;cursor:pointer;padding:6px 0;}
 .jc-more:hover{color:var(--jc-ink);}
 
-.jc-bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;font-size:14px;font-weight:700;cursor:pointer;border:1px solid transparent;transition:background .18s,color .18s;}
-.jc-bt.is-white{background:#fff;color:var(--jc-ink);}
-.jc-bt.is-white:hover{background:#EDEBFF;}
+.jc-bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;font-size:14px;font-weight:700;cursor:pointer;border:1px solid transparent;transition:background .18s,color .18s,transform .18s;}
+.jc-bt.is-lime{background:var(--lime,#C7F04A);color:#12292D;}
+.jc-bt.is-lime:hover{background:#fff;}
 .jc-bt.is-glass{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
 .jc-bt.is-glass:hover{background:rgba(255,255,255,.22);}
-.jc-bt.is-soft{width:100%;background:#F3F2F8;color:var(--jc-ink);}
-.jc-bt.is-soft:hover{background:#EAE8F3;}
+.jc-bt.is-soft{width:100%;background:#F3F4F8;color:var(--jc-ink);}
+.jc-bt.is-soft:hover{background:#E9EAF1;}
 .jc-bt.is-ink{background:var(--jc-ink);color:#fff;}
 .jc-bt.is-ink:hover{background:#2A2D45;}
 
@@ -1191,18 +1223,28 @@ html,body{overflow-anchor:none;}
 .jc-art.is-s::after{display:none;}
 
 /* ① 배너 */
-.jc-hero{position:relative;overflow:hidden;min-height:340px;border-radius:28px;color:#fff;display:flex;align-items:flex-end;}
-.jc-hero .jc-art{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;}
-.jc-hero::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(10,10,25,.72) 0,rgba(10,10,25,.35) 45%,rgba(10,10,25,0) 75%);}
-.jc-hero-tx{position:relative;z-index:2;padding:40px 44px;max-width:560px;}
-.jc-eyebrow{margin:0 0 14px;font-size:12px;font-weight:700;letter-spacing:.16em;color:rgba(255,255,255,.75);}
-.jc-hero h1{margin:0;font-size:clamp(36px,4.6vw,60px);font-weight:900;line-height:1.02;letter-spacing:-.05em;}
-.jc-hero-lead{margin:14px 0 26px;font-size:15px;line-height:1.6;color:rgba(255,255,255,.85);}
+.jc-hero{position:relative;overflow:hidden;min-height:360px;border-radius:28px;color:#fff;display:grid;grid-template-columns:minmax(0,1fr) 290px;align-items:end;gap:20px;padding:36px;}
+.jc-hero > .jc-art{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;}
+.jc-hero::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(10,10,25,.74) 0,rgba(10,10,25,.38) 50%,rgba(10,10,25,.12) 100%);}
+.jc-hero-tx{position:relative;z-index:2;max-width:520px;}
+.jc-eyebrow{margin:0 0 14px;font-size:12px;font-weight:700;letter-spacing:.14em;color:rgba(255,255,255,.78);}
+.jc-hero h2{margin:0;font-size:clamp(36px,4.4vw,58px);font-weight:900;line-height:1.02;letter-spacing:-.05em;}
+.jc-hero-lead{margin:14px 0 26px;font-size:15px;line-height:1.6;color:rgba(255,255,255,.86);}
 .jc-hero-acts{display:flex;flex-wrap:wrap;gap:10px;}
+.jc-hero-list{position:relative;z-index:2;list-style:none;margin:0;padding:8px;border-radius:20px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);}
+.jc-hero-list li{display:grid;grid-template-columns:20px minmax(0,1fr) 34px;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:14px;}
+.jc-hero-list li + li{border-top:1px solid rgba(255,255,255,.14);}
+.jc-hero-list li:hover{background:rgba(255,255,255,.1);}
+.jc-hl-no{font-size:12px;font-weight:700;color:rgba(255,255,255,.6);font-variant-numeric:tabular-nums;}
+.jc-hl-t{display:flex;flex-direction:column;min-width:0;padding:0;border:none;background:none;color:#fff;text-align:left;cursor:pointer;}
+.jc-hl-t b{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jc-hl-t em{font-style:normal;font-size:11.5px;color:rgba(255,255,255,.7);}
+.jc-hl-p{width:34px;height:34px;border-radius:50%;border:none;background:var(--lime,#C7F04A);color:#12292D;display:grid;place-items:center;cursor:pointer;}
 
 /* 절기 카드 */
 .jc-count{display:flex;flex-direction:column;}
-.jc-count-n b{display:block;font-size:52px;font-weight:900;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums;}
+.jc-count-n b{display:block;font-size:52px;font-weight:900;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums;color:var(--pt,#203BA1);}
 .jc-count-n span{display:block;margin-top:10px;font-size:15px;font-weight:700;}
 .jc-count-n em{display:block;margin-top:2px;font-style:normal;font-size:13px;font-weight:500;color:var(--jc-sub);}
 .jc-count-s{display:grid;grid-template-columns:1fr 1fr;margin:22px 0 auto;padding:16px 0 22px;border-top:1px solid var(--jc-ln);}
@@ -1216,12 +1258,13 @@ html,body{overflow-anchor:none;}
 .jc-arrows button:hover{background:var(--jc-ink);color:#fff;border-color:var(--jc-ink);}
 .jc-rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;scrollbar-width:none;}
 .jc-rail::-webkit-scrollbar{display:none;}
-.jc-tile{position:relative;flex:0 0 236px;scroll-snap-align:start;}
+.jc-tile{position:relative;flex:0 0 220px;width:220px;min-width:0;scroll-snap-align:start;}
+.jc-tile-m span{min-width:0;}
 .jc-tile-art{display:block;width:100%;padding:0;border:none;background:none;cursor:pointer;border-radius:18px;overflow:hidden;}
 .jc-tile-art .jc-art{transition:transform .35s ease;}
 .jc-tile:hover .jc-tile-art .jc-art{transform:scale(1.03);}
-.jc-tile-play{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,.92);color:var(--jc-ink);display:grid;place-items:center;cursor:pointer;
-  box-shadow:0 6px 16px rgba(0,0,0,.15);opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .2s;z-index:3;}
+.jc-tile-play{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;border:none;background:var(--lime,#C7F04A);color:#12292D;display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 6px 16px rgba(0,0,0,.18);opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .2s;z-index:3;}
 .jc-tile:hover .jc-tile-play,.jc-tile-play:focus-visible{opacity:1;transform:none;}
 @media (hover:none){.jc-tile-play{opacity:1;transform:none;}}
 .jc-tile-m{display:flex;justify-content:space-between;gap:10px;margin:10px 2px 0;font-size:13px;}
@@ -1231,10 +1274,10 @@ html,body{overflow-anchor:none;}
 /* ③ 곡 목록 */
 .jc-top{padding-bottom:12px;}
 .jc-tracks{list-style:none;margin:0;padding:0;}
-.jc-tracks li{display:grid;grid-template-columns:24px minmax(0,1fr) 80px 48px 70px 32px 34px;align-items:center;gap:12px;padding:8px 8px;border-radius:14px;}
-.jc-tracks li + li{border-top:1px solid #F2F1F6;}
-.jc-tracks li:hover{background:#F8F7FB;}
-.jc-tracks li[data-on="1"]{background:#F1EEFF;}
+.jc-tracks li{display:grid;grid-template-columns:24px minmax(0,1fr) 80px 48px 70px 32px 34px;align-items:center;gap:12px;padding:8px;border-radius:14px;}
+.jc-tracks li + li{border-top:1px solid #F1F1F5;}
+.jc-tracks li:hover{background:#F8F8FB;}
+.jc-tracks li[data-on="1"]{background:var(--pt-tint,#EEF1FB);}
 .jc-tr-no{font-size:13px;font-weight:700;color:#A6A8B8;text-align:center;font-variant-numeric:tabular-nums;}
 .jc-tr-main{display:flex;align-items:center;gap:12px;min-width:0;padding:0;border:none;background:none;text-align:left;cursor:pointer;color:inherit;}
 .jc-tr-main span,.jc-hist li button span,.jc-pl-song span{display:flex;flex-direction:column;min-width:0;}
@@ -1247,48 +1290,91 @@ html,body{overflow-anchor:none;}
 .jc-tr-like:hover,.jc-tr-like[data-on="1"]{color:#E5486E;}
 .jc-tr-like[data-on="1"] svg{fill:currentColor;}
 .jc-tr-play{width:34px;height:34px;border-radius:50%;border:1px solid var(--jc-ln);background:#fff;color:var(--jc-ink);display:grid;place-items:center;cursor:pointer;}
-.jc-tr-play:hover,.jc-tracks li[data-on="1"] .jc-tr-play{background:var(--jc-ink);border-color:var(--jc-ink);color:#fff;}
+.jc-tr-play:hover,.jc-tracks li[data-on="1"] .jc-tr-play{background:var(--lime,#C7F04A);border-color:var(--lime,#C7F04A);color:#12292D;}
 
 /* 최근 들은 곡 */
-.jc-hist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;}
+.jc-hist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;}
 .jc-hist li button{display:flex;align-items:center;gap:12px;width:100%;min-width:0;padding:6px;border:none;background:none;border-radius:12px;cursor:pointer;text-align:left;color:inherit;}
-.jc-hist li button:hover{background:#F8F7FB;}
+.jc-hist li button span{flex:1;}
+.jc-hist-ic{flex:none;color:#B5B8C6;}
+.jc-hist li button:hover{background:#F8F8FB;}
+.jc-hist li button:hover .jc-hist-ic{color:var(--jc-ink);}
 .jc-hist-n{margin:14px 0 0;font-size:12px;color:#9A9DB0;}
 
 /* ④ 곡집 */
 .jc-books{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px;}
 .jc-book-cv svg{width:100%;height:auto;}
 .jc-book{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:0;border:none;background:none;cursor:pointer;text-align:left;color:inherit;}
-.jc-book-cv{display:block;margin-bottom:10px;border-radius:6px;overflow:hidden;box-shadow:0 10px 24px rgba(20,20,40,.14);transition:transform .25s;}
+.jc-book-cv{display:block;width:100%;margin-bottom:10px;border-radius:6px;overflow:hidden;box-shadow:0 10px 24px rgba(20,20,40,.14);transition:transform .25s;}
 .jc-book:hover .jc-book-cv{transform:translateY(-4px);}
 .jc-book b{font-size:14px;font-weight:700;line-height:1.35;word-break:keep-all;}
 .jc-book em{font-style:normal;font-size:12px;color:var(--jc-sub);}
 
-/* ⑤ 미리듣기 바 */
-.jc-player{position:fixed;left:50%;bottom:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:58;width:min(1100px,calc(100% - 32px));
-  display:grid;grid-template-columns:minmax(0,260px) auto minmax(0,1fr) auto;align-items:center;gap:20px;padding:10px 10px 10px 10px;
-  background:rgba(255,255,255,.9);border:1px solid rgba(17,19,34,.06);border-radius:20px;box-shadow:0 18px 40px rgba(17,19,34,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
+/* ⑤ 미리듣기 바 — 왼쪽 메뉴를 뺀 본문 가운데 */
+.jc-player{position:fixed;left:calc(50% + var(--jc-side) / 2);bottom:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:58;width:min(1040px,calc(100% - var(--jc-side) - 48px));
+  display:grid;grid-template-columns:minmax(0,260px) auto minmax(0,1fr) auto;align-items:center;gap:20px;padding:10px;
+  background:rgba(255,255,255,.92);border:1px solid rgba(16,18,35,.06);border-radius:20px;box-shadow:0 18px 40px rgba(16,18,35,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
 .jc-pl-song{display:flex;align-items:center;gap:12px;min-width:0;padding:0;border:none;background:none;text-align:left;cursor:pointer;color:inherit;}
 .jc-pl-ctl{display:flex;align-items:center;gap:4px;}
 .jc-pl-ctl button{width:36px;height:36px;border:none;border-radius:50%;background:none;color:var(--jc-ink);display:grid;place-items:center;cursor:pointer;}
-.jc-pl-ctl button:hover{background:#F1F0F6;}
-.jc-pl-ctl button.is-main{width:42px;height:42px;background:var(--jc-ink);color:#fff;}
+.jc-pl-ctl button:hover{background:#F1F2F6;}
+.jc-pl-ctl button.is-main{width:42px;height:42px;background:var(--lime,#C7F04A);color:#12292D;}
 .jc-pl-bar{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--jc-sub);font-variant-numeric:tabular-nums;}
-.jc-pl-bar i{flex:1;height:4px;border-radius:99px;background:#ECEBF2;}
+.jc-pl-bar i{flex:1;height:4px;border-radius:99px;background:#ECECF2;}
 .jc-pl-go{min-height:42px;}
-.jm-hsw.is-up{bottom:100px;bottom:calc(100px + env(safe-area-inset-bottom,0px));}
+.jm-hsw.is-up{bottom:100px;bottom:calc(100px + env(safe-area-inset-bottom,0px));left:calc(50% + 124px);}
 
-@media (max-width:1000px){
-  .jc-top-row,.jc-mid-row{grid-template-columns:minmax(0,1fr);}
+/* C안 헤더 — 한 줄(로고 · 검색 · 장바구니 · 로그인). 브랜드 띠 · 분류 줄은 왼쪽 메뉴로 */
+.jm-hd[data-slim="1"]{border-bottom:1px solid #E9E9F0;box-shadow:none;}
+.jm-hd[data-slim="1"] .jm-svc,.jm-hd[data-slim="1"] .jm-hd-r2{display:none;}
+@media (min-width:901px){
+.jm-hd[data-slim="1"] .jm-hd-in,.jm-hd[data-slim="1"][data-shrink="1"] .jm-hd-in{max-width:none;height:64px;padding:0 24px 0 0;display:grid;grid-template-columns:248px minmax(0,1fr) auto;gap:24px;}
+.jm-hd[data-slim="1"] .jm-lg{padding-left:26px;}
+.jm-hd[data-slim="1"] .jm-lg-tx em{display:none;}
+.jm-hd[data-slim="1"] .jm-lg-tx b{font-size:17px;}
+.jm-hd[data-slim="1"] .jm-srchwrap,.jm-hd[data-slim="1"][data-shrink="1"] .jm-srchwrap{max-width:620px;height:42px;}
+.jm-hd[data-slim="1"] .jm-srch-box{border:1px solid transparent;background:#F2F3F7;}
+.jm-hd[data-slim="1"] .jm-srchwrap[data-open="1"] .jm-srch-box{background:#fff;border-color:var(--jc-ln,#E9E9F0);}
+.jm-hd[data-slim="1"] .jm-srch,.jm-hd[data-slim="1"][data-shrink="1"] .jm-srch{height:40px;}
+}
+
+@media (max-width:1280px){
+  .jc-hero{grid-template-columns:minmax(0,1fr);}
+  .jc-hero-list{display:none;}
   .jc-books{grid-template-columns:repeat(3,minmax(0,1fr));}
 }
+@media (max-width:1100px){
+  .jc{--jc-side:220px;}
+  .jc-main{padding:28px 28px 0;}
+  .jc-top-row,.jc-mid-row{grid-template-columns:minmax(0,1fr);}
+  .jm-hd[data-slim="1"] .jm-hd-in{grid-template-columns:220px minmax(0,1fr) auto;}
+  /* 절기 카드는 배너 아래 한 줄로 — 숫자 · 남은 주 · 버튼을 가로로 */
+  .jc-count{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 28px;}
+  .jc-count .jc-card-h{grid-column:1 / -1;margin:0;}
+  .jc-count-n b{font-size:44px;}
+  .jc-count-s{margin:0;padding:0 0 0 24px;border-top:none;border-left:1px solid var(--jc-ln);}
+  .jc-count .jc-bt{width:auto;}
+}
 @media (max-width:700px){
-  .jc{padding-top:16px;}
-  .jc-wrap{padding:0 16px;gap:32px;}
-  .jc-hero{min-height:380px;}
+  .jc-count{display:flex;}
+  .jc-count-s{margin:22px 0 auto;padding:16px 0 22px;border-left:none;border-top:1px solid var(--jc-ln);}
+  .jc-count .jc-bt{width:100%;}
+}
+@media (max-width:900px){
+  .jc-shell{grid-template-columns:minmax(0,1fr);}
+  .jc-side{display:none;}
+  .jc-main{padding:18px 16px 0;gap:32px;}
+  .jc-chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px -12px;padding:0 16px 2px;scrollbar-width:none;}
+  .jc-chips::-webkit-scrollbar{display:none;}
+  .jc-chips button{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--jc-ln);background:#fff;font-size:13.5px;font-weight:600;color:var(--jc-ink);cursor:pointer;}
+  .jc-greet{margin-bottom:-12px;}
+  .jc-player{left:50%;width:calc(100% - 32px);}
+  .jm-hsw.is-up{left:50%;}
+}
+@media (max-width:700px){
+  .jc-hero{min-height:380px;padding:24px;}
   .jc-hero::before{background:linear-gradient(0deg,rgba(10,10,25,.78) 0,rgba(10,10,25,.2) 70%);}
-  .jc-hero-tx{padding:28px 22px;}
-  .jc-tile{flex-basis:200px;}
+  .jc-tile{flex-basis:200px;width:200px;}
   .jc-tracks li{grid-template-columns:minmax(0,1fr) 64px 34px;gap:8px;}
   .jc-tr-no,.jc-tr-v,.jc-tr-d,.jc-tr-like{display:none;}
   .jc-books{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
@@ -5753,7 +5839,42 @@ function JcArt({ p, label, sub, size = 'm', clef }) {
   );
 }
 
-function HomeD({ go, onOpen, onPreview, user }) {
+/* C안 왼쪽 메뉴 — 12/19 저녁: 위 GNB(분류)를 왼쪽으로 옮기고, 헤더는 로고 · 검색 · 장바구니 · 로그인 한 줄로.
+   분류는 관리자 › 메뉴 구성(NAV.gnb)을 그대로 따릅니다. 기록: 12/19 오전 2차에서는 왼쪽 메뉴를 뺐다가(GNB와 겹침) 이번에 GNB 쪽을 없애고 왼쪽 하나로 */
+const JC_NAV_IC = { 'g-church': Music2, 'g-choir': Users, 'g-orch': Drum, 'g-inst': Guitar, 'g-piano': Piano, 'g-coll': Sparkles, 'g-xmas': Sparkles, 'g-guide': HelpCircle };
+function JcSide({ go, onMega, user }) {
+  const gnb = NAV.gnb.filter((it) => navLive(it));
+  const main = gnb.filter((it) => !it.lock).slice(0, NAV_LIMITS.gnb);
+  const guide = gnb.filter((it) => it.lock === 'end');
+  const ext = NAV.service.filter((it) => navLive(it) && it.to.type === 'url');
+  const Item = ({ ic: Ic, t, on, fn, badge, out }) => (
+    <button className="jc-nav-i" data-on={on ? '1' : '0'} onClick={fn} aria-current={on ? 'page' : undefined}>
+      <Ic size={18} strokeWidth={1.8} /><span>{t}</span>{badge && <em className="jc-nav-new">{badge}</em>}{out && <ExternalLink size={13} className="jc-nav-out" />}
+    </button>
+  );
+  return (
+    <aside className="jc-side" aria-label="메뉴">
+      <nav className="jc-nav">
+        <Item ic={House} t="홈" on fn={() => go('home')} />
+        <Item ic={LayoutGrid} t="전체 분류" fn={onMega} />
+        <p className="jc-nav-h">악보 분류</p>
+        {main.map((it) => <Item key={it.id} ic={JC_NAV_IC[it.id] || Music} t={it.label} badge={it.badge} fn={() => navGo(it, go)} />)}
+        <p className="jc-nav-h">내 악보</p>
+        <Item ic={FolderOpen} t="내 악보함" fn={() => go('library')} />
+        <Item ic={Heart} t="관심 악보" fn={() => go('wish')} />
+        <Item ic={Receipt} t="주문 내역" fn={() => go('orders')} />
+      </nav>
+      <div className="jc-side-foot">
+        {guide.map((it) => <Item key={it.id} ic={HelpCircle} t={it.label} fn={() => navGo(it, go)} />)}
+        {ext.map((it) => <Item key={it.id} ic={it.id === 's-part' ? Headphones : BookOpen} t={it.label} out fn={() => navGo(it, go)} />)}
+        <a className="jc-side-cs" href="tel:16610504"><b>1661-0504</b><span>평일 09:00 – 18:00</span></a>
+        {!user && <p className="jc-side-n">중앙아트 쇼핑몰 계정으로 바로 로그인합니다</p>}
+      </div>
+    </aside>
+  );
+}
+
+function HomeD({ go, onOpen, onPreview, user, onMega }) {
   const next = upcomingSeason();
   const lead = (next && COLLECTIONS.find((c) => c.season === next.k && (!c.open || daysUntil(c.open) <= 0)))
     || COLLECTIONS.find((c) => c.id === 'easy26') || COLLECTIONS[0];
@@ -5779,115 +5900,140 @@ function HomeD({ go, onOpen, onPreview, user }) {
   const step = (d) => { const i = all.findIndex((x) => x.id === now.id); setNow(all[(i + d + all.length) % all.length]); };
   const rail = useRef(null);
   const slide = (d) => rail.current?.scrollBy?.({ left: d * 520, behavior: 'smooth' });
+  const hello = (() => { const h = nowDate().getHours(); return h < 11 ? '좋은 아침입니다' : h < 18 ? '안녕하세요' : '편안한 저녁입니다'; })();
 
   return (
     <div className="jc">
-      {/* 12/19 2차 — 왼쪽 세로 메뉴(SNB)는 뺐습니다. 위 GNB와 겹쳐 길이 두 개가 됐기 때문입니다 */}
-      <div className="jc-wrap">
-        {/* ① 배너 + 절기 카드 */}
-        <div className="jc-top-row">
-          <section className="jc-hero">
-            <JcArt p={picks[0]} size="xl" clef="treble" />
-            <div className="jc-hero-tx">
-              <p className="jc-eyebrow">{lead.en}{next ? ` · ${next.k}까지 D-${next.days}` : ''}</p>
-              <h1>{lead.ko}</h1>
-              <p className="jc-hero-lead">{lead.lead}</p>
-              <div className="jc-hero-acts">
-                <button className="jc-bt is-white" data-listen onClick={() => listen(picks[0])}><Play size={16} fill="currentColor" />첫 곡 미리듣기</button>
-                <button className="jc-bt is-glass" onClick={() => go('collection', lead.id)}>컬렉션 {picks.length}곡 보기</button>
-              </div>
-            </div>
-          </section>
-          <section className="jc-card jc-count">
-            <p className="jc-card-h">{next ? '다가오는 절기' : '연중 예배'}</p>
-            {next ? (
-              <>
-                <div className="jc-count-n"><b>D-{next.days}</b><span>{next.k}<em>{next.d}</em></span></div>
-                {/* 12/19 — 진행 막대는 뺌(인광님 의견). 숫자 두 개만 나란히 */}
-                <dl className="jc-count-s"><div><dt>남은 주</dt><dd>{next.w}주</dd></div><div><dt>절기 악보</dt><dd>{seasonN}곡</dd></div></dl>
-                <button className="jc-bt is-soft" onClick={() => go('season', next.k)}>{next.k} 악보 모두 보기 <ChevronRight size={15} /></button>
-              </>
-            ) : (
-              <button className="jc-bt is-soft" onClick={() => go('list', '찬양곡')}>주일 예배 찬양 보기</button>
-            )}
-          </section>
-        </div>
-
-        {/* ② 새 악보 — 가로로 넘기는 카드 */}
-        <section className="jc-sec">
-          <header className="jc-sec-h">
-            <h2>새로 올라온 악보 <small>{fresh.length}곡</small></h2>
-            <div className="jc-arrows">
-              <button aria-label="이전" onClick={() => slide(-1)}><ChevronLeft size={18} /></button>
-              <button aria-label="다음" onClick={() => slide(1)}><ChevronRight size={18} /></button>
-            </div>
-          </header>
-          <div className="jc-rail" ref={rail}>
-            {fresh.map((p) => (
-              <article key={p.id} className="jc-tile">
-                <button className="jc-tile-art" onClick={() => onOpen(p.id)} aria-label={`${p.title} 자세히`}>
-                  <JcArt p={p} label={p.title} sub={p.arr} />
-                </button>
-                <button className="jc-tile-play" data-listen onClick={() => listen(p)} aria-label={`${p.title} 미리듣기`}><Play size={15} fill="currentColor" /></button>
-                <div className="jc-tile-m"><span>{[p.voice, p.book].filter(Boolean).join(' · ')}</span><b>{won(p.price)}</b></div>
-              </article>
+      <div className="jc-shell">
+        <JcSide go={go} onMega={onMega} user={user} />
+        <main className="jc-main">
+          {/* 휴대폰 · 좁은 화면 — 왼쪽 메뉴 대신 가로로 넘기는 분류 */}
+          <nav className="jc-chips" aria-label="악보 분류">
+            <button onClick={onMega}><LayoutGrid size={15} /> 전체</button>
+            {NAV.gnb.filter((it) => navLive(it) && !it.lock).slice(0, NAV_LIMITS.gnb).map((it) => (
+              <button key={it.id} onClick={() => navGo(it, go)}>{it.label}</button>
             ))}
-          </div>
-        </section>
+          </nav>
 
-        {/* ③ 많이 찾는 곡 + 최근 들은 곡 */}
-        <div className="jc-mid-row">
-          <section className="jc-card jc-top">
+          <header className="jc-greet">
+            <p>{user ? `${user.name}님, ${hello}` : hello}</p>
+            <h1>{next ? <>{next.k}까지 <b>{next.days}일</b>, 이번 주에 무엇을 연습할까요?</> : '이번 주에 무엇을 연습할까요?'}</h1>
+          </header>
+
+          {/* ① 배너 + 절기 카드 */}
+          <div className="jc-top-row">
+            <section className="jc-hero">
+              <JcArt p={picks[0]} size="xl" clef="treble" />
+              <div className="jc-hero-tx">
+                <p className="jc-eyebrow">추천 컬렉션 · {lead.en}</p>
+                <h2>{lead.ko}</h2>
+                <p className="jc-hero-lead">{lead.lead}</p>
+                <div className="jc-hero-acts">
+                  <button className="jc-bt is-lime" data-listen onClick={() => listen(picks[0])}><Play size={16} fill="currentColor" />첫 곡 미리듣기</button>
+                  <button className="jc-bt is-glass" onClick={() => go('collection', lead.id)}>컬렉션 {picks.length}곡 보기</button>
+                </div>
+              </div>
+              <ol className="jc-hero-list" aria-label="컬렉션 곡">
+                {picks.slice(0, 4).map((p, i) => (
+                  <li key={p.id}>
+                    <span className="jc-hl-no">{i + 1}</span>
+                    <button className="jc-hl-t" onClick={() => onOpen(p.id)}><b>{p.title}</b><em>{p.voice} · {p.dur}</em></button>
+                    <button className="jc-hl-p" data-listen onClick={() => listen(p)} aria-label={`${p.title} 미리듣기`}><Play size={13} fill="currentColor" /></button>
+                  </li>
+                ))}
+              </ol>
+            </section>
+            <section className="jc-card jc-count">
+              <p className="jc-card-h">{next ? '다가오는 절기' : '연중 예배'}</p>
+              {next ? (
+                <>
+                  <div className="jc-count-n"><b>D-{next.days}</b><span>{next.k}<em>{next.d}</em></span></div>
+                  {/* 12/19 — 진행 막대는 뺌(인광님 의견). 숫자 두 개만 나란히 */}
+                  <dl className="jc-count-s"><div><dt>남은 주</dt><dd>{next.w}주</dd></div><div><dt>절기 악보</dt><dd>{seasonN}곡</dd></div></dl>
+                  <button className="jc-bt is-soft" onClick={() => go('season', next.k)}>{next.k} 악보 모두 보기 <ChevronRight size={15} /></button>
+                </>
+              ) : (
+                <button className="jc-bt is-soft" onClick={() => go('list', '찬양곡')}>주일 예배 찬양 보기</button>
+              )}
+            </section>
+          </div>
+
+          {/* ② 새 악보 — 가로로 넘기는 카드 */}
+          <section className="jc-sec">
             <header className="jc-sec-h">
-              <h2>많이 찾는 곡 <small>판매 순</small></h2>
+              <div><p className="jc-sec-k">NEW</p><h2>새로 올라온 악보</h2></div>
+              <div className="jc-arrows">
+                <button aria-label="이전" onClick={() => slide(-1)}><ChevronLeft size={18} /></button>
+                <button aria-label="다음" onClick={() => slide(1)}><ChevronRight size={18} /></button>
+              </div>
+            </header>
+            <div className="jc-rail" ref={rail}>
+              {fresh.map((p) => (
+                <article key={p.id} className="jc-tile">
+                  <button className="jc-tile-art" onClick={() => onOpen(p.id)} aria-label={`${p.title} 자세히`}>
+                    <JcArt p={p} label={p.title} sub={p.arr} />
+                  </button>
+                  <button className="jc-tile-play" data-listen onClick={() => listen(p)} aria-label={`${p.title} 미리듣기`}><Play size={15} fill="currentColor" /></button>
+                  <div className="jc-tile-m"><span>{[p.voice, p.book].filter(Boolean).join(' · ')}</span><b>{won(p.price)}</b></div>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          {/* ③ 많이 찾는 곡 + 최근 들은 곡 */}
+          <div className="jc-mid-row">
+            <section className="jc-card jc-top">
+              <header className="jc-sec-h">
+                <div><p className="jc-sec-k">TOP 6</p><h2>많이 찾는 곡</h2></div>
+                <button className="jc-more" onClick={() => go('list', '찬양곡')}>모두 보기 <ChevronRight size={15} /></button>
+              </header>
+              <ol className="jc-tracks">
+                {top.map((p, i) => (
+                  <li key={p.id} data-on={now && now.id === p.id ? '1' : '0'}>
+                    <span className="jc-tr-no">{i + 1}</span>
+                    <button className="jc-tr-main" onClick={() => onOpen(p.id)}>
+                      <JcArt p={p} size="s" />
+                      <span><b>{p.title}</b><em>{p.arr} · {p.book}</em></span>
+                    </button>
+                    <span className="jc-tr-v">{p.voice}</span>
+                    <span className="jc-tr-d">{p.dur}</span>
+                    <span className="jc-tr-p">{won(p.price)}</span>
+                    <button className="jc-tr-like" data-on={likes.includes(p.id) ? '1' : '0'} onClick={() => like(p.id)}
+                      aria-label={`${p.title} 관심 악보`} aria-pressed={likes.includes(p.id)}><Heart size={16} /></button>
+                    <button className="jc-tr-play" data-listen onClick={() => listen(p)} aria-label={`${p.title} 미리듣기`}><Play size={13} fill="currentColor" /></button>
+                  </li>
+                ))}
+              </ol>
+            </section>
+            <section className="jc-card jc-hist" id="jc-hist">
+              <header className="jc-sec-h"><div><p className="jc-sec-k">RECENT</p><h2>최근 들은 곡</h2></div></header>
+              <ul>
+                {played.map((p) => (
+                  <li key={p.id}>
+                    <button onClick={() => listen(p)}><JcArt p={p} size="s" /><span><b>{p.title}</b><em>{p.book || p.voice}</em></span><Play size={13} className="jc-hist-ic" /></button>
+                  </li>
+                ))}
+              </ul>
+              {!user && <p className="jc-hist-n">로그인하면 다른 기기에서도 이어서 볼 수 있어요</p>}
+            </section>
+          </div>
+
+          {/* ④ 곡집 — 한 줄로 */}
+          <section className="jc-sec">
+            <header className="jc-sec-h">
+              <div><p className="jc-sec-k">BOOKS</p><h2>곡집에서 한 곡씩</h2></div>
               <button className="jc-more" onClick={() => go('list', '찬양곡')}>모두 보기 <ChevronRight size={15} /></button>
             </header>
-            <ol className="jc-tracks">
-              {top.map((p, i) => (
-                <li key={p.id} data-on={now && now.id === p.id ? '1' : '0'}>
-                  <span className="jc-tr-no">{i + 1}</span>
-                  <button className="jc-tr-main" onClick={() => onOpen(p.id)}>
-                    <JcArt p={p} size="s" />
-                    <span><b>{p.title}</b><em>{p.arr} · {p.book}</em></span>
-                  </button>
-                  <span className="jc-tr-v">{p.voice}</span>
-                  <span className="jc-tr-d">{p.dur}</span>
-                  <span className="jc-tr-p">{won(p.price)}</span>
-                  <button className="jc-tr-like" data-on={likes.includes(p.id) ? '1' : '0'} onClick={() => like(p.id)}
-                    aria-label={`${p.title} 관심 악보`} aria-pressed={likes.includes(p.id)}><Heart size={16} /></button>
-                  <button className="jc-tr-play" data-listen onClick={() => listen(p)} aria-label={`${p.title} 미리듣기`}><Play size={13} fill="currentColor" /></button>
-                </li>
+            <div className="jc-books">
+              {books.map((b) => (
+                <button key={b.name} className="jc-book" onClick={() => go('book', b.name)}>
+                  <span className="jc-book-cv"><Cover k={b.cover} w={132} /></span>
+                  <b>{b.name}</b><em>{b.n}곡</em>
+                </button>
               ))}
-            </ol>
+            </div>
           </section>
-          <section className="jc-card jc-hist" id="jc-hist">
-            <header className="jc-sec-h"><h2>최근 들은 곡</h2></header>
-            <ul>
-              {played.map((p) => (
-                <li key={p.id}>
-                  <button onClick={() => listen(p)}><JcArt p={p} size="s" /><span><b>{p.title}</b><em>{p.book}</em></span></button>
-                </li>
-              ))}
-            </ul>
-            {!user && <p className="jc-hist-n">로그인하면 다른 기기에서도 이어서 볼 수 있어요</p>}
-          </section>
-        </div>
-
-        {/* ④ 곡집 — 한 줄로 */}
-        <section className="jc-sec">
-          <header className="jc-sec-h">
-            <h2>곡집 <small>필요한 곡만 한 곡씩 살 수 있어요</small></h2>
-            <button className="jc-more" onClick={() => go('list', '찬양곡')}>모두 보기 <ChevronRight size={15} /></button>
-          </header>
-          <div className="jc-books">
-            {books.map((b) => (
-              <button key={b.name} className="jc-book" onClick={() => go('book', b.name)}>
-                <span className="jc-book-cv"><Cover k={b.cover} w={132} /></span>
-                <b>{b.name}</b><em>{b.n}곡</em>
-              </button>
-            ))}
-          </div>
-        </section>
+        </main>
       </div>
 
       {/* ⑤ 아래 미리듣기 바 — 지금 고른 곡 */}
@@ -5924,7 +6070,7 @@ function HomeSwitch({ v, set }) {
 }
 
 function TopBar({ go, user, onLogin, onLogout, cartN, wishN = 0, cat, season, book, view, mega, setMega,
-  onSearch, onOpenId }) {
+  onSearch, onOpenId, slim = false }) {
   const [shrink, setShrink] = useState(false);
   const [scope, setScope] = useState('통합검색');
   const [scopeOpen, setScopeOpen] = useState(false);
@@ -5970,7 +6116,7 @@ function TopBar({ go, user, onLogin, onLogout, cartN, wishN = 0, cat, season, bo
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
   return (
-    <header className="jm-hd" data-shrink={shrink ? '1' : '0'}>
+    <header className="jm-hd" data-shrink={shrink ? '1' : '0'} data-slim={slim ? '1' : '0'}>
       {/* 브랜드 바 — CI 블루. 사이트 최상단에 브랜드 색을 고정합니다 */}
       <div className="jm-svc">
         <div className="jm-svc-in">
@@ -9354,6 +9500,7 @@ export default function JoongangArtDigitalSheet() {
           20부를 담아도 '20'이 아니라 '1'이어야 지휘자가 이해합니다 */}
       <TopBar go={go} user={user} cartN={cart.length} wishN={wish.length}
         cat={cat} season={season} book={book} view={view} mega={mega} setMega={setMega}
+        slim={view === 'home' && homeV === 'c'}
         onSearch={(t) => { setQ(t); go('search'); }}
         onOpenId={(id) => { setOpenId(id); go('detail'); }}
         onLogin={() => setLogin(() => () => { if (view === 'home') go('library'); })}
@@ -9365,7 +9512,7 @@ export default function JoongangArtDigitalSheet() {
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
       {view === 'home' && homeV === 'b' && <HomeC go={go} onPreview={setPreview}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
-      {view === 'home' && homeV === 'c' && <HomeD go={go} onPreview={setPreview} user={user}
+      {view === 'home' && homeV === 'c' && <HomeD go={go} onPreview={setPreview} user={user} onMega={() => setMega(true)}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
       {view === 'home' && <HomeSwitch v={homeV} set={pickHome} />}
       {view === 'list' && <List key={`${cat}|${season}|${preset}`}
