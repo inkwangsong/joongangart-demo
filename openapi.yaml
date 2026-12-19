@@ -895,6 +895,243 @@ paths:
           description: 성공
       security:
       - admin: []
+  /api/admin/v1/auth/invite:
+    get:
+      summary: 초대 · 비밀번호 재설정 링크 확인
+      description: 로그인 전에 부릅니다. 이름 · 가린 이메일 · 권한만 줍니다. 쓴 링크는 410 INVITE_USED, 기간이 지났거나 새 링크가 나간 링크는 410 INVITE_EXPIRED (A-06, 12/19)
+      tags:
+      - 관리자 · 인증
+      parameters:
+      - name: t
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      kind:
+                        type: string
+                        enum: [invite, reset]
+                      name:
+                        type: string
+                      email:
+                        type: string
+                      role:
+                        type: string
+                      expiresAt:
+                        type: string
+                        format: date-time
+        '404':
+          $ref: '#/components/responses/E404'
+        '410':
+          description: INVITE_USED · INVITE_EXPIRED
+      security: []
+      x-policy: A-06
+      x-screen: D-00
+    post:
+      summary: 링크에서 비밀번호 정하기 → 바로 로그인
+      description: 비밀번호 10자 이상 · 영문과 숫자 포함 · 이메일 아이디 포함 금지. 링크는 한 번만. 다른 곳에 열려 있던 로그인은 끊습니다. CSRF 헤더 없이 부를 수 있습니다(토큰이 본문에 있음)
+      tags:
+      - 관리자 · 인증
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token:
+                  type: string
+                password:
+                  type: string
+                  format: password
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Admin'
+        '404':
+          $ref: '#/components/responses/E404'
+        '410':
+          description: INVITE_USED · INVITE_EXPIRED
+      security: []
+      x-policy: A-06
+      x-screen: D-00
+  /api/admin/v1/admins:
+    get:
+      summary: 담당자 목록 (전체 권한만)
+      description: 쓰는 중 → 초대함(비밀번호 아직) → 사용 중지 순
+      tags:
+      - 관리자 · 담당자
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StaffAdmin'
+        '403':
+          $ref: '#/components/responses/E403'
+      security:
+      - admin: []
+      x-policy: A-06
+      x-screen: D-16
+    post:
+      summary: 담당자 초대 (전체 권한만)
+      description: 가입 화면은 없습니다. 이름 · 이메일 · 권한을 넣으면 1회용 링크(INVITE_HOURS, 기본 72시간)가 담긴 메일이 갑니다. 같은 이메일은 409 IN_USE. 개발 모드에서만 devLink를 돌려줍니다
+      tags:
+      - 관리자 · 담당자
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, role]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                role:
+                  type: string
+                  enum: [owner, manager, viewer]
+      responses:
+        '201':
+          description: 초대함
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StaffAdmin'
+        '409':
+          $ref: '#/components/responses/E409'
+      security:
+      - admin: []
+      x-policy: A-06
+      x-screen: D-16
+  /api/admin/v1/admins/{id}:
+    patch:
+      summary: 담당자 이름 · 권한 · 사용 중지 (전체 권한만)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      description: 권한을 바꾸거나 중지하면 그 사람의 로그인이 바로 끊깁니다. 내 권한 · 상태는 못 바꿈(409 SELF). 전체 권한이 한 명도 안 남게는 못 바꿈(409 LAST_OWNER)
+      tags:
+      - 관리자 · 담당자
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                role:
+                  type: string
+                  enum: [owner, manager, viewer]
+                status:
+                  type: string
+                  enum: [active, disabled]
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StaffAdmin'
+        '409':
+          $ref: '#/components/responses/E409'
+      security:
+      - admin: []
+      x-policy: A-06
+      x-screen: D-16
+    delete:
+      summary: 초대 취소 (아직 들어온 적 없는 분만)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      description: 한 번이라도 쓴 담당자는 작업 기록 때문에 지우지 않고 사용 중지로 둡니다(409 IN_USE)
+      tags:
+      - 관리자 · 담당자
+      responses:
+        '204':
+          description: 취소함
+        '409':
+          $ref: '#/components/responses/E409'
+      security:
+      - admin: []
+      x-policy: A-06
+      x-screen: D-16
+  /api/admin/v1/admins/{id}:resend:
+    post:
+      summary: 초대 다시 보내기 · 비밀번호 재설정 메일
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      description: 비밀번호를 아직 안 정한 분이면 초대(kind invite), 쓰는 중인 분이면 재설정(kind reset). 이전 링크는 무효
+      tags:
+      - 관리자 · 담당자
+      responses:
+        '200':
+          description: 보냄
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      kind:
+                        type: string
+                        enum: [invite, reset]
+                      expiresAt:
+                        type: string
+                        format: date-time
+                      mailed:
+                        type: boolean
+        '422':
+          description: ADMIN_DISABLED
+      security:
+      - admin: []
+      x-policy: A-06
+      x-screen: D-16
   /api/admin/v1/dashboard:
     get:
       summary: 대시보드
@@ -3078,6 +3315,35 @@ components:
           enum:
           - done
           - failed
+    StaffAdmin:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [owner, manager, viewer]
+        status:
+          type: string
+          enum: [invited, active, disabled]
+          description: invited = 초대함(비밀번호 아직) · active = 쓰는 중 · disabled = 사용 중지
+        isMe:
+          type: boolean
+        invitedAt:
+          type: string
+          format: date-time
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+        inviteExpiresAt:
+          type: string
+          format: date-time
+          nullable: true
     RoyaltyMonth:
       type: object
       properties:

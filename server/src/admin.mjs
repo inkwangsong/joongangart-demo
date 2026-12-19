@@ -8,6 +8,7 @@ import { csvText, parseCsv } from '../../lib/csv.mjs';
 import { zipBytes } from '../../lib/zip.mjs';
 import { renderPreviews } from './more.mjs';
 import ExcelJS from 'exceljs';
+import { createHash, randomBytes } from 'node:crypto';
 
 const P = '/api/admin/v1';
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -25,16 +26,128 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
     const { email, password } = await h.body(c);
     const [u] = await db.query('select * from admin_user where email=$1', [String(email || '')]);
     const log = (ok) => db.query('insert into admin_login_log(email,ok,ip,ua) values($1,$2,$3,$4)', [String(email || ''), ok, h.ip(c), c.req.header('user-agent') || null]);
+    if (u && u.status !== 'active') { await log(false); throw E.auth(); }   // 초대만 받고 비밀번호를 안 정했거나, 사용 중지된 담당자 (A-06)
     if (u?.locked_until && new Date(u.locked_until) > new Date()) { await log(false); throw new ApiError(423, 'ADMIN_LOCKED', '로그인 5회 실패로 30분 동안 잠겼습니다'); }
     if (!u || !checkPw(String(password || ''), u.pw_hash)) {
       if (u) await db.query("update admin_user set fail_count = fail_count + 1, locked_until = case when fail_count + 1 >= 5 then now() + interval '30 minutes' else null end where id=$1", [u.id]);
       await log(false); throw E.auth();
     }
-    await db.query('update admin_user set fail_count=0, locked_until=null where id=$1', [u.id]); await log(true);
+    await db.query('update admin_user set fail_count=0, locked_until=null, last_login_at=now() where id=$1', [u.id]); await log(true);
     await h.login(c, 'admin', u.id, 8 * 3600);
     return h.ok(c, { email: u.email, name: u.name, role: u.role });
   });
   app.post(`${P}/auth/logout`, async (c) => { await h.logout(c, 'admin'); return c.body(null, 204); });
+
+  // ── 담당자 (A-06, 12/19) — 가입 화면 없음. 전체 권한(owner)이 초대하고, 받은 사람이 1회용 링크에서 비밀번호를 정합니다 ──
+  const ROLES = ['owner', 'manager', 'viewer'];
+  const ROLE_KO = { owner: '전체 권한', manager: '악보 등록 · 주문 조회', viewer: '보기만' };
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const tokenHash = (t) => createHash('sha256').update(String(t)).digest('hex');
+  const adminOut = (u, me) => ({ id: u.id, name: u.name, email: u.email, role: u.role, status: u.status, isMe: u.id === me,
+    invitedAt: u.created_at, lastLoginAt: u.last_login_at, inviteExpiresAt: u.invite_expires || null });
+  const listAdmins = (me) => db.query(`select u.*, (select max(expires_at) from admin_invite i where i.admin_id=u.id and i.used_at is null and i.revoked_at is null and i.expires_at > now()) invite_expires
+    from admin_user u order by case u.status when 'active' then 0 when 'invited' then 1 else 2 end, u.id`).then((rs) => rs.map((u) => adminOut(u, me)));
+  /** 1회용 링크를 새로 만듭니다 — 같은 사람에게 남아 있던 링크는 모두 무효 */
+  async function issueLink(q, a, u, kind) {
+    await q.query('update admin_invite set revoked_at=now() where admin_id=$1 and used_at is null and revoked_at is null', [u.id]);
+    const token = randomBytes(32).toString('base64url');
+    const [i] = await q.query(`insert into admin_invite(admin_id,kind,token_hash,expires_at,created_by) values($1,$2,$3,now() + make_interval(hours => $4),$5) returning expires_at`, [u.id, kind, tokenHash(token), cfg.inviteHours, a.aid]);
+    const link = `${cfg.adminUrl}#/invite?t=${token}`;
+    const r = await mail.send({ to: u.email, subject: kind === 'invite' ? `[중앙아트 관리자] ${u.name} 님, 담당자로 초대되었습니다` : `[중앙아트 관리자] ${u.name} 님, 비밀번호를 다시 정해 주세요`,
+      text: `${u.name} 님, 안녕하세요.\n${a.name} 님이 ${kind === 'invite' ? `중앙아트 관리자 화면에 「${ROLE_KO[u.role]}」 권한으로 초대했습니다` : '비밀번호 재설정을 요청했습니다'}.\n아래 링크에서 비밀번호를 정하면 바로 들어올 수 있습니다. 링크는 ${cfg.inviteHours}시간 동안, 한 번만 쓸 수 있습니다.\n${link}\n\n요청한 적이 없다면 이 메일은 무시해 주세요.` });
+    return { expiresAt: i.expires_at, mailed: !!r.ok, ...(cfg.dev ? { devLink: link } : {}) };   // 링크 원문은 개발 모드에서만 돌려줍니다(시험용)
+  }
+  const oneAdmin = async (q, id) => { const [u] = await q.query('select * from admin_user where id=$1 for update', [id]); if (!u) throw E.notFound('없는 담당자입니다'); return u; };
+  /** 전체 권한이 한 명도 안 남게 되는 변경은 막습니다 */
+  const keepOwner = async (q, u) => { if (u.role !== 'owner' || u.status !== 'active') return; const [{ n }] = await q.query("select count(*)::int n from admin_user where role='owner' and status='active' and id<>$1", [u.id]); if (!n) throw E.conflict('LAST_OWNER', '전체 권한 담당자가 한 명은 있어야 합니다 — 다른 분을 먼저 전체 권한으로 바꿔 주세요'); };
+
+  app.get(`${P}/admins`, async (c) => { const a = await h.admin(c, 'owner'); return h.ok(c, await listAdmins(a.aid)); });
+  app.post(`${P}/admins`, async (c) => {
+    const a = await h.admin(c, 'owner'); const b = await h.body(c);
+    const name = String(b.name || '').trim(); const email = String(b.email || '').trim().toLowerCase(); const role = b.role || 'viewer';
+    if (!name) throw E.validation('이름을 적어 주세요', 'name');
+    if (!EMAIL.test(email)) throw E.validation('이메일 형식을 확인해 주세요', 'email');
+    if (!ROLES.includes(role)) throw E.validation('권한은 owner · manager · viewer 중 하나입니다', 'role');
+    const out = await db.tx(async (q) => {
+      const [dup] = await q.query('select status from admin_user where lower(email)=$1', [email]);
+      if (dup) throw E.conflict('IN_USE', dup.status === 'invited' ? '이미 초대한 이메일입니다 — 목록에서 「초대 다시 보내기」를 써 주세요' : '이미 등록된 이메일입니다');
+      const [u] = await q.query("insert into admin_user(email,name,role,status,invited_by) values($1,$2,$3,'invited',$4) returning *", [email, name, role, a.aid]);
+      await h.audit(q, a, `admin:${u.id}`, 'invite', null, { name, email, role });
+      return { u, link: await issueLink(q, a, u, 'invite') };
+    });
+    return h.ok(c, { ...adminOut(out.u, a.aid), inviteExpiresAt: out.link.expiresAt, mailed: out.link.mailed, ...(out.link.devLink ? { devLink: out.link.devLink } : {}) }, 201);
+  });
+  /** 초대 다시 보내기(아직 비밀번호를 안 정한 분) · 비밀번호 재설정 메일(쓰는 중인 분) — 이전 링크는 무효 */
+  app.post(`${P}/admins/:id{[0-9]+:resend}`, async (c) => {
+    const a = await h.admin(c, 'owner'); const id = parseInt(c.req.param('id'), 10);
+    const out = await db.tx(async (q) => {
+      const u = await oneAdmin(q, id);
+      if (u.status === 'disabled') throw E.rule('ADMIN_DISABLED', '사용 중지된 담당자입니다 — 먼저 다시 쓰기로 바꿔 주세요');
+      const kind = u.status === 'invited' ? 'invite' : 'reset';
+      await h.audit(q, a, `admin:${u.id}`, kind === 'invite' ? 'invite_resend' : 'password_reset', null, null);
+      return { kind, ...(await issueLink(q, a, u, kind)) };
+    });
+    return h.ok(c, out);
+  });
+  app.patch(`${P}/admins/:id`, async (c) => {
+    const a = await h.admin(c, 'owner'); const id = Number(c.req.param('id')); const b = await h.body(c);
+    const out = await db.tx(async (q) => {
+      const u = await oneAdmin(q, id); const next = { ...u };
+      if ('name' in b) { next.name = String(b.name || '').trim(); if (!next.name) throw E.validation('이름을 적어 주세요', 'name'); }
+      if ('role' in b) { if (!ROLES.includes(b.role)) throw E.validation('권한은 owner · manager · viewer 중 하나입니다', 'role'); next.role = b.role; }
+      if ('status' in b) {
+        if (!['active', 'disabled'].includes(b.status)) throw E.validation('상태는 active(쓰는 중) · disabled(사용 중지)입니다', 'status');
+        if (b.status === 'active' && u.status === 'invited') throw E.rule('VALIDATION', '아직 비밀번호를 정하지 않은 분입니다 — 초대를 다시 보내 주세요');
+        if (u.status !== 'invited') next.status = b.status;
+      }
+      if (id === a.aid && (next.role !== u.role || next.status !== u.status)) throw E.conflict('SELF', '내 권한과 상태는 직접 바꿀 수 없습니다 — 다른 전체 권한 담당자에게 부탁해 주세요');
+      if (next.role !== u.role || next.status !== u.status) await keepOwner(q, u);
+      await q.query('update admin_user set name=$2, role=$3, status=$4 where id=$1', [id, next.name, next.role, next.status]);
+      if (next.role !== u.role || next.status !== u.status) await h.revokeAll(q, 'admin', id);   // 권한이 바뀌거나 중지되면 열려 있던 로그인을 바로 끊습니다
+      if (next.status === 'disabled') await q.query('update admin_invite set revoked_at=now() where admin_id=$1 and used_at is null and revoked_at is null', [id]);
+      await h.audit(q, a, `admin:${id}`, 'update', { name: u.name, role: u.role, status: u.status }, { name: next.name, role: next.role, status: next.status });
+      return next;
+    });
+    return h.ok(c, adminOut(out, a.aid));
+  });
+  /** 지우기는 초대만 하고 아직 들어온 적 없는 분만 — 한 번이라도 쓴 분은 작업 기록이 남아 있어 「사용 중지」로 둡니다 */
+  app.delete(`${P}/admins/:id`, async (c) => {
+    const a = await h.admin(c, 'owner'); const id = Number(c.req.param('id'));
+    await db.tx(async (q) => {
+      const u = await oneAdmin(q, id);
+      if (u.status !== 'invited') throw E.conflict('IN_USE', '한 번이라도 쓴 담당자는 지우지 않고 「사용 중지」로 둡니다 — 누가 무엇을 했는지 기록이 남아야 합니다');
+      await q.query('delete from admin_invite where admin_id=$1', [id]); await q.query('delete from admin_user where id=$1', [id]);
+      await h.audit(q, a, `admin:${id}`, 'invite_cancel', { name: u.name, email: u.email, role: u.role }, null);
+    });
+    return c.body(null, 204);
+  });
+  /** 초대 · 재설정 링크 확인 — 로그인 전에 부릅니다. 이름 · 이메일 · 권한만 보여 줍니다 */
+  const liveLink = async (q, token, lock = false) => {
+    const [i] = await q.query(`select i.*, u.name, u.email, u.role, u.status from admin_invite i join admin_user u on u.id=i.admin_id where i.token_hash=$1${lock ? ' for update of i' : ''}`, [tokenHash(token || '')]);
+    if (!i) throw E.notFound('링크를 찾을 수 없습니다 — 메일의 링크를 그대로 열어 주세요');
+    if (i.used_at) throw new ApiError(410, 'INVITE_USED', '이미 쓴 링크입니다 — 로그인 화면에서 들어와 주세요');
+    if (i.revoked_at || new Date(i.expires_at) < new Date() || i.status === 'disabled') throw new ApiError(410, 'INVITE_EXPIRED', '기간이 지났거나 새 링크가 나간 링크입니다 — 담당자 관리자에게 다시 보내 달라고 해 주세요');
+    return i;
+  };
+  app.get(`${P}/auth/invite`, async (c) => {
+    const i = await liveLink(db, c.req.query('t'));
+    return h.ok(c, { kind: i.kind, name: i.name, email: maskEmail(i.email), role: i.role, expiresAt: i.expires_at });
+  });
+  app.post(`${P}/auth/invite`, async (c) => {
+    const b = await h.body(c); const pw = String(b.password || '');
+    if (pw.length < 10 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) throw E.validation('비밀번호는 10자 이상, 영문과 숫자를 함께 넣어 주세요', 'password');
+    const u = await db.tx(async (q) => {
+      const i = await liveLink(q, b.token, true);
+      if (pw.toLowerCase().includes(i.email.split('@')[0].toLowerCase())) throw E.validation('비밀번호에 이메일 아이디를 넣지 말아 주세요', 'password');
+      await q.query('update admin_invite set used_at=now() where id=$1', [i.id]);
+      await q.query("update admin_user set pw_hash=$2, status='active', fail_count=0, locked_until=null where id=$1", [i.admin_id, hashPw(pw)]);
+      await h.revokeAll(q, 'admin', i.admin_id);   // 재설정이면 다른 곳에 열려 있던 로그인을 끊습니다
+      await h.audit(q, { aid: i.admin_id }, `admin:${i.admin_id}`, i.kind === 'invite' ? 'invite_accept' : 'password_set', null, null);
+      return i;
+    });
+    await h.login(c, 'admin', u.admin_id, 8 * 3600);
+    return h.ok(c, { email: u.email, name: u.name, role: u.role });
+  });
 
   // ── 악보 ──
   const scoreOut = async (code) => {

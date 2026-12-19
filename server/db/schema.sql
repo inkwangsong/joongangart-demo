@@ -217,3 +217,15 @@ create table royalty_payee (
   primary key (month, payee_id)
 );
 create index royalty_payee_payee on royalty_payee(payee_id, month desc);
+
+-- 12/19 관리자 담당자 초대 (A-06) — 가입 화면은 없습니다. 전체 권한(owner)이 설정 › 담당자에서 이름 · 이메일 · 권한을 넣고 초대하면,
+--   받은 사람이 메일의 1회용 링크(72시간)에서 비밀번호를 정해 들어옵니다. 비밀번호 재설정도 같은 링크 방식(kind = reset)
+alter table admin_user alter column pw_hash drop not null;
+alter table admin_user add column status text not null default 'active' check (status in ('invited','active','disabled'));
+alter table admin_user add column invited_by int, add column created_at timestamptz not null default now(), add column last_login_at timestamptz;
+create table admin_invite (
+  id serial primary key, admin_id int not null references admin_user(id), kind text not null default 'invite' check (kind in ('invite','reset')),
+  token_hash text not null unique, expires_at timestamptz not null, used_at timestamptz, revoked_at timestamptz,
+  created_by int, created_at timestamptz not null default now()
+);
+create index admin_invite_admin on admin_invite(admin_id);

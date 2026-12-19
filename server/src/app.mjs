@@ -25,7 +25,7 @@ export function createApp({ db, cfg, adapters }) {
 
   // 바꾸는 요청은 X-CSRF-Token 헤더가 쿠키 값과 같아야 합니다(로그인 · 바깥 통지 제외)
   app.use('/api/*', async (c, next) => {
-    const open = /\/auth\/(login|cafe24)|^\/api\/hooks\/|^\/api\/dev\//.test(c.req.path);
+    const open = /\/auth\/(login|cafe24|invite)|^\/api\/hooks\/|^\/api\/dev\//.test(c.req.path);
     if (!open && !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) {
       const a = getCookie(c, CSRF_COOKIE); const b = c.req.header('x-csrf-token');
       if (!a || !b || !safeEq(a, b)) throw E.forbidden('요청을 확인할 수 없습니다 — 새로고침 후 다시 시도해 주세요');
@@ -65,7 +65,7 @@ export function createApp({ db, cfg, adapters }) {
     /** 관리자 — 화면에서 버튼을 숨기는 것과 별개로 API마다 권한을 확인합니다 (A-01). 권한은 쿠키가 아니라 지금 DB 값으로 봅니다 */
     admin: async (c, role = 'viewer') => {
       const s = await live('admin', sidOf(c, 'admin')); if (!s) throw E.auth();
-      const [u] = await db.query('select id, role, name from admin_user where id=$1', [s.subject_id]); if (!u) throw E.auth();
+      const [u] = await db.query("select id, role, name from admin_user where id=$1 and status='active'", [s.subject_id]); if (!u) throw E.auth();   // 사용 중지된 담당자는 바로 끊깁니다 (A-06)
       if (RANK[u.role] < RANK[role]) throw E.forbidden();
       return { aid: u.id, role: u.role, name: u.name };
     },

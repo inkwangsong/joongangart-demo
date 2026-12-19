@@ -601,3 +601,45 @@ test('저작권료 이월 상계 — 0원 이하인 달은 지급 0원, 모자�
   const t = pdfText(pdf.bytes, '700101'); assert.ok(t.includes('이월 차감') && t.includes('2098-02'), '명세서에 차감 줄');
   const csv = (await ow.get('/api/admin/v1/royalty/2098-04/export.csv')).bytes.toString('utf8'); assert.ok(csv.includes('이월 차감(2098-02부터)'));
 });
+
+test('담당자 초대 — 가입 화면 없이 owner가 초대 · 1회용 링크로 비밀번호 · 권한 변경과 중지는 바로 효력 (A-06, 12/19)', async () => {
+  const ow = await admin('owner'); const mg = await admin('manager');
+  assert.equal((await mg.get('/api/admin/v1/admins')).status, 403, 'owner만');
+  assert.equal(code(await ow.post('/api/admin/v1/admins', { json: { name: '김직원', email: 'bad', role: 'viewer' } })), 'VALIDATION');
+  const before = adapters.mail.outbox.length;
+  let r = await ow.post('/api/admin/v1/admins', { json: { name: '김직원', email: 'Staff1@Joongangart.com', role: 'viewer' } });
+  assert.equal(r.status, 201, JSON.stringify(r.json)); const inv = r.json.data;
+  assert.equal(inv.status, 'invited'); assert.equal(inv.email, 'staff1@joongangart.com'); assert.equal(adapters.mail.outbox.length, before + 1);
+  const mailText = adapters.mail.outbox.at(-1).text; assert.ok(mailText.includes(inv.devLink) && mailText.includes('보기만'));
+  assert.equal(code(await ow.post('/api/admin/v1/admins', { json: { name: '김직원', email: 'staff1@joongangart.com' } })), 'IN_USE');
+  const token = new URL(inv.devLink.replace('#/invite?', '?')).searchParams.get('t');
+  assert.equal(code(await client().post('/api/admin/v1/auth/login', { json: { email: inv.email, password: 'whatever123' } })), 'AUTH_REQUIRED', '비밀번호를 정하기 전에는 못 들어온다');
+  const s = client(); const peek = (await s.get(`/api/admin/v1/auth/invite?t=${token}`)).json.data;
+  assert.deepEqual([peek.kind, peek.name, peek.role], ['invite', '김직원', 'viewer']); assert.ok(peek.email.includes('*'));
+  assert.equal(code(await s.post('/api/admin/v1/auth/invite', { json: { token, password: 'short1' } })), 'VALIDATION');
+  r = await s.post('/api/admin/v1/auth/invite', { json: { token, password: 'Choir2027pass' } }); assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal((await s.get('/api/admin/v1/orders')).status, 200, '비밀번호를 정하면 바로 로그인');
+  assert.equal(code(await client().post('/api/admin/v1/auth/invite', { json: { token, password: 'Another2027x' } })), 'INVITE_USED', '링크는 한 번만');
+  const s2 = client(); assert.equal((await s2.post('/api/admin/v1/auth/login', { json: { email: 'staff1@joongangart.com', password: 'Choir2027pass' } })).status, 200);
+  assert.equal((await s.post('/api/admin/v1/scores', { json: { code: 'ZZ00001', title: 'x' } })).status, 403);
+  await ow.patch(`/api/admin/v1/admins/${inv.id}`, { json: { role: 'manager' } });
+  assert.equal((await s.get('/api/admin/v1/orders')).status, 401, '권한이 바뀌면 열려 있던 로그인이 끊긴다');
+  await ow.patch(`/api/admin/v1/admins/${inv.id}`, { json: { status: 'disabled' } });
+  assert.equal(code(await client().post('/api/admin/v1/auth/login', { json: { email: 'staff1@joongangart.com', password: 'Choir2027pass' } })), 'AUTH_REQUIRED', '사용 중지되면 못 들어온다');
+  assert.equal(code(await ow.del(`/api/admin/v1/admins/${inv.id}`)), 'IN_USE', '한 번 쓴 분은 지우지 않고 중지');
+  const list = (await ow.get('/api/admin/v1/admins')).json.data; const me = list.find((x) => x.isMe);
+  assert.equal(list.find((x) => x.id === inv.id).status, 'disabled'); assert.ok(list.find((x) => x.id === inv.id).lastLoginAt);
+  assert.equal(code(await ow.patch(`/api/admin/v1/admins/${me.id}`, { json: { role: 'viewer' } })), 'SELF');
+  // 재설정 · 초대 다시 보내기 · 초대 취소
+  await ow.patch(`/api/admin/v1/admins/${inv.id}`, { json: { status: 'active' } });
+  r = await ow.post(`/api/admin/v1/admins/${inv.id}:resend`); assert.equal(r.json.data.kind, 'reset');
+  const t2 = new URL(r.json.data.devLink.replace('#/invite?', '?')).searchParams.get('t');
+  r = await ow.post('/api/admin/v1/admins', { json: { name: '박대기', email: 'wait@joongangart.com', role: 'manager' } }); const w = r.json.data;
+  const old = new URL(w.devLink.replace('#/invite?', '?')).searchParams.get('t');
+  r = await ow.post(`/api/admin/v1/admins/${w.id}:resend`); assert.equal(r.json.data.kind, 'invite');
+  assert.equal((await client().get(`/api/admin/v1/auth/invite?t=${old}`)).json.error.code, 'INVITE_EXPIRED', '새 링크가 나가면 옛 링크는 무효');
+  assert.equal((await ow.del(`/api/admin/v1/admins/${w.id}`)).status, 204);
+  assert.equal((await client().post('/api/admin/v1/auth/invite', { json: { token: t2, password: 'Reset2027pass' } })).status, 200);
+  const audit = await db.query("select action from audit_log where target=$1 order by id", [`admin:${inv.id}`]);
+  assert.deepEqual(audit.map((x) => x.action), ['invite', 'invite_accept', 'update', 'update', 'update', 'password_reset', 'password_set']);
+});
