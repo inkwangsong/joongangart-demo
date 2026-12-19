@@ -159,7 +159,7 @@ test('발급 — 모든 면 워터마크 · 여는 암호 · 회차 · 10분 주
 });
 
 test('가사 TXT — BOM · CRLF · 빈 줄 = 슬라이드, 파일 안에 주문번호 · 구매자가 없다 (P-12)', async () => {
-  const c = await member(1); const o = await paidOrder(c, [{ code: 'JA52001', copies: 5 }, { code: 'CV27006', copies: 20 }, { code: 'GN30012', copies: 5 }]);
+  const c = await member(1); const o = await paidOrder(c, [{ code: 'JA52001', copies: 5 }, { code: 'CV27006', copies: 20 }, { code: 'PN26003', copies: 5 }]);
   const items = (await c.get(`/api/v1/orders/${o.orderNo}`)).json.data.items;
   const one = await c.get(`/api/v1/library/items/${items[0].id}/lyrics.txt`); assert.equal(one.status, 200);
   assert.deepEqual([...one.bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
@@ -174,7 +174,7 @@ test('가사 TXT — BOM · CRLF · 빈 줄 = 슬라이드, 파일 안에 주문
 });
 
 test('묶어 받기 — 곡마다 워터마크 · 발급 기록은 곡마다 · 곡 수 제한 (DL-07 · S-07)', async () => {
-  const c = await member(1); const o = await paidOrder(c, [{ code: 'JA52001', copies: 30 }, { code: 'GN30012', copies: 12 }]);
+  const c = await member(1); const o = await paidOrder(c, [{ code: 'JA52001', copies: 30 }, { code: 'PN26003', copies: 12 }]);
   const ovm = (await c.get(`/api/v1/orders/${o.orderNo}`)).json.data; const items = ovm.items; const pw = ovm.pdfPassword;
   const r = await c.post('/api/v1/library/merge', { json: { items: items.map((i) => i.id), cover: true, withLyrics: true } }); assert.equal(r.status, 200, JSON.stringify(r.json));
   const f = await c.get(r.json.data.url); assert.equal(pdfPages(f.bytes, pw), 5);   // 목록 1 + 2 + 2

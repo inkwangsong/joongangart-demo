@@ -17,7 +17,7 @@ npm run dev     # http://localhost:3000/sheet.html — 내장 DB에 예시 데�
 | 파일 | 내용 |
 |---|---|
 | `db/schema.sql` | 테이블 31개 (PostgreSQL). 복사해 두는 칸 · 유일 조건 · 상태 값 포함 |
-| `db/seed.mjs` · `seed-data.json` | 시안과 같은 악보 29곡 · 가사 10곡 · 권리자 13명 · 요율, 개발용 관리자 3명 |
+| `db/seed.mjs` · `seed-data.json` | 시안과 같은 악보 29곡 · 가사 21곡(노래가 있는 곡 전부) · 권리자 13명 · 요율, 개발용 관리자 3명 |
 | `src/core.mjs` | DB 연결(pg / PGlite) · 오류 코드 · 서명 토큰 · 비밀번호 해시 · 생년월일 암호화 |
 | `src/app.mjs` | 앱 조립 — 오류 응답 · 세션 · CSRF · 권한 확인 |
 | `src/customer.mjs` | 고객 API — 로그인 · 동의 · 목록 · 장바구니 · **주문 · 결제 확정 · 발급 · 묶어 받기 · 가사 TXT** |
