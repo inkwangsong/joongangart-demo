@@ -203,3 +203,7 @@ create index on download_log (issue_id);
 create index on orders (paid_at);
 create index on order_item (refunded_at);
 create index on pii_view_log (admin_id, at);
+
+-- ── 12/19 결정 — PDF 여는 암호를 주문마다 무작위 6자리로 (전: 주문번호 뒤 6자리, 순번이라 추측 가능) · 법인 권리자 ──
+alter table orders add column pdf_pw text;       -- 주문 때 만듦. 고객 악보함 · 주문 내역 · 다운로드 창 · 메일, 관리자 주문 상세(manager 이상)에서 봄
+alter table payee add column kind text not null default 'person' check (kind in ('person','company'));   -- company = 법인 · 단체: 명세서를 암호 없이 보냄

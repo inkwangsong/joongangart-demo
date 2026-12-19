@@ -439,6 +439,7 @@ function ordersFromApi(list, buyer) {
       state: o.status === 'refunded' ? '환불완료' : '결제완료', dl: o.items.filter((i) => i.downloaded).length, items };
   });
   LIVE.items = {}; out.slice().reverse().forEach((o) => o.items.forEach((i) => { LIVE.items[i.p.code] = i.itemId; }));
+  LIVE.pw = Object.fromEntries(list.filter((o) => o.pdfPassword).map((o) => [o.orderNo, o.pdfPassword]));   // 서버가 정한 주문별 암호 (12/19)
   return out;
 }
 /* 한 곡(또는 여러 곡)을 자막 프로그램용 TXT 글로 — 줄바꿈은 윈도우식(CRLF) */
@@ -704,6 +705,9 @@ const BANKS = [
   '국민 049701-04-053707', '우리 1005-902-916457',
   '예금주 (주)중앙아트 제이앤에이뮤직',
 ];
+
+/* PDF 여는 암호 — 실서비스는 주문 때 서버가 무작위 6자리를 정해 저장합니다(DL-05, 12/19). 시안은 주문번호로 늘 같은 6자리를 만듭니다 */
+const pdfPwOf = (no) => { if (LIVE.pw && LIVE.pw[no]) return LIVE.pw[no]; let x = 7; for (const ch of String(no)) x = (x * 131 + ch.charCodeAt(0)) % 1000003; return String(x % 1000000).padStart(6, '0'); };
 
 /* 시연용 테스트 계정 */
 const TEST_ID = 'christian123@gmail.com';
@@ -8432,11 +8436,11 @@ function DownModal({ r, onClose, onIssued, onError }) {
           <Lock size={14} />
           <div>
             <b>이 파일에는 암호가 걸려 있습니다</b>
-            <span>여는 암호는 <b>주문번호 뒤 6자리</b> — <code>{String(r.no).slice(-6)}</code> 입니다.
-              주문 내역과 발급 안내 메일에도 같이 적혀 있습니다.</span>
+            <span>이 주문의 여는 암호는 <code>{pdfPwOf(r.no)}</code> 입니다 — 주문마다 다릅니다.
+              내 악보함 · 주문 내역 · 주문 메일에서 언제든 다시 볼 수 있습니다.</span>
           </div>
           <button type="button" className="jm-md-copy" onClick={() => {
-            const pw = String(r.no).slice(-6);
+            const pw = pdfPwOf(r.no);
             (navigator.clipboard?.writeText(pw) || Promise.reject()).then(() => setPwCopied(true), () => setPwCopied(false));
           }}>{pwCopied ? <><Check size={13} /> 복사했습니다</> : <><Copy size={13} /> 암호 복사</>}</button>
         </div>
@@ -9013,7 +9017,7 @@ export default function JoongangArtDigitalSheet() {
         <PreviewModal p={preview} onClose={() => setPreview(null)}
           onBuy={(prod) => { setOpenId(prod.id); go('detail'); }} />
       )}
-      {down && <DownModal r={down} onClose={() => setDown(null)} onIssued={() => { setToast({ msg: '파일을 만들었습니다 — 여는 암호는 주문번호 뒤 6자리입니다.' }); reloadOrders(); }} onError={(m) => setToast({ msg: m })} />}
+      {down && <DownModal r={down} onClose={() => setDown(null)} onIssued={() => { setToast({ msg: `파일을 만들었습니다 — 여는 암호는 ${pdfPwOf(down.no)}입니다.` }); reloadOrders(); }} onError={(m) => setToast({ msg: m })} />}
     </div>
     </WishCtx.Provider>
   );

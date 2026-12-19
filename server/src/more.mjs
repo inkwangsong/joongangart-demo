@@ -16,9 +16,9 @@ const SITE_KEYS = ['home', 'menu', 'banners', 'collections'];
 export const SETTING_DEFAULTS = {
   company: { name: '중앙아트 J&A MUSIC', tel: '', mail: '' },
   mergeLimit: 20, wishMax: 200,
-  pdfPasswordRule: 'orderNoLast6',                                   // DL-05
+  pdfPasswordRule: 'random6',                                        // DL-05 — 주문마다 무작위 6자리 (12/19 확정. 전: orderNoLast6)
   royaltyRates: { '작곡': 8, '작사': 2, '작사 · 작곡': 10, '편곡': 5, '원곡': 3 },   // 역할 요율 기본값 (S-04)
-  downloadWatch: { mult: 2, places: 3 },                              // D-12 판정: 다운로드 > 구입 부수 × mult, 접속 곳 ≥ places. 둘 다 주의 · 하나 관찰 (12/19 — 전: 발급 횟수 5 · 10)
+  downloadWatch: { maxDownloads: 5, places: 3 },                      // D-12 판정: 다운로드 > maxDownloads, 접속 곳 ≥ places. 둘 다 주의 · 하나 관찰 (12/19 확정: 부수와 무관한 고정 기준 — 전: 다운로드 > 구입 부수 × 2)
   best: { range: '최근 3개월', n: 5 },
 };
 const id = (p) => `${p}_${randomBytes(6).toString('base64url')}`;
@@ -177,16 +177,18 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
     return h.ok(c, { month, paid: paid.amount, paidOrders: paid.n, refunded: ref.amount, refunds: ref.n, net: paid.amount - ref.amount, days: days.map((r) => ({ day: r.d, amount: r.amount, orders: r.orders })) });
   });
   app.get(`${P}/orders/:orderNo`, async (c) => {
-    await h.admin(c); const [o] = await db.query('select o.*, coalesce(o.buyer_name, m.name) as name, coalesce(o.buyer_email, m.email) as email from orders o join member m on m.id=o.member_id where o.order_no=$1', [c.req.param('orderNo')]); if (!o) throw E.notFound('없는 주문입니다');
+    const ad = await h.admin(c); const [o] = await db.query('select o.*, coalesce(o.buyer_name, m.name) as name, coalesce(o.buyer_email, m.email) as email from orders o join member m on m.id=o.member_id where o.order_no=$1', [c.req.param('orderNo')]); if (!o) throw E.notFound('없는 주문입니다');
     const items = await db.query('select id, score_code code, title_at_order "titleAtOrder", unit_price "unitPrice", copies, amount, status from order_item where order_no=$1 order by id', [o.order_no]);
     const issues = await db.query('select x.id, x.order_item_id "itemId", x.kind, x.round, x.file_version "fileVersion", x.at, (select count(*)::int from download_log d where d.issue_id=x.id) downloads from issue x where x.order_item_id = any($1) order by x.id', [items.map((i) => i.id)]);
     const refunds = await db.query('select amount, kind, reason, status, at from refund where order_no=$1 order by id', [o.order_no]);
     const requests = await db.query('select id, item_ids "itemIds", reason, status, at from refund_request where order_no=$1 order by id', [o.order_no]);
-    return h.ok(c, { orderNo: o.order_no, status: o.status, amount: o.amount, paidAt: o.paid_at, buyer: maskName(o.name), email: maskEmail(o.email), memberId: o.member_id, items, issues, refunds, refundRequests: requests });
+    return h.ok(c, { orderNo: o.order_no, status: o.status, amount: o.amount, paidAt: o.paid_at, buyer: maskName(o.name), email: maskEmail(o.email), memberId: o.member_id,
+      pdfPassword: ad.role === 'viewer' ? null : (o.pdf_pw || String(o.order_no).replace(/\D/g, '').slice(-6)),   // 전화 문의 때 운영이 바로 알려 줄 수 있게 — 조회만은 안 보임 (12/19)
+      items, issues, refunds, refundRequests: requests });
   });
   /** 다운로드 이력 (DL-04 · D-12) — 판정은 저장하지 않고 그때그때 기본 설정 기준으로 셉니다.
       주의 = 다운로드 > 구입 부수 × 배수 이고 접속 곳 ≥ 기준, 관찰 = 둘 중 하나. 접속 곳은 서로 다른 접속 주소(IP) 수로 셉니다 */
-  const verdictOf = (r, w) => { const over = r.downloads > r.copies * w.mult; const many = r.ips >= w.places; return over && many ? 'high' : over || many ? 'watch' : null; };
+  const verdictOf = (r, w) => { const over = r.downloads > (w.maxDownloads ?? 5); const many = r.ips >= w.places; return over && many ? 'high' : over || many ? 'watch' : null; };
   const LV = { watch: 1, high: 2 };
   /** 다운로드 이력 줄 — 잘라 읽지 않습니다(12/19 — 전: 최근 300 · 1000건만 봐서 오래된 주의 건이 빠짐). itemId · since로 좁힙니다 */
   const dlRows = ({ itemId, since } = {}) => db.query(`select i.id "itemId", o.order_no "orderNo", i.score_code "code", i.title_at_order title, i.copies, m.name,

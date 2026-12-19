@@ -183,8 +183,8 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
   });
 
   // ── 권리자 (S-12) — owner만 ──
-  const payeeOut = (p) => ({ id: p.id, name: p.name, email: p.email, hasBirth: !!p.birth_enc, status: p.status, memo: p.memo, source: p.source, songs: p.songs ?? 0,
-    contact: contactState({ status: p.status, email: p.email, hasBirth: !!p.birth_enc }) });   // 생년월일 값은 내려주지 않습니다
+  const payeeOut = (p) => ({ id: p.id, name: p.name, kind: p.kind || 'person', email: p.email, hasBirth: !!p.birth_enc, status: p.status, memo: p.memo, source: p.source, songs: p.songs ?? 0,
+    contact: contactState({ status: p.status, email: p.email, hasBirth: !!p.birth_enc, kind: p.kind }) });   // 생년월일 값은 내려주지 않습니다
   const PAYEES = 'select p.*, (select count(*)::int from score_right r where r.payee_id=p.id) songs from payee p';
   const plog = (q, a, p, what) => q.query('insert into payee_log(payee_id,name,what,by_admin) values($1,$2,$3,$4)', [p.id, p.name, what, a.aid]);
   const onePayee = async (id) => { const [p] = await db.query(`${PAYEES} where p.id=$1`, [Number(id) || 0]); if (!p) throw E.notFound('없는 권리자입니다'); return p; };
@@ -210,6 +210,7 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
       if ('email' in b && (b.email || null) !== p.email) { await q.query('update payee set email=$2 where id=$1', [p.id, b.email || null]); await plog(q, a, p, `이메일 ${p.email || '(없음)'} → ${b.email || '(지움)'}`); }
       if (b.birth) { await q.query('update payee set birth_enc=$2 where id=$1', [p.id, encPii(cfg.piiKey, b.birth)]); await plog(q, a, p, p.birth_enc ? '암호(생년월일) 바꿈' : '암호(생년월일) 등록'); }
       if ('memo' in b && b.memo !== p.memo) { await q.query('update payee set memo=$2 where id=$1', [p.id, b.memo || '']); await plog(q, a, p, '메모 수정'); }
+      if (b.kind && b.kind !== p.kind) { if (!['person', 'company'].includes(b.kind)) throw E.validation('개인 · 법인을 확인해 주세요', 'kind'); await q.query('update payee set kind=$2 where id=$1', [p.id, b.kind]); await plog(q, a, p, b.kind === 'company' ? '법인 · 단체로 바꿈(명세서 암호 없음)' : '개인으로 바꿈'); }
       if (b.status && b.status !== p.status) { if (!['active', 'stopped'].includes(b.status)) throw E.validation('상태를 확인해 주세요', 'status'); await q.query('update payee set status=$2 where id=$1', [p.id, b.status]); await plog(q, a, p, b.status === 'stopped' ? '보내기 중지' : '보내기 다시 켬'); }
     });
     return h.ok(c, payeeOut(await onePayee(p.id)));

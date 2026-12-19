@@ -1,13 +1,15 @@
 // 고객 API — /api/v1, 결제 통지 /api/hooks
 import { E, pack, unpack, kstDate, safeEq } from './core.mjs';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { watermark, mergeScores, protect } from './pdf.mjs';
 import { toLyricsTxt } from '../../lib/lyrics.mjs';
 
 const slidesOf = (text) => String(text || '').replace(/\r\n?/g, '\n').split(/\n\s*\n/).map((b) => b.split('\n').map((l) => l.trim()).filter(Boolean)).filter((b) => b.length);
 const creditOf = (arr) => String(arr || '').replace(/^arr\./i, 'Arr. by').trim();
-const pwOf = (orderNo) => orderNo.replace(/\D/g, '').slice(-6);            // 여는 암호 = 주문번호 뒤 6자리 (DL-05)
+/** 여는 암호 (DL-05) — 주문마다 무작위 6자리(orders.pdf_pw). 12/19 전에 만든 주문은 주문번호 뒤 6자리 그대로 (전 규칙) */
+const pwOf = (o) => o.pdf_pw || String(o.order_no).replace(/\D/g, '').slice(-6);
+const newPw = () => String(randomInt(0, 1e6)).padStart(6, '0');
 const safeName = (s) => String(s).replace(/[\\/:*?"<>|]/g, '_');
 const card = (s) => ({ code: s.code, title: s.title, arr: s.arr, book: s.book_code, cat: s.cat, voice: s.voice, price: s.price, minCopies: s.min_copies, status: s.status, pages: s.pages, hasLyrics: !!s.has_lyrics });
 const SCORE_SQL = 'select s.*, (l.score_code is not null) as has_lyrics from score s left join score_lyrics l on l.score_code = s.code';
@@ -110,7 +112,7 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     const out = await h.once(`order:${m.id}`, key, () => db.tx(async (q) => {
       const [{ n }] = await q.query("select nextval('order_seq')::int n");
       const orderNo = `${kstDate().replace(/-/g, '')}-${String(n).padStart(7, '0')}`;
-      await q.query('insert into orders(order_no,member_id,amount,agree_digital_at,buyer_name,buyer_email) values($1,$2,$3,now(),$4,$5)', [orderNo, m.id, amount, m.name, m.email]);
+      await q.query('insert into orders(order_no,member_id,amount,agree_digital_at,buyer_name,buyer_email,pdf_pw) values($1,$2,$3,now(),$4,$5,$6)', [orderNo, m.id, amount, m.name, m.email, newPw()]);
       for (const l of lines) await q.query('insert into order_item(order_no,score_code,title_at_order,arr_at_order,unit_price,copies,amount) values($1,$2,$3,$4,$5,$6,$7)', [orderNo, l.code, l.title, l.arr, l.unitPrice, l.copies, l.amount]);
       const goodname = lines.length > 1 ? `${lines[0].title} 외 ${lines.length - 1}곡` : lines[0].title;
       const res = { orderNo, amount, items: lines.map(({ arr, ...x }) => x), pg: pg.checkout({ orderNo, amount, goodname }) };
@@ -123,7 +125,7 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
   const orderView = async (o) => {
     const items = await db.query(`select i.*, exists(select 1 from issue x where x.order_item_id=i.id) downloaded from order_item i where i.order_no=$1 order by i.id`, [o.order_no]);
     return { orderNo: o.order_no, status: o.status, amount: o.amount, createdAt: o.created_at, paidAt: o.paid_at,
-      pdfPassword: ['paid', 'partially_refunded'].includes(o.status) ? pwOf(o.order_no) : null,
+      pdfPassword: ['paid', 'partially_refunded'].includes(o.status) ? pwOf(o) : null,
       items: items.map((i) => ({ id: i.id, code: i.score_code, titleAtOrder: i.title_at_order, unitPrice: i.unit_price, copies: i.copies, amount: i.amount, status: i.status, downloaded: i.downloaded })) };
   };
   app.get('/api/v1/orders', async (c) => {
@@ -190,7 +192,7 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
   }
 
   // ── 내 악보함 · 발급 ──
-  const OWNED = `select i.*, o.order_no, o.member_id, o.status order_status, s.title, s.arr, s.file_version, f.storage_key
+  const OWNED = `select i.*, o.order_no, o.member_id, o.status order_status, o.pdf_pw, s.title, s.arr, s.file_version, f.storage_key
     from order_item i join orders o on o.order_no=i.order_no join score s on s.code=i.score_code
     left join score_file f on f.score_code=s.code and f.version=s.file_version`;
   /** 산 사람인지 — 세션의 회원과 주문의 회원이 같은지 매번 확인합니다. 번호만 바꿔 부르면 403 */
@@ -209,7 +211,7 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     for (const r of rows) {
       const [{ n }] = await db.query('select count(*)::int n from issue where order_item_id=$1', [r.id]);
       const [ly] = await db.query('select 1 from score_lyrics where score_code=$1', [r.score_code]);
-      out.push({ itemId: r.id, code: r.score_code, title: r.title, orderNo: r.order_no, copies: r.copies, rounds: n, pdfPassword: pwOf(r.order_no), hasLyrics: !!ly });
+      out.push({ itemId: r.id, code: r.score_code, title: r.title, orderNo: r.order_no, copies: r.copies, rounds: n, pdfPassword: pwOf(r), hasLyrics: !!ly });
     }
     return h.ok(c, out);
   });
@@ -230,7 +232,7 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     const m = await h.member(c); const it = await ownedItem(m.id, c.req.param('itemId'));
     const kind = (await c.req.json().catch(() => ({}))).kind === 'print' ? 'print' : 'pdf';
     const one = await db.tx((q) => issueOne(q, it, m.name, kind));
-    try { await storage.put(one.key, await protect(await watermark(one.bytes, one.info), pwOf(it.order_no), cfg.pdfOwnerPw)); }
+    try { await storage.put(one.key, await protect(await watermark(one.bytes, one.info), pwOf(it), cfg.pdfOwnerPw)); }
     catch (err) {
       // 발급 실패 — 잡아 둔 회차 기록을 지웁니다. 남겨 두면 「다운로드함」이 되어 환불이 막힙니다 (12/19 검토 반영). 할 일 T-07로 관리자에게 알립니다
       await db.query('delete from issue where id=$1', [one.issueId]);
@@ -239,7 +241,7 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     }
     await db.query('update issue_fail set resolved_at=now() where score_code=$1 and resolved_at is null', [it.score_code]);   // 같은 곡이 다시 발급되면 풀림
     const fileName = `${safeName(it.title)}_${it.copies}부.pdf`;
-    return h.ok(c, { url: fileUrl({ k: one.key, n: fileName, i: one.issueId, m: m.id }), expiresAt: expiresAt(), fileName, password: pwOf(it.order_no), round: one.round, kind });
+    return h.ok(c, { url: fileUrl({ k: one.key, n: fileName, i: one.issueId, m: m.id }), expiresAt: expiresAt(), fileName, password: pwOf(it), round: one.round, kind });
   });
 
   /** 묶어 받기 (DL-07) — 발급 기록은 곡마다 따로 남깁니다 (S-07) */
@@ -249,7 +251,7 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     if (b.items.length > cfg.mergeLimit) throw E.rule('MERGE_LIMIT', `한 번에 ${cfg.mergeLimit}곡까지 묶을 수 있습니다`, 'items');
     const items = []; for (const id of b.items) items.push(await ownedItem(m.id, id));
     const ones = await db.tx(async (q) => { const r = []; for (const it of items) r.push(await issueOne(q, it, m.name, 'merge')); return r; });
-    const pw = pwOf(items[0].order_no);                       // 여러 주문이 섞이면 첫 곡 주문의 암호
+    const pw = pwOf(items[0]);                                // 여러 주문이 섞이면 첫 곡 주문의 암호
     const key = `issued/merge/${m.id}-${Date.now()}.pdf`;
     try { await storage.put(key, await protect(await mergeScores(ones.map((o) => ({ bytes: o.bytes, info: o.info })), { cover: b.cover !== false, buyer: m.name }), pw, cfg.pdfOwnerPw)); }
     catch (err) {                                             // 실패하면 잡아 둔 회차를 모두 지웁니다 (12/19)

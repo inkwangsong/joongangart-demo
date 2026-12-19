@@ -109,7 +109,7 @@ function regPayees(names) {
   return fresh;
 }
 const payeeSongs = (n) => Object.keys(RIGHTS).filter((c) => RIGHTS[c].some((r) => r.n === n));
-const payeeState = (pp) => (pp.st === 'stop' ? '중지' : !pp.mail || !pp.birth ? '연락처 필요' : '보낼 수 있음');
+const payeeState = (pp) => (pp.st === 'stop' ? '중지' : !pp.mail || (!pp.birth && !pp.biz) ? '연락처 필요' : '보낼 수 있음');   // biz = 법인 · 단체: 생년월일 없이 (12/19)
 const mailOk = (m) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(m || ''));
 /* ZIP — 압축 없이 묶기만 합니다(명세서 · CSV는 작아서 충분). 한글 파일 이름이 깨지지 않게 UTF-8 표시를 켭니다 */
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -2100,7 +2100,7 @@ const maskMail = (m) => { const [a, d] = m.split('@'); return a.slice(0, 3) + '*
    기본 설정에서 바꾼 값을 다른 화면이 바로 따라가야 '설정'입니다.
    예전에는 기준을 골라도 다운로드 이력의 판정이 그대로였습니다 (2026.11 수정). */
 const ADCFG = {
-  watchMult: 2,        /* 구입 부수 대비 다운로드 배수 */
+  watchMax: 5,         /* 다운로드 횟수 — 이 횟수를 넘으면 (12/19 확정: 부수와 무관한 고정 기준. 전: 구입 부수 × 2) */
   watchPlaces: 3,      /* 접속 지역 수 */
   watchMail: true,     /* 주의가 뜨면 메일 */
   wmPos: '하단 중앙',   /* 워터마크 위치 */
@@ -2115,13 +2115,15 @@ function useAdCfg() {
   return ADCFG;
 }
 /* 접속 지역 수 — '39.***.201.7 외 6곳' → 7 */
+/* PDF 여는 암호 — 실서비스는 주문 때 서버가 무작위로 정해 저장합니다(orders.pdf_pw). 시안은 주문번호로 늘 같은 6자리를 만듭니다 */
+const pdfPwOf = (no) => { let x = 7; for (const ch of String(no)) x = (x * 131 + ch.charCodeAt(0)) % 1000003; return String(x % 1000000).padStart(6, '0'); };
 const ipPlaces = (ip) => {
   const m = String(ip || '').match(/외\s*(\d+)\s*곳/);
   return m ? Number(m[1]) + 1 : 1;
 };
 /* 판정은 데이터에 박아 두지 않고 그때그때 기준으로 셉니다 */
 function dlFlag(d, cfg = ADCFG) {
-  const over = d.cnt > d.qty * cfg.watchMult;
+  const over = d.cnt > cfg.watchMax;
   const many = ipPlaces(d.ip) >= cfg.watchPlaces;
   return over && many ? 'high' : over || many ? 'watch' : null;
 }
@@ -6382,6 +6384,7 @@ function Orders({ q0 = '', onClearQ }) {
             <dl className="ad-mspec">
               <div><dt>상태</dt><dd><span className="ad-st" data-s={o.st}>{o.st}</span></dd></div>
               <div><dt>주문자</dt><dd>{who(o.who)}</dd></div>
+              {AD_ROLE !== 'viewer' && <div><dt>PDF 여는 암호</dt><dd><code>{pdfPwOf(o.no)}</code> <em className="ad-hint">전화 문의 때 알려 드리세요 · 주문마다 다릅니다</em></dd></div>}
               <div><dt>결제일</dt><dd>{day}</dd></div>
               <div><dt>결제 수단</dt><dd>신용카드 (KG이니시스)</dd></div>
             </dl>
@@ -6553,7 +6556,7 @@ function Downloads() {
         </div>
         <div className="ad-card">
           <span className="ad-card-n">주의 · 관찰 표시</span>
-          <span className="ad-card-p">지금 기준 — 부수 ×{cfg.watchMult} 초과 · {cfg.watchPlaces}곳 이상</span>
+          <span className="ad-card-p">지금 기준 — 다운로드 {cfg.watchMax}회 초과 · {cfg.watchPlaces}곳 이상</span>
           <b>{flagged}건</b>
           <span className="ad-card-b">기준은 설정 &gt; 이상 감지에서 바꿉니다</span>
         </div>
@@ -6632,7 +6635,7 @@ function Downloads() {
       <AdNote style={{ marginTop: 'var(--s3)' }}>
         <AlertCircle size={14} />
         <span>
-          <b>주의</b>는 구입 부수 대비 다운로드가 <b>{cfg.watchMult}배</b>를 넘고 접속 지역이 <b>{cfg.watchPlaces}곳 이상</b>인 경우,
+          <b>주의</b>는 한 곡을 <b>{cfg.watchMax}회</b>보다 많이 받고 접속 지역이 <b>{cfg.watchPlaces}곳 이상</b>인 경우,
           <b> 관찰</b>은 둘 중 하나만 해당하는 경우입니다.
           기준은 <b>설정 &gt; 이상 감지</b>에서 바꾸시면 이 목록의 판정도 바로 다시 매겨집니다.
         </span>
@@ -6987,7 +6990,7 @@ ${list.map(page).join('\n')}
     const pp = payees[n] || {};
     if (pp.st === 'stop') return '보내기 중지';
     if (!pp.mail) return '이메일 없음';
-    if (!pp.birth) return '생년월일 없음 — 암호를 걸 수 없음';
+    if (!pp.birth && !pp.biz) return '생년월일 없음 — 암호를 걸 수 없음';
     const r = rows.find((x) => x.n === n); if (r && r.pay <= 0) return '이번 달 지급액 0원 이하 — 보내지 않음';   // 서버도 건너뜀 (12/19)
     return '';
   };
@@ -7016,8 +7019,8 @@ ${list.map(page).join('\n')}
     }, 900);
   };
   const openPe = (n, focus) => {
-    if (!n) { setPe({ mode: 'new', n0: '', n: '', mail: '', birth: '', memo: '', st: 'ok', into: '' }); return; }
-    const pp = payees[n]; setPe({ mode: 'edit', n0: n, n, mail: pp.mail, birth: '', memo: pp.memo || '', st: pp.st || 'ok', into: '', focus });
+    if (!n) { setPe({ mode: 'new', n0: '', n: '', mail: '', birth: '', memo: '', st: 'ok', into: '', biz: false }); return; }
+    const pp = payees[n]; setPe({ mode: 'edit', n0: n, n, mail: pp.mail, birth: '', memo: pp.memo || '', st: pp.st || 'ok', into: '', focus, biz: !!pp.biz });
   };
   const savePe = () => {
     const n = pe.n.trim(); const mail = pe.mail.trim();
@@ -7026,17 +7029,18 @@ ${list.map(page).join('\n')}
     if (pe.birth && !/^\d{6}$/.test(pe.birth)) { adToast('생년월일은 숫자 6자리로 적어 주세요 (예: 800101)'); return; }
     if (pe.mode === 'new') {
       if (Object.keys(payees).map(payKey).includes(payKey(n))) { adToast(`‘${n}’ 님은 이미 있습니다 — 목록에서 수정해 주세요`); return; }
-      ROY_PAYEES[n] = { mail, birth: !!pe.birth, st: 'ok', memo: pe.memo.trim(), src: '직접 추가' };
+      ROY_PAYEES[n] = { mail, birth: !!pe.birth, biz: !!pe.biz, st: 'ok', memo: pe.memo.trim(), src: '직접 추가' };
       payLog(n, '직접 추가'); payBump(); setPe(null);
-      adToast(`${n} 님을 추가했습니다${mail && pe.birth ? '' : ' — 연락처를 채우면 메일로 보낼 수 있습니다'}`); return;
+      adToast(`${n} 님을 추가했습니다${mail && (pe.birth || pe.biz) ? '' : ' — 연락처를 채우면 메일로 보낼 수 있습니다'}`); return;
     }
     const pp = ROY_PAYEES[pe.n0]; const ch = [];
     if (mail !== pp.mail) ch.push(`이메일 ${pp.mail || '(없음)'} → ${mail || '(지움)'}`);
     if (pe.birth) ch.push(pp.birth ? '암호(생년월일) 바꿈' : '암호(생년월일) 등록');
     if ((pe.memo || '') !== (pp.memo || '')) ch.push('메모 수정');
+    if (!!pe.biz !== !!pp.biz) ch.push(pe.biz ? '법인 · 단체로 바꿈(명세서 암호 없음)' : '개인으로 바꿈');
     if (pe.st !== pp.st) ch.push(pe.st === 'stop' ? '보내기 중지' : '보내기 다시 켬');
     if (!ch.length) { setPe(null); return; }
-    Object.assign(pp, { mail, memo: pe.memo.trim(), st: pe.st, birth: pp.birth || !!pe.birth });
+    Object.assign(pp, { mail, memo: pe.memo.trim(), st: pe.st, birth: pp.birth || !!pe.birth, biz: !!pe.biz });
     ch.forEach((c) => payLog(pe.n0, c)); payBump(); setPe(null);
     adToast(`${pe.n0} 님 정보를 저장했습니다 — 변경 기록에 남았습니다`);
   };
@@ -7496,13 +7500,15 @@ ${list.map(page).join('\n')}
           <div className="ad-row"><span className="ad-lb">이메일</span>
             <input className="ad-in" autoFocus={pe.mode === 'edit'} value={pe.mail} placeholder="name@example.com" inputMode="email"
               onChange={(e) => setPe({ ...pe, mail: e.target.value })} /></div>
-          <div className="ad-row"><span className="ad-lb">명세서 암호<Tip>첨부 명세서 PDF를 여는 암호입니다. <b>생년월일 6자리</b>(예: 800101). 넣은 값은 다시 보여 주지 않습니다.</Tip></span>
+          <div className="ad-row"><span className="ad-lb">구분</span>
+            <div><label className="ad-chk"><input type="checkbox" checked={!!pe.biz} onChange={(e) => setPe({ ...pe, biz: e.target.checked })} /> 법인 · 단체(출판사 등) — 명세서를 암호 없이 보냅니다</label></div></div>
+          {!pe.biz && <div className="ad-row"><span className="ad-lb">명세서 암호<Tip>첨부 명세서 PDF를 여는 암호입니다. <b>생년월일 6자리</b>(예: 800101). 넣은 값은 다시 보여 주지 않습니다.</Tip></span>
             <div>
               <input className="ad-in" type="password" autoComplete="off" maxLength={6} inputMode="numeric" value={pe.birth}
                 placeholder={pe.mode === 'edit' && payees[pe.n0] && payees[pe.n0].birth ? '등록됨 — 바꿀 때만 입력' : '생년월일 6자리'}
                 onChange={(e) => setPe({ ...pe, birth: e.target.value.replace(/\D/g, '') })} />
               <em className="ad-hint">본인에게 받은 값만 넣어 주세요. 없으면 메일로 보낼 수 없고, 파일로 받아 따로 전달합니다.</em>
-            </div></div>
+            </div></div>}
           <div className="ad-row"><span className="ad-lb">메모</span>
             <input className="ad-in" value={pe.memo} placeholder="예: 52집 편곡 계약 · 지급은 매월 말" onChange={(e) => setPe({ ...pe, memo: e.target.value })} /></div>
           {pe.mode === 'edit' && (<>
@@ -7604,7 +7610,7 @@ function SettingsPage() {
   const [wm, setWm] = useState('중앙아트 J&A MUSIC · 주문 {주문번호} · {회차}회차 발급\n{구매자명}님 {부수}부 인쇄 허용 · 파일 재배포 및 초과 인쇄 금지');
   const [pv, setPv] = useState('1면');
   /* 발급 PDF 보호 · 묶어 받기 (2026.11 대표님 요청) */
-  const [pdfPw, setPdfPw] = useState('주문번호 뒤 6자리');
+  const [pdfPw, setPdfPw] = useState('주문마다 무작위 6자리');   // 12/19 확정 (전: 주문번호 뒤 6자리 — 순번이라 추측 가능)
   const [pdfOn, setPdfOn] = useState(true);
   const [mergeOn, setMergeOn] = useState(true);
   /* 공유 미리보기 — 카카오톡 · 문자로 곡 링크를 보냈을 때 보이는 카드 (2026.11) */
@@ -7836,14 +7842,14 @@ function SettingsPage() {
                   <div>
                     {!pdfOn && <em className="ad-hint">암호 걸기를 켜시면 고르실 수 있습니다.</em>}
                     <div className="ad-seg">
-                      {['주문번호 뒤 6자리', '휴대폰 뒤 4자리', '구매자가 직접 정함'].map((v) => (
+                      {['주문마다 무작위 6자리', '휴대폰 뒤 4자리', '구매자가 직접 정함'].map((v) => (
                         <button key={v} data-on={pdfPw === v ? '1' : '0'} disabled={!pdfOn}
                           onClick={() => setPdfPw(v)}>{v}</button>
                       ))}
                     </div>
                     <em className="ad-hint">
-                      {pdfPw === '주문번호 뒤 6자리'
-                        ? '추천 — 로그인하지 않아도 주문 메일만 있으면 열 수 있습니다. 예) 주문 20261108-0000131 → 암호 000131'
+                      {pdfPw === '주문마다 무작위 6자리'
+                        ? '추천 — 주문마다 서버가 정합니다. 고객은 악보함 · 주문 내역 · 다운로드 창 · 주문 메일에서 바로 보고, 운영은 주문 상세에서 봅니다(전화 문의 응대)'
                         : pdfPw === '휴대폰 뒤 4자리'
                         ? '알림톡을 쓰시면 번호를 받으므로 가능합니다. 번호가 없는 분께는 주문번호 방식으로 나갑니다'
                         : '구매자가 결제 화면에서 직접 정합니다. 잊어버리면 악보함에서 다시 받아야 합니다'}
@@ -8014,10 +8020,10 @@ function SettingsPage() {
                   바꾸시면 다운로드 이력 판정이 바로 다시 매겨집니다</span></div></div>
               <div className="ad-pb">
                 <div className="ad-row">
-                  <span className="ad-lb">다운로드 배수<Tip>20부 구매인데 40회 넘게 받으면 표시됩니다.</Tip></span>
+                  <span className="ad-lb">다운로드 횟수<Tip>구입 부수와 상관없이 한 주문의 한 곡을 이 횟수보다 많이 받으면 표시됩니다. 성가대는 보통 1~3번 받습니다.</Tip></span>
                   <div>
-                    <SegPick opts={['구입 부수 ×1.5', '×2', '×3']} init={cfg.watchMult === 1.5 ? '구입 부수 ×1.5' : `×${cfg.watchMult}`}
-                      onPick={(v) => setAdCfg({ watchMult: Number(String(v).replace(/[^\d.]/g, '')) })} />
+                    <SegPick opts={['3회', '5회', '10회']} init={`${cfg.watchMax}회`}
+                      onPick={(v) => setAdCfg({ watchMax: Number(String(v).replace(/\D/g, '')) })} />
                   </div>
                 </div>
                 <div className="ad-row">

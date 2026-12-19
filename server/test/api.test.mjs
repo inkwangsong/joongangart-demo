@@ -137,7 +137,8 @@ test('남의 것 막기 — 번호만 바꿔 불러도 403', async () => {
 
 test('발급 — 모든 면 워터마크 · 여는 암호 · 회차 · 10분 주소 (L-07 · L-09 · DL-03 · DL-05)', async () => {
   const c = await member(1); const o = await paidOrder(c, [{ code: 'JA52001', copies: 40 }]);
-  const item = (await c.get(`/api/v1/orders/${o.orderNo}`)).json.data.items[0].id; const pw = o.orderNo.slice(-6);
+  const ov = (await c.get(`/api/v1/orders/${o.orderNo}`)).json.data; const item = ov.items[0].id; const pw = ov.pdfPassword;   // 주문마다 무작위 6자리 (12/19)
+  assert.match(pw, /^\d{6}$/);
   const r1 = await c.post(`/api/v1/library/items/${item}/issue`, { json: { kind: 'pdf' } }); assert.equal(r1.status, 200, JSON.stringify(r1.json));
   assert.equal(r1.json.data.password, pw); assert.equal(r1.json.data.round, 1); assert.equal(r1.json.data.fileName, '사랑한다 말하시네_40부.pdf');
   assert.equal((await client().get(r1.json.data.url)).status, 403, '주소만 가진 다른 브라우저는 못 받는다 (12/19)');
@@ -174,7 +175,7 @@ test('가사 TXT — BOM · CRLF · 빈 줄 = 슬라이드, 파일 안에 주문
 
 test('묶어 받기 — 곡마다 워터마크 · 발급 기록은 곡마다 · 곡 수 제한 (DL-07 · S-07)', async () => {
   const c = await member(1); const o = await paidOrder(c, [{ code: 'JA52001', copies: 30 }, { code: 'GN30012', copies: 12 }]);
-  const items = (await c.get(`/api/v1/orders/${o.orderNo}`)).json.data.items; const pw = o.orderNo.slice(-6);
+  const ovm = (await c.get(`/api/v1/orders/${o.orderNo}`)).json.data; const items = ovm.items; const pw = ovm.pdfPassword;
   const r = await c.post('/api/v1/library/merge', { json: { items: items.map((i) => i.id), cover: true, withLyrics: true } }); assert.equal(r.status, 200, JSON.stringify(r.json));
   const f = await c.get(r.json.data.url); assert.equal(pdfPages(f.bytes, pw), 5);   // 목록 1 + 2 + 2
   const text = pdfText(f.bytes, pw); assert.ok(text.includes('30부 인쇄 허용') && text.includes('12부 인쇄 허용'));
@@ -396,11 +397,11 @@ test('할 일 · 소식 · 확인함 · 환불 요청 거절 (D-07 할 일 규�
   const [pi] = (await c.get(`/api/v1/orders/${po.orderNo}`)).json.data.items;
   assert.equal((await c.post(`/api/v1/orders/${po.orderNo}/refund-requests`, { json: { itemIds: [pi.id], reason: '잘못 샀습니다' }, headers: idem() })).status, 201);
   assert.ok((await ids(mg)).includes('T-03')); assert.deepEqual(await ids(vw), []);
-  // T-04 주의 주문 — 다운로드 > 부수 × 2 이고 접속 3곳 이상
+  // T-04 주의 주문 — 다운로드 5회 초과 그리고 접속 3곳 이상 (12/19 확정: 부수와 무관한 고정 기준)
   const po2 = await paidOrder(c, [{ code: 'JA52004', copies: 2 }]); const [pi2] = (await c.get(`/api/v1/orders/${po2.orderNo}`)).json.data.items;
   assert.equal((await c.post(`/api/v1/library/items/${pi2.id}/issue`, { json: {} })).status, 200);
   const [it] = await db.query('select i.id, i.copies, x.id issue from order_item i join issue x on x.order_item_id=i.id where i.id=$1 limit 1', [pi2.id]);
-  for (let k = 0; k < it.copies * 2 + 1; k++) await db.query('insert into download_log(issue_id,member_id,what,ip) values($1,1,$2,$3)', [it.issue, 'pdf', `10.0.${k % 4}.1`]);
+  for (let k = 0; k < 6; k++) await db.query('insert into download_log(issue_id,member_id,what,ip) values($1,1,$2,$3)', [it.issue, 'pdf', `10.0.${k % 4}.1`]);
   let dl = (await mg.get('/api/admin/v1/downloads?tab=check')).json.data; const row = dl.find((x) => x.itemId === it.id);
   assert.equal(row.verdict, '주의'); assert.ok((await ids(mg)).includes('T-04'));
   assert.equal((await vw.post(`/api/admin/v1/downloads/${it.id}:ack`)).status, 403);                     // 조회만은 확인할 수 없음
@@ -554,4 +555,15 @@ test('UX 검토 반영 — 주문 · 회원 찾기(가려서) · 쪽 나누기',
   assert.equal(code(await ow.post('/api/admin/v1/royalty/2099-01/sends', { json: { payeeIds: [] }, headers: idem() })), 'MONTH_NOT_CONFIRMED', '확정 동의 없이 보내면 확정되지 않는다');
   assert.equal((await ow.get('/api/admin/v1/royalty/2099-01')).json.data.status, 'draft');
   r = await mg.get('/api/admin/v1/members?q=member6@example.com'); assert.equal(r.json.data.length, 1); assert.ok(r.json.data[0].email.includes('*'));
+});
+
+test('12/19 결정 — 주문별 무작위 암호(고객 · 관리자 확인) · 법인 권리자는 생년월일 없이', async () => {
+  const c = await member(7); const a = await paidOrder(c, [{ code: 'JA52001', copies: 1 }]); const b = await paidOrder(c, [{ code: 'JA52001', copies: 1 }]);
+  const pa = (await c.get(`/api/v1/orders/${a.orderNo}`)).json.data.pdfPassword; const pb = (await c.get(`/api/v1/orders/${b.orderNo}`)).json.data.pdfPassword;
+  assert.match(pa, /^\d{6}$/); assert.ok(!(pa === a.orderNo.slice(-6) && pb === b.orderNo.slice(-6)), '주문번호에서 나오지 않는다');
+  const lib = (await c.get('/api/v1/library')).json.data.find((x) => x.orderNo === a.orderNo); assert.equal(lib.pdfPassword, pa, '악보함에서 바로 보인다');
+  assert.equal((await (await admin('manager')).get(`/api/admin/v1/orders/${a.orderNo}`)).json.data.pdfPassword, pa, '운영(악보·주문)도 주문 상세에서 본다');
+  assert.equal((await (await admin('viewer')).get(`/api/admin/v1/orders/${a.orderNo}`)).json.data.pdfPassword, null, '조회만은 못 본다');
+  const ow = await admin('owner'); const r = await ow.post('/api/admin/v1/payees', { json: { name: '(주)테스트출판', email: 'biz@example.com' } }); assert.equal(r.status, 201); assert.equal(r.json.data.contact, 'need_birth');
+  const k = await ow.patch(`/api/admin/v1/payees/${r.json.data.id}`, { json: { kind: 'company' } }); assert.equal(k.json.data.contact, 'ok', '법인은 생년월일 없이 보낼 수 있다');
 });

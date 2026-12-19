@@ -40,6 +40,7 @@ test('권리자: 띄어쓰기만 다른 이름은 같은 사람', () => {
   assert.equal(contactState({ status: 'active', email: 'a@b.co', hasBirth: false }), 'need_birth');
   assert.equal(contactState({ status: 'stopped', email: 'a@b.co', hasBirth: true }), 'stopped');
   assert.equal(contactState({ status: 'active', email: 'a@b.co', hasBirth: true }), 'ok');
+  assert.equal(contactState({ status: 'active', email: 'a@b.co', hasBirth: false, kind: 'company' }), 'ok');   // 법인은 생년월일 없이 (12/19)
 });
 test('저작권료: 시안의 10월 숫자와 같다', () => {
   const fx = JSON.parse(readFileSync(new URL('./royalty.fixture.json', import.meta.url)));
