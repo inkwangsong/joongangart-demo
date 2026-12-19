@@ -615,7 +615,7 @@ const CSS = `
 .ad-me{padding:var(--s3) var(--s4);border-top:1px solid rgba(255,255,255,.08);
   display:flex;align-items:center;gap:10px;}
 .ad-me i{width:30px;height:30px;border-radius:50%;background:var(--side-av);display:flex;
-  align-items:center;justify-content:center;font-style:normal;font-size:11px;color:#C6C6CE;}
+  align-items:center;justify-content:center;flex:none;font-style:normal;font-size:12px;font-weight:600;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);}
 .ad-me b{font-size:12px;font-weight:500;display:block;}
 .ad-me span{font-size:11px;color:var(--side-mute);}
 
@@ -1497,7 +1497,7 @@ textarea.ad-in{resize:vertical;min-height:80px;line-height:1.8;}
 .ad-inv-e{margin:10px 0 0;font-size:12.5px;color:var(--rd);}
 .ad-inv-b{display:flex;align-items:center;gap:8px;margin-top:14px;}
 .ad-inv-b p{flex:1;margin:0;font-size:12.5px;color:var(--tx2);line-height:1.6;}
-.ad-me{display:inline-block;width:auto;vertical-align:1px;line-height:16px;margin-left:6px;font-style:normal;font-size:11px;font-weight:700;color:var(--pt);background:#fff;border:1px solid var(--pt);border-radius:99px;padding:0 6px;}
+.ad-me-tag{display:inline-block;width:auto;vertical-align:1px;line-height:16px;margin-left:6px;font-style:normal;font-size:11px;font-weight:700;color:var(--pt);background:#fff;border:1px solid var(--pt);border-radius:99px;padding:0 6px;}
 .ad-st-inv{display:flex;flex-direction:column;align-items:flex-start;gap:3px;}
 .ad-st-inv em{font-style:normal;font-size:11.5px;color:var(--tx3);}
 .ad-staff-acts{white-space:nowrap;}
@@ -8156,7 +8156,7 @@ function SettingsPage() {
                         const stName = { active: '쓰는 중', invited: '초대함', disabled: '사용 중지' }[x.st];
                         return (
                           <tr key={x.id} data-st={x.st}>
-                            <td className="ad-tt">{x.n}{x.me && <em className="ad-me">나</em>}</td>
+                            <td className="ad-tt">{x.n}{x.me && <em className="ad-me-tag">나</em>}</td>
                             <td className="ad-code">{x.id}</td>
                             <td>{x.me || x.st === 'disabled' ? AD_ROLE_NAME[x.role] : (
                               <select className="ad-in ad-in-sm" value={x.role} aria-label={`${x.n} 권한`}
