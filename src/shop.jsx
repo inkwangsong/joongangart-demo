@@ -5,6 +5,7 @@ import {
   Lock, Minus, Plus, Mic, HelpCircle, Camera, Receipt,
   User, LogOut, Volume2, Share2, Link2,
   BookOpen, FileText, Copy,
+  CalendarDays, Layers, Sparkles, Flame, Clock, SkipBack, SkipForward,
 } from 'lucide-react';
 
 /* ── 오늘 날짜 ──
@@ -1150,6 +1151,162 @@ html,body{overflow-anchor:none;}
 .jm-guide-cs-a i{font-style:normal;transition:transform .22s;display:inline-block;}
 .jm-guide-cs-a:hover i{transform:translateX(4px);}
 
+
+/* ══ C 플레이어형(12/19 초안) ══ */
+.jc{--jc-ink:#14162B;--jc-sub:#6B6F86;--jc-ln:#ECEAF4;--jc-g1:#FF5E8A;--jc-g2:#7B5CFF;position:relative;overflow:hidden;
+  background:linear-gradient(180deg,#F4F1FB 0,#FBFAFE 420px,#fff 100%);color:var(--jc-ink);padding:28px 0 150px;font-family:var(--sans,'Pretendard Variable',Pretendard,sans-serif);}
+.jc-glow{position:absolute;border-radius:50%;filter:blur(80px);opacity:.45;pointer-events:none;}
+.jc-glow-1{width:520px;height:520px;left:-160px;top:-120px;background:#C9B8FF;}
+.jc-glow-2{width:460px;height:460px;right:-140px;top:280px;background:#FFC6D9;}
+.jc-shell{position:relative;max-width:1360px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:208px minmax(0,1fr);gap:28px;align-items:start;}
+.jc-side{position:sticky;top:96px;display:flex;flex-direction:column;gap:22px;padding:20px 12px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);
+  border-radius:26px;box-shadow:0 20px 50px rgba(60,40,120,.08);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);}
+.jc-side-g p,.jc-side-books p{margin:0 0 8px 12px;font-size:11px;font-weight:800;letter-spacing:.12em;color:#A3A6BA;}
+.jc-side-g button{display:flex;align-items:center;gap:11px;width:100%;height:42px;padding:0 14px;border:none;border-radius:14px;background:transparent;color:#4A4E66;font-size:14px;font-weight:600;cursor:pointer;text-align:left;}
+.jc-side-g button:hover{background:#F2EFFA;color:var(--jc-ink);}
+.jc-side-g button[data-on="1"]{background:linear-gradient(100deg,var(--jc-g1),var(--jc-g2));color:#fff;box-shadow:0 10px 22px rgba(123,92,255,.35);}
+.jc-side-books>div{display:flex;gap:8px;padding:0 10px;}
+.jc-side-books button{border:none;padding:0;background:none;border-radius:8px;overflow:hidden;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.12);transition:transform .2s;}
+.jc-side-books button:hover{transform:translateY(-3px) rotate(-3deg);}
+
+.jc-main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start;}
+.jc-card{background:#fff;border-radius:26px;padding:22px;box-shadow:0 14px 40px rgba(60,40,120,.07);border:1px solid var(--jc-ln);}
+.jc-card-h{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--jc-sub);}
+.jc-sec-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;}
+.jc-sec-h h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;}
+.jc-sec-h h2 small{margin-left:8px;font-size:13px;font-weight:600;color:#A3A6BA;}
+.jc-more{display:inline-flex;align-items:center;gap:2px;border:none;background:none;color:var(--jc-sub);font-size:13px;font-weight:600;cursor:pointer;}
+.jc-more:hover{color:var(--jc-g2);}
+
+.jc-bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;font-size:14px;font-weight:700;cursor:pointer;border:1.5px solid transparent;transition:transform .18s,box-shadow .18s;}
+.jc-bt:hover{transform:translateY(-2px);}
+.jc-bt.is-grad{background:linear-gradient(100deg,var(--jc-g1),var(--jc-g2));color:#fff;box-shadow:0 12px 26px rgba(255,94,138,.35);}
+.jc-bt.is-line{background:transparent;border-color:rgba(255,255,255,.55);color:#fff;}
+.jc-bt.is-line:hover{background:rgba(255,255,255,.12);}
+.jc-bt.is-soft{width:100%;background:#F4F1FB;color:var(--jc-ink);border-color:#E6E1F4;}
+.jc-bt.is-soft:hover{background:#ECE6FB;}
+
+/* 추상 그림 — 곡마다 색 · 모양이 다릅니다 */
+.jc-art{position:relative;overflow:hidden;aspect-ratio:1;border-radius:20px;background:color-mix(in srgb,var(--c) 45%,#fff);isolation:isolate;}
+.jc-blob{position:absolute;inset:10%;border-radius:42% 58% 63% 37% / 45% 38% 62% 55%;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.85) 0,rgba(255,255,255,0) 26%),conic-gradient(from var(--r),var(--a),var(--b),var(--c),var(--a));
+  animation:jcMorph var(--d) ease-in-out infinite alternate;}
+.jc-staff{position:absolute;inset:0;width:100%;height:100%;z-index:1;}
+.jc-staff path{fill:none;stroke:#fff;stroke-width:.9;opacity:.55;vector-effect:non-scaling-stroke;}
+.jc-art-t{position:absolute;left:16px;right:16px;top:14px;z-index:2;color:#fff;font-size:17px;font-weight:800;line-height:1.2;letter-spacing:-.02em;text-shadow:0 2px 12px rgba(0,0,0,.35);word-break:keep-all;}
+.jc-art.is-s{width:44px;flex:none;border-radius:12px;}
+.jc-art.is-s .jc-staff{display:none;}
+.jc-art.is-xl{border-radius:44% 56% 52% 48% / 50% 44% 56% 50%;background:transparent;}
+.jc-art.is-xl .jc-blob{inset:0;}
+@keyframes jcMorph{
+  0%{border-radius:42% 58% 63% 37% / 45% 38% 62% 55%;transform:rotate(0deg) scale(1);}
+  100%{border-radius:61% 39% 44% 56% / 58% 52% 48% 42%;transform:rotate(24deg) scale(1.04);}}
+@media (prefers-reduced-motion:reduce){.jc-blob{animation:none;}}
+
+/* ① 배너 */
+.jc-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1.1fr .9fr;align-items:center;min-height:300px;padding:36px 40px;border-radius:30px;
+  background:radial-gradient(circle at 80% 30%,rgba(123,92,255,.55),transparent 55%),radial-gradient(circle at 60% 110%,rgba(255,94,138,.5),transparent 50%),#0E1024;color:#fff;}
+.jc-eyebrow{margin:0 0 12px;font-size:12px;font-weight:800;letter-spacing:.14em;color:#FF8FB0;}
+.jc-hero h1{margin:0;font-size:clamp(34px,4.2vw,56px);font-weight:900;line-height:1.05;letter-spacing:-.04em;}
+.jc-hero-lead{margin:14px 0 24px;max-width:28em;font-size:15px;line-height:1.6;color:rgba(255,255,255,.78);}
+.jc-hero-acts{display:flex;flex-wrap:wrap;gap:10px;}
+.jc-hero-art{position:relative;justify-self:end;width:min(100%,280px);}
+.jc-hero-art::after{content:"";position:absolute;inset:18% 10% -10%;background:inherit;filter:blur(40px);z-index:-1;}
+
+/* ② 절기 카드 */
+.jc-count-n b{display:block;font-size:44px;font-weight:900;letter-spacing:-.04em;line-height:1;background:linear-gradient(100deg,var(--jc-g1),var(--jc-g2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.jc-count-n span{display:block;margin-top:6px;font-size:13px;color:var(--jc-sub);}
+.jc-count-bar{height:8px;margin:18px 0 10px;border-radius:99px;background:#F1EEF8;overflow:hidden;}
+.jc-count-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--jc-g1),var(--jc-g2));}
+.jc-count-s{margin:0 0 16px;font-size:13px;color:var(--jc-sub);line-height:1.5;}
+
+/* ③ 새 악보 */
+.jc-arrows{display:flex;gap:6px;}
+.jc-arrows button{width:34px;height:34px;border-radius:11px;border:1px solid var(--jc-ln);background:#fff;color:var(--jc-ink);display:grid;place-items:center;cursor:pointer;}
+.jc-arrows button.is-on{background:linear-gradient(100deg,var(--jc-g1),var(--jc-g2));border-color:transparent;color:#fff;}
+.jc-rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 4px 14px;margin:0 -4px;scrollbar-width:none;}
+.jc-rail::-webkit-scrollbar{display:none;}
+.jc-tile{position:relative;flex:0 0 226px;scroll-snap-align:start;background:#fff;border-radius:24px;padding:12px 12px 14px;border:1px solid var(--jc-ln);box-shadow:0 10px 28px rgba(60,40,120,.06);transition:transform .2s,box-shadow .2s;}
+.jc-tile:hover{transform:translateY(-4px);box-shadow:0 18px 36px rgba(60,40,120,.12);}
+.jc-tile-art{display:block;width:100%;padding:0;border:none;background:none;cursor:pointer;}
+.jc-tile-play{position:absolute;right:22px;top:166px;width:42px;height:42px;border-radius:50%;border:3px solid #fff;background:var(--jc-ink);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 18px rgba(0,0,0,.2);transition:transform .18s;}
+.jc-tile-play:hover{transform:scale(1.08);}
+.jc-tile h3{margin:14px 4px 10px;font-size:15px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jc-tile-m{display:flex;justify-content:space-between;gap:8px;margin:0 4px;padding-top:10px;border-top:1px solid var(--jc-ln);}
+.jc-tile-m span{display:block;font-size:11px;color:#A3A6BA;}
+.jc-tile-m b{font-size:13px;font-weight:700;}
+
+/* ④ 곡집 */
+.jc-books-stack{position:relative;height:150px;margin:4px 0 14px;}
+.jc-books-stack button{position:absolute;top:calc(var(--i) * 6px);left:calc(var(--i) * 72px);border:none;padding:0;background:none;border-radius:10px;overflow:hidden;cursor:pointer;
+  box-shadow:0 12px 24px rgba(0,0,0,.18);transform:rotate(calc((var(--i) - 1) * 5deg));transition:transform .2s;z-index:calc(3 - var(--i));}
+.jc-books-stack button:hover{transform:translateY(-6px) rotate(0);z-index:5;}
+.jc-books-t{display:block;font-size:16px;font-weight:800;}
+.jc-books-s{margin:4px 0 14px;font-size:13px;color:var(--jc-sub);}
+
+/* ⑤ 곡 목록 */
+.jc-top{background:#fff;border-radius:26px;padding:22px 22px 10px;border:1px solid var(--jc-ln);box-shadow:0 14px 40px rgba(60,40,120,.07);}
+.jc-tracks{list-style:none;margin:0;padding:0;}
+.jc-tracks li{display:grid;grid-template-columns:28px 34px minmax(0,1fr) 88px 52px 72px 34px;align-items:center;gap:10px;padding:8px 10px;border-radius:16px;}
+.jc-tracks li:hover{background:#F7F5FC;}
+.jc-tracks li[data-on="1"]{background:linear-gradient(100deg,rgba(255,94,138,.10),rgba(123,92,255,.10));}
+.jc-tr-no{font-size:12px;font-weight:800;color:#B7B9CA;font-variant-numeric:tabular-nums;}
+.jc-tr-play{width:32px;height:32px;border-radius:50%;border:none;background:var(--jc-ink);color:#fff;display:grid;place-items:center;cursor:pointer;}
+.jc-tracks li[data-on="1"] .jc-tr-play{background:linear-gradient(100deg,var(--jc-g1),var(--jc-g2));}
+.jc-tr-main{display:flex;align-items:center;gap:12px;min-width:0;padding:0;border:none;background:none;text-align:left;cursor:pointer;color:inherit;}
+.jc-tr-main span,.jc-hist li button span,.jc-pl-song span{display:flex;flex-direction:column;min-width:0;}
+.jc-tr-main b,.jc-hist b,.jc-pl-song b{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jc-tr-main em,.jc-hist em,.jc-pl-song em{font-style:normal;font-size:12px;color:var(--jc-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jc-tr-v,.jc-tr-d{font-size:13px;color:var(--jc-sub);}
+.jc-tr-d{font-variant-numeric:tabular-nums;}
+.jc-tr-p{font-size:13px;font-weight:700;text-align:right;}
+.jc-tr-like{width:34px;height:34px;border:none;border-radius:50%;background:none;color:#C3C5D3;display:grid;place-items:center;cursor:pointer;}
+.jc-tr-like:hover{color:var(--jc-g1);}
+.jc-tr-like[data-on="1"]{color:var(--jc-g1);}
+.jc-tr-like[data-on="1"] svg{fill:currentColor;}
+
+/* ⑥ 최근 들은 곡 */
+.jc-hist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;}
+.jc-hist li{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.jc-hist li>span{font-size:12px;color:#A3A6BA;white-space:nowrap;}
+.jc-hist li button{display:flex;align-items:center;gap:10px;min-width:0;padding:4px;border:none;background:none;border-radius:14px;cursor:pointer;text-align:left;color:inherit;}
+.jc-hist li button:hover{background:#F7F5FC;}
+.jc-hist-n{margin:12px 0 0;font-size:12px;color:#A3A6BA;}
+
+/* ⑦ 미리듣기 바 */
+.jc-player{position:fixed;left:50%;bottom:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:58;width:min(1120px,calc(100% - 32px));
+  display:grid;grid-template-columns:minmax(0,260px) auto minmax(0,1fr) auto;align-items:center;gap:20px;padding:10px 12px 10px 10px;
+  background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.95);border-radius:22px;box-shadow:0 20px 50px rgba(40,20,90,.18);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
+.jc-pl-song{display:flex;align-items:center;gap:12px;min-width:0;padding:0;border:none;background:none;text-align:left;cursor:pointer;color:inherit;}
+.jc-pl-ctl{display:flex;align-items:center;gap:6px;}
+.jc-pl-ctl button{width:36px;height:36px;border:none;border-radius:50%;background:none;color:var(--jc-ink);display:grid;place-items:center;cursor:pointer;}
+.jc-pl-ctl button:hover{background:#F2EFFA;}
+.jc-pl-ctl button.is-main{width:44px;height:44px;background:linear-gradient(100deg,var(--jc-g1),var(--jc-g2));color:#fff;box-shadow:0 8px 18px rgba(123,92,255,.35);}
+.jc-pl-bar{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--jc-sub);font-variant-numeric:tabular-nums;}
+.jc-pl-bar i{flex:1;height:5px;border-radius:99px;background:#ECE8F6;}
+.jc-pl-go{min-height:42px;}
+.jm-hsw.is-up{bottom:100px;bottom:calc(100px + env(safe-area-inset-bottom,0px));}
+
+@media (max-width:1180px){
+  .jc-main{grid-template-columns:minmax(0,1fr);}
+  .jc-count,.jc-books,.jc-hist{max-width:none;}
+}
+@media (max-width:900px){
+  .jc{padding-top:16px;}
+  .jc-shell{grid-template-columns:minmax(0,1fr);padding:0 16px;gap:16px;}
+  .jc-side{position:static;flex-direction:row;gap:6px;padding:8px;overflow-x:auto;border-radius:18px;scrollbar-width:none;}
+  .jc-side::-webkit-scrollbar{display:none;}
+  .jc-side-g{display:flex;gap:6px;}
+  .jc-side-g p,.jc-side-books{display:none;}
+  .jc-side-g button{width:auto;white-space:nowrap;height:38px;}
+  .jc-hero{grid-template-columns:1fr;padding:28px 24px;}
+  .jc-hero-art{position:absolute;right:-60px;top:-40px;width:220px;opacity:.55;}
+  .jc-tracks li{grid-template-columns:30px minmax(0,1fr) 64px 30px;}
+  .jc-tr-no,.jc-tr-v,.jc-tr-d{display:none;}
+  .jc-player{grid-template-columns:minmax(0,1fr) auto;gap:8px;}
+  .jc-pl-bar,.jc-pl-go,.jc-pl-ctl button:not(.is-main){display:none;}
+  .jm-hsw.is-up{bottom:92px;}
+}
 
 /* ══ 홈 시안 전환 버튼 ══ */
 .jm-hsw{position:fixed;left:50%;bottom:18px;bottom:calc(18px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:4px;
@@ -5524,13 +5681,234 @@ function HomeC({ go, onOpen, onPreview }) {
 }
 
 
+/* ══ C 플레이어형(12/19 초안) — 음악 앱처럼 "듣고 고르는" 홈 ══
+   왼쪽 세로 메뉴 · 큰 절기 배너 · 새 악보 가로 카드 · 많이 찾는 곡 목록 · 아래 미리듣기 바.
+   표지 대신 곡마다 색이 다른 추상 그림(곡집 색에서 뽑음)을 씁니다 — 실제 표지가 와도 목록에서는 이 그림을 쓸 수 있습니다.
+   재생은 기존 미리듣기 창(onPreview)을 그대로 씁니다. 아래 바는 "지금 고른 곡"을 붙잡아 두는 자리입니다. */
+const JC_TONES = {
+  green: ['#3D5BFF', '#203BA1', '#C7F04A'], coral: ['#FF5E7E', '#8A1F3D', '#FFB86B'],
+  navy: ['#6B7BFF', '#15171C', '#B9C1FF'], blue: ['#E0447A', '#4E0F22', '#FFC2D4'],
+  teal: ['#5EC8FF', '#1F5E99', '#FFE08A'], warm: ['#FF8A3D', '#7A4318', '#FFD3A8'],
+  sage: ['#5FD1A8', '#2F5147', '#E3FF9A'], orch: ['#5E7BFF', '#16297C', '#C7F04A'],
+  inst: ['#6FD6C8', '#1E4A50', '#D6FFF6'], piano: ['#FF7EB3', '#8A1F3D', '#FFD1E3'],
+};
+const jcTone = (p) => JC_TONES[p && p.cover] || JC_TONES.green;
+
+function JcArt({ p, label, size = 'm' }) {
+  const [a, b, c] = jcTone(p);
+  const seed = ((p && p.id) || 1) * 47;
+  return (
+    <div className={`jc-art is-${size}`} style={{ '--a': a, '--b': b, '--c': c, '--r': `${seed % 360}deg`, '--d': `${12 + (seed % 7)}s` }} aria-hidden="true">
+      <i className="jc-blob" />
+      <svg className="jc-staff" viewBox="0 0 200 200" preserveAspectRatio="none">
+        {[0, 1, 2, 3, 4].map((k) => (
+          <path key={k} d={`M-10 ${92 + k * 7} C 50 ${62 + k * 7 + (seed % 30)}, 120 ${132 + k * 7 - (seed % 40)}, 210 ${96 + k * 7}`} />
+        ))}
+      </svg>
+      {label && <b className="jc-art-t">{label}</b>}
+    </div>
+  );
+}
+
+function HomeD({ go, onOpen, onPreview, user }) {
+  const next = upcomingSeason();
+  const lead = (next && COLLECTIONS.find((c) => c.season === next.k && (!c.open || daysUntil(c.open) <= 0)))
+    || COLLECTIONS.find((c) => c.id === 'easy26') || COLLECTIONS[0];
+  const picks = songsOf(lead.ids);
+  const fresh = newestSongs();
+  const top = bestN(6);
+  const seasonN = next ? PRODUCTS.filter((p) => p.season === next.k).length : 0;
+  const books = [...new Set(PRODUCTS.map((p) => p.book))].slice(0, 4)
+    .map((name) => ({ name, n: bookN(name), cover: (PRODUCTS.find((p) => p.book === name) || {}).cover }));
+
+  const [now, setNow] = useState(() => picks[0] || top[0]);
+  const [played, setPlayed] = useState(() => fresh.slice(0, 3));
+  const [likes, setLikes] = useState([]);
+  const listen = (p) => {
+    setNow(p);
+    setPlayed((prev) => [p, ...prev.filter((x) => x.id !== p.id)].slice(0, 4));
+    onPreview({ ...p, _play: true });
+  };
+  const like = (id) => setLikes((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const all = [...picks, ...top];
+  const step = (d) => { const i = all.findIndex((x) => x.id === now.id); setNow(all[(i + d + all.length) % all.length]); };
+
+  const rail = useRef(null);
+  const slide = (d) => rail.current?.scrollBy?.({ left: d * 260, behavior: 'smooth' });
+
+  const nav = [
+    ['둘러보기', [
+      [Search, '홈', () => window.scrollTo?.({ top: 0, behavior: 'smooth' }), true],
+      [CalendarDays, next ? `${next.k} 악보` : '절기 악보', () => go('season', next ? next.k : '부활절')],
+      [Layers, '컬렉션', () => go('collection', lead.id)],
+      [Sparkles, '새 악보', () => go('filter', 'all')],
+      [Flame, '많이 찾는 곡', () => go('list', '찬양곡')],
+    ]],
+    ['내 악보', [
+      [FolderOpen, '내 악보함', () => go('library')],
+      [Heart, '관심 악보', () => go('wish')],
+      [Clock, '최근 들은 곡', () => document.getElementById('jc-hist')?.scrollIntoView?.({ behavior: 'smooth' })],
+    ]],
+  ];
+
+  return (
+    <div className="jc">
+      <i className="jc-glow jc-glow-1" aria-hidden="true" /><i className="jc-glow jc-glow-2" aria-hidden="true" />
+      <div className="jc-shell">
+        <aside className="jc-side" aria-label="빠른 메뉴">
+          {nav.map(([h, items]) => (
+            <div key={h} className="jc-side-g">
+              <p>{h}</p>
+              {items.map(([Ic, t, fn, on]) => (
+                <button key={t} data-on={on ? '1' : '0'} onClick={fn}><Ic size={17} strokeWidth={2} /><span>{t}</span></button>
+              ))}
+            </div>
+          ))}
+          <div className="jc-side-books">
+            <p>곡집</p>
+            <div>{books.map((b) => (
+              <button key={b.name} title={b.name} onClick={() => go('book', b.name)}><Cover k={b.cover} w={34} /></button>
+            ))}</div>
+          </div>
+        </aside>
+
+        <main className="jc-main">
+          {/* ① 큰 배너 — 다가오는 절기 컬렉션 */}
+          <section className="jc-hero">
+            <div className="jc-hero-tx">
+              <p className="jc-eyebrow">{next ? `${next.k}까지 D-${next.days}` : '이번 주 추천'} · {lead.en}</p>
+              <h1>{lead.ko}</h1>
+              <p className="jc-hero-lead">{lead.lead}</p>
+              <div className="jc-hero-acts">
+                <button className="jc-bt is-grad" data-listen onClick={() => listen(picks[0])}><Play size={16} fill="currentColor" />첫 곡 미리듣기</button>
+                <button className="jc-bt is-line" onClick={() => go('collection', lead.id)}>컬렉션 {picks.length}곡 보기</button>
+              </div>
+            </div>
+            <div className="jc-hero-art"><JcArt p={picks[0]} size="xl" /></div>
+          </section>
+
+          {/* ② 오른쪽 위 — 절기 준비 카드 */}
+          <section className="jc-card jc-count">
+            <p className="jc-card-h">{next ? '다가오는 절기' : '연중 예배'}</p>
+            {next ? (
+              <>
+                <div className="jc-count-n"><b>D-{next.days}</b><span>{next.k} · {next.d}</span></div>
+                <div className="jc-count-bar"><i style={{ width: `${Math.max(6, 100 - Math.min(100, next.days / 0.84))}%` }} /></div>
+                <p className="jc-count-s">연습까지 약 {next.w}주 남았어요 · 이번 절기 악보 {seasonN}곡</p>
+                <button className="jc-bt is-soft" onClick={() => go('season', next.k)}><CalendarDays size={15} />{next.k} 악보 모두 보기</button>
+              </>
+            ) : (
+              <button className="jc-bt is-soft" onClick={() => go('list', '찬양곡')}>주일 예배 찬양 보기</button>
+            )}
+          </section>
+
+          {/* ③ 새 악보 — 가로로 넘기는 카드 */}
+          <section className="jc-sec jc-fresh">
+            <header className="jc-sec-h">
+              <h2>새로 올라온 악보 <small>{fresh.length}곡</small></h2>
+              <div className="jc-arrows">
+                <button aria-label="이전" onClick={() => slide(-1)}><ChevronLeft size={18} /></button>
+                <button aria-label="다음" className="is-on" onClick={() => slide(1)}><ChevronRight size={18} /></button>
+              </div>
+            </header>
+            <div className="jc-rail" ref={rail}>
+              {fresh.map((p) => (
+                <article key={p.id} className="jc-tile">
+                  <button className="jc-tile-art" onClick={() => onOpen(p.id)} aria-label={`${p.title} 자세히`}>
+                    <JcArt p={p} label={p.title} />
+                  </button>
+                  <button className="jc-tile-play" data-listen onClick={() => listen(p)} aria-label={`${p.title} 미리듣기`}><Play size={16} fill="currentColor" /></button>
+                  <h3>{p.title}</h3>
+                  <div className="jc-tile-m">
+                    <div><span>편성</span><b>{p.voice}</b></div>
+                    <div><span>가격</span><b>{won(p.price)}</b></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          {/* ④ 오른쪽 — 곡집 추천 */}
+          <section className="jc-card jc-books">
+            <header className="jc-sec-h"><h2>곡집으로 보기</h2></header>
+            <div className="jc-books-stack">
+              {books.slice(0, 3).map((b, i) => (
+                <button key={b.name} style={{ '--i': i }} onClick={() => go('book', b.name)} aria-label={b.name}><Cover k={b.cover} w={96} /></button>
+              ))}
+            </div>
+            <b className="jc-books-t">{books[0].name}</b>
+            <p className="jc-books-s">수록 {books[0].n}곡 · 한 곡씩 살 수 있어요</p>
+            <button className="jc-bt is-soft" onClick={() => go('book', books[0].name)}><BookOpen size={15} />곡집 보기</button>
+          </section>
+
+          {/* ⑤ 많이 찾는 곡 — 곡 목록 */}
+          <section className="jc-sec jc-top">
+            <header className="jc-sec-h">
+              <h2>많이 찾는 곡 <small>판매 순</small></h2>
+              <button className="jc-more" onClick={() => go('list', '찬양곡')}>모두 보기 <ChevronRight size={15} /></button>
+            </header>
+            <ol className="jc-tracks">
+              {top.map((p, i) => (
+                <li key={p.id} data-on={now && now.id === p.id ? '1' : '0'}>
+                  <span className="jc-tr-no">{String(i + 1).padStart(2, '0')}</span>
+                  <button className="jc-tr-play" data-listen onClick={() => listen(p)} aria-label={`${p.title} 미리듣기`}><Play size={14} fill="currentColor" /></button>
+                  <button className="jc-tr-main" onClick={() => onOpen(p.id)}>
+                    <JcArt p={p} size="s" />
+                    <span><b>{p.title}</b><em>{p.arr} · {p.book}</em></span>
+                  </button>
+                  <span className="jc-tr-v">{p.voice}</span>
+                  <span className="jc-tr-d">{p.dur}</span>
+                  <span className="jc-tr-p">{won(p.price)}</span>
+                  <button className="jc-tr-like" data-on={likes.includes(p.id) ? '1' : '0'} onClick={() => like(p.id)}
+                    aria-label={`${p.title} 관심 악보`} aria-pressed={likes.includes(p.id)}><Heart size={16} /></button>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          {/* ⑥ 오른쪽 아래 — 최근 들은 곡 */}
+          <section className="jc-card jc-hist" id="jc-hist">
+            <header className="jc-sec-h"><h2>최근 들은 곡</h2></header>
+            <ul>
+              {played.map((p) => (
+                <li key={p.id}>
+                  <button onClick={() => listen(p)}><JcArt p={p} size="s" /><span><b>{p.title}</b><em>{p.book}</em></span></button>
+                  <span>{won(p.price)}</span>
+                </li>
+              ))}
+            </ul>
+            {!user && <p className="jc-hist-n">로그인하면 들은 곡이 다른 기기에서도 남아요</p>}
+          </section>
+        </main>
+      </div>
+
+      {/* ⑦ 아래 미리듣기 바 — 지금 고른 곡 */}
+      {now && (
+        <div className="jc-player" role="region" aria-label="지금 고른 곡">
+          <button className="jc-pl-song" onClick={() => onOpen(now.id)}>
+            <JcArt p={now} size="s" /><span><b>{now.title}</b><em>{now.arr} · {now.voice}</em></span>
+          </button>
+          <div className="jc-pl-ctl">
+            <button aria-label="이전 곡" onClick={() => step(-1)}><SkipBack size={18} /></button>
+            <button className="is-main" data-listen aria-label={`${now.title} 미리듣기`} onClick={() => listen(now)}><Play size={18} fill="currentColor" /></button>
+            <button aria-label="다음 곡" onClick={() => step(1)}><SkipForward size={18} /></button>
+          </div>
+          <div className="jc-pl-bar"><span>0:00</span><i /><span>{now.dur}</span></div>
+          <button className="jc-bt is-grad jc-pl-go" onClick={() => onOpen(now.id)}>악보 보기 · {won(now.price)}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
 /* 홈 시안 전환 — 회의에서 A · B · C를 바꿔 보기 위한 시안 전용 버튼입니다(실제 서비스에는 없음) */
 function HomeSwitch({ v, set }) {
   return (
-    <div className="jm-hsw" role="group" aria-label="홈 시안 전환">
+    <div className={`jm-hsw${v === 'c' ? ' is-up' : ''}`} role="group" aria-label="홈 시안 전환">
       <span>홈 시안</span>
       {/* 서점형(옛 B)은 분위기가 맞지 않아 뺐고, 매거진형(옛 C)을 B로 부릅니다(2026.11). 서점형은 ?home=store 로만 */}
-      {[['a', 'A 카탈로그형'], ['b', 'B 매거진형']].map(([k, n]) => (
+      {[['a', 'A 카탈로그형'], ['b', 'B 매거진형'], ['c', 'C 플레이어형']].map(([k, n]) => (
         <button key={k} data-on={v === k ? '1' : '0'} onClick={() => set(k)}>{n}</button>
       ))}
     </div>
@@ -8754,12 +9132,13 @@ export default function JoongangArtDigitalSheet() {
   const [homeV, setHomeV] = useState(() => {
     try {
       const q = new URLSearchParams(window.location.search).get('home');
-      /* 옛 주소 ?home=c 는 B(매거진형)로 엽니다 */
-      if (q === 'b' || q === 'c') return 'b';
+      /* 12/19 — ?home=c 는 새 C(플레이어형)를 엽니다. 기록: 11월~12/18에는 옛 주소 ?home=c 를 B(매거진형)로 열었음 */
+      if (q === 'b') return 'b';
+      if (q === 'c') return 'c';
       if (q === 'store') return 'store';
       if (q === 'a') return 'a';
       const saved = localStorage.getItem('jm-home');
-      return saved === 'b' || saved === 'c' ? 'b' : 'a';
+      return saved === 'b' || saved === 'c' ? saved : 'a';
     } catch (e) { return 'a'; }
   });
   const pickHome = (k) => { setHomeV(k); try { localStorage.setItem('jm-home', k); } catch (e) {} window.scrollTo?.({ top: 0 }); };
@@ -8938,6 +9317,8 @@ export default function JoongangArtDigitalSheet() {
       {view === 'home' && homeV === 'store' && <HomeB go={go} onPreview={setPreview}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
       {view === 'home' && homeV === 'b' && <HomeC go={go} onPreview={setPreview}
+        onOpen={(id) => { setOpenId(id); go('detail'); }} />}
+      {view === 'home' && homeV === 'c' && <HomeD go={go} onPreview={setPreview} user={user}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
       {view === 'home' && <HomeSwitch v={homeV} set={pickHome} />}
       {view === 'list' && <List key={`${cat}|${season}|${preset}`}
