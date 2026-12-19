@@ -1765,6 +1765,7 @@ paths:
   /api/admin/v1/royalty/{month}/confirm:
     post:
       summary: 그 달 확정
+      description: 확정할 때 권리자별 계산액 · 받은 이월 · 지급액 · 넘긴 이월을 royalty_payee에 남깁니다(S-13). 뒤 달이 이미 확정됐으면 409 MONTH_ORDER — 이월은 앞 달에서 뒤 달로만 흐릅니다. 이미 확정된 달은 409 MONTH_CONFIRMED.
       tags:
       - 관리자 · 저작권료
       responses:
@@ -3092,6 +3093,26 @@ components:
           type: integer
         totalPay:
           type: integer
+          description: 실제 지급 합계(이월 차감 뒤, 권리자별 pay의 합)
+        totalGross:
+          type: integer
+          description: 이월 차감 전 계산액 합계
+        openCarries:
+          type: array
+          description: 이 달에 판매가 없어 표에는 없지만 아직 갚지 못한 이월이 남은 권리자 (S-13)
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+              amount:
+                type: integer
+                description: 남은 이월(음수)
+              from:
+                type: string
+                description: 이월이 처음 생긴 달
         payees:
           type: array
           items:
@@ -3101,6 +3122,19 @@ components:
                 type: integer
               name:
                 type: string
+              gross:
+                type: integer
+                description: 이번 달 계산액 — 환불이 많으면 음수일 수 있음
+              carryIn:
+                type: integer
+                description: 지난 달들에서 넘어와 이번에 뺀 이월(0 이하)
+              carryFrom:
+                type: string
+                nullable: true
+                description: 이월이 처음 생긴 달
+              carryOut:
+                type: integer
+                description: gross + carryIn이 0 이하일 때 다음 수익 달로 넘기는 금액(0 이하)
               roles:
                 type: array
                 items:
@@ -3111,6 +3145,7 @@ components:
                 type: integer
               pay:
                 type: integer
+                description: 지급액 = max(0, gross + carryIn). 0원이면 명세서 메일을 보내지 않음(NON_POSITIVE_PAY)
               contact:
                 type: string
                 enum:

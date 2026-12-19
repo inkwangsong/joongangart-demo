@@ -278,6 +278,9 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
       const lines = await db.query('select * from royalty_line where month=$1', [month]); const by = new Map();
       for (const l of lines) { const p = by.get(l.payee_id) || { payeeId: l.payee_id, name: l.payee_name, roles: [], lines: [], copies: 0, pay: 0 }; if (!p.roles.includes(l.role)) p.roles.push(l.role); p.lines.push({ code: l.score_code, title: l.title, role: l.role, rate: Number(l.rate), copies: l.copies, sales: l.sales, pay: l.pay }); p.copies += l.copies; p.pay += l.pay; by.set(l.payee_id, p); }
       rows = [...by.values()].sort((x, y) => y.pay - x.pay); totals = { totalCopies: rm.total_copies, totalPay: rm.total_pay };
+      // 이월 상계(12/19) — 확정 때 적어 둔 결과를 그대로 씁니다. 12/19 전에 확정한 달은 기록이 없어 이월 0으로 봅니다
+      const rp = await db.query('select * from royalty_payee where month=$1', [month]);
+      for (const p of rows) { const r = rp.find((x) => x.payee_id === p.payeeId); p.gross = p.pay; p.carryIn = r ? r.carry_in : 0; p.carryFrom = r ? r.carry_from : null; p.carryOut = r ? r.carry_out : 0; p.pay = r ? r.net_pay : Math.max(0, p.pay); }
     } else {
       const sales = await monthSales(month);
       const rr = await db.query('select r.score_code, r.role, r.rate::float rate, p.id, p.name, s.title from score_right r join payee p on p.id=r.payee_id join score s on s.code=r.score_code');
@@ -285,18 +288,44 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
       for (const r of rr) { (rights[r.score_code] ||= []).push({ role: r.role, name: r.name, rate: r.rate }); titles[r.score_code] = r.title; ids[r.name] = r.id; }
       const calc = computeRoyalty(sales, rights, () => 0);
       rows = calc.payees.map((p) => ({ payeeId: ids[p.name], name: p.name, roles: p.roles, lines: p.lines.map((l) => ({ ...l, title: titles[l.code] })), copies: p.copies, pay: p.pay }));
-      totals = { totalCopies: calc.totalCopies, totalPay: calc.totalPay };
+      // 이월 상계(12/19, S-13) — 지난 확정 달에서 넘어온 마이너스를 이번 달 계산액에 더합니다.
+      //   더한 값이 0보다 크면 그만큼 지급하고 이월은 끝, 0 이하면 지급 0원 · 그 값을 다음 수익 달로 넘깁니다
+      const carry = await carriesBefore(month);
+      for (const p of rows) { const c0 = carry.get(p.payeeId); const net = p.pay + (c0 ? c0.amount : 0);
+        Object.assign(p, { gross: p.pay, carryIn: c0 ? c0.amount : 0, carryFrom: c0 ? c0.from : null, pay: Math.max(0, net), carryOut: Math.min(0, net) }); }
+      totals = { totalCopies: calc.totalCopies, totalPay: rows.reduce((s, p) => s + p.pay, 0) };
     }
     const sends = await db.query('select distinct on (payee_id) payee_id, status, to_email, error, at from statement_send where month=$1 order by payee_id, id desc', [month]);
-    return { month, status: rm?.status || 'draft', ...totals, payees: rows.map((p) => {
+    // 이 달에 판매가 없어 표에 없지만 아직 갚지 못한 이월이 남은 권리자 — 잊히지 않게 따로 보여 줍니다
+    const open = [...(await carriesBefore(month, true)).entries()].filter(([id]) => !rows.some((p) => p.payeeId === id))
+      .map(([id, c0]) => ({ id, name: (payees.find((x) => x.id === id) || {}).name || c0.name, amount: c0.amount, from: c0.from }));
+    return { month, status: rm?.status || 'draft', ...totals, totalGross: rows.reduce((s, p) => s + p.gross, 0), openCarries: open, payees: rows.map((p) => {
       const info = payees.find((x) => x.id === p.payeeId); const s = sends.find((x) => x.payee_id === p.payeeId);
-      return { id: p.payeeId, name: p.name, roles: p.roles, songs: p.lines.length, copies: p.copies, pay: p.pay, lines: p.lines,
+      return { id: p.payeeId, name: p.name, roles: p.roles, songs: p.lines.length, copies: p.copies, pay: p.pay, gross: p.gross, carryIn: p.carryIn, carryFrom: p.carryFrom, carryOut: p.carryOut, lines: p.lines,
         contact: info ? payeeOut(info).contact : 'need_email', send: s ? { status: s.status, to: s.to_email, error: s.error, at: s.at } : null };
     }) };
   }
+  /** 그 달보다 앞선 확정 달에서 넘어온, 아직 갚지 못한 이월(음수) — 권리자마다 가장 최근 확정 기록 한 줄을 봅니다.
+      upTo=true면 그 달 자신도 포함(확정한 달을 볼 때 "이 달 뒤에 남은 이월") */
+  async function carriesBefore(month, upTo = false) {
+    const rs = await db.query(`select distinct on (rp.payee_id) rp.payee_id, rp.month, rp.carry_out, rp.carry_from, p.name from royalty_payee rp left join payee p on p.id=rp.payee_id
+      where rp.month ${upTo ? '<=' : '<'} $1 order by rp.payee_id, rp.month desc`, [month]);
+    return new Map(rs.filter((r) => r.carry_out < 0).map((r) => [r.payee_id, { amount: r.carry_out, from: r.carry_from || r.month, name: r.name }]));
+  }
   async function confirmMonth(q, a, month, data) {
+    // 이월은 앞 달에서 뒤 달로만 흐릅니다 — 뒤 달이 이미 확정됐으면 앞 달을 확정할 수 없습니다 (12/19)
+    const [later] = await q.query("select month from royalty_month where month > $1 and status='confirmed' order by month limit 1", [month]);
+    if (later) throw E.conflict('MONTH_ORDER', `${later.month}이(가) 이미 확정되어 그보다 앞 달은 확정할 수 없습니다 — 이월 상계 순서가 틀어집니다`);
     await q.query("insert into royalty_month(month,status,total_copies,total_pay,confirmed_by,confirmed_at) values($1,'confirmed',$2,$3,$4,now())", [month, data.totalCopies, data.totalPay, a.aid]);
     for (const p of data.payees) for (const l of p.lines) await q.query('insert into royalty_line(month,payee_id,payee_name,score_code,title,role,rate,copies,sales,pay) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [month, p.id, p.name, l.code, l.title, l.role, l.rate, l.copies, l.sales, l.pay]);
+    for (const p of data.payees) {
+      // 권리자별 결과를 남깁니다: 계산액 · 받은 이월 · 지급액 · 넘긴 이월. 이월이 생기거나 갚아지면 감사 기록에도 남깁니다
+      const from = p.carryOut < 0 ? (p.carryIn < 0 ? p.carryFrom : month) : null;
+      await q.query('insert into royalty_payee(month,payee_id,gross,carry_in,carry_from,net_pay,carry_out) values($1,$2,$3,$4,$5,$6,$7)', [month, p.id, p.gross, p.carryIn, p.carryIn < 0 ? p.carryFrom : null, p.pay, p.carryOut]);
+      if (p.carryIn < 0 || p.carryOut < 0) await h.audit(q, a, `payee:${p.id}`, 'royalty_carry', { month, carryIn: p.carryIn, from: p.carryFrom }, { gross: p.gross, pay: p.pay, carryOut: p.carryOut, carryFrom: from });
+      if (p.carryOut < 0) await plog(q, a, p, `${month} 저작권료 ${p.gross.toLocaleString('ko-KR')}원${p.carryIn < 0 ? `(이월 ${p.carryIn.toLocaleString('ko-KR')}원 포함)` : ''} — 지급 없음, ${(-p.carryOut).toLocaleString('ko-KR')}원을 다음 수익 달에서 뺍니다`);
+      else if (p.carryIn < 0) await plog(q, a, p, `${month} 저작권료에서 ${p.carryFrom}부터 넘어온 ${(-p.carryIn).toLocaleString('ko-KR')}원을 뺐습니다 — 지급 ${p.pay.toLocaleString('ko-KR')}원, 이월 끝`);
+    }
     await h.audit(q, a, `royalty:${month}`, 'confirm', null, { totalPay: data.totalPay });
   }
   app.get(`${P}/royalty/:month`, async (c) => { await h.admin(c, 'owner'); return h.ok(c, await royaltyMonth(c.req.param('month'))); });
@@ -310,13 +339,17 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
   app.get(`${P}/royalty/:month/export.csv`, async (c) => {
     await h.admin(c, 'owner'); const d = await royaltyMonth(c.req.param('month'));
     const rows = [['권리자', '상품 코드', '곡명', '역할', '요율(%)', '부수', '판매액(원)', '지급액(원)']];
-    for (const p of d.payees) for (const l of p.lines) rows.push([p.name, l.code, l.title, l.role, l.rate, l.copies, l.sales, l.pay]);
-    rows.push(['합계', '', '', '', '', d.totalCopies, '', d.totalPay]);
+    for (const p of d.payees) {
+      for (const l of p.lines) rows.push([p.name, l.code, l.title, l.role, l.rate, l.copies, l.sales, l.pay]);
+      if (p.carryIn < 0) rows.push([p.name, '', `이월 차감(${p.carryFrom}부터)`, '', '', '', '', p.carryIn]);
+      if (p.carryOut < 0) rows.push([p.name, '', '다음 수익 달로 이월', '', '', '', '', p.carryOut]);
+    }
+    rows.push(['합계(지급)', '', '', '', '', d.totalCopies, '', d.totalPay]);
     return c.body(Buffer.from('﻿' + csvText(rows), 'utf8'), 200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`저작권료_${ym(d.month)}.csv`)}` });
   });
   /** 한 사람 명세서 PDF — 생년월일이 있으면 그 6자리로 잠급니다 */
   async function statementFor(d, p) {
-    const pdf = await statementPdf({ company: COMPANY, month: ym(d.month), issued: new Date().toISOString().slice(0, 10), payee: p.name, lines: p.lines, total: p.pay });
+    const pdf = await statementPdf({ company: COMPANY, month: ym(d.month), issued: new Date().toISOString().slice(0, 10), payee: p.name, lines: p.lines, total: p.pay, gross: p.gross, carryIn: p.carryIn, carryFrom: p.carryFrom, carryOut: p.carryOut });
     const [info] = await db.query('select birth_enc from payee where id=$1', [p.id]);
     return info?.birth_enc ? protect(pdf, decPii(cfg.piiKey, info.birth_enc), cfg.pdfOwnerPw) : Buffer.from(pdf);
   }
@@ -335,11 +368,11 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
     for (const id of payeeIds) {
       const p = d.payees.find((x) => x.id === id); if (!p) { res.skipped.push({ payeeId: id, reason: 'NOT_FOUND' }); continue; }
       if (p.contact !== 'ok') { res.skipped.push({ payeeId: id, reason: p.contact === 'stopped' ? 'PAYEE_STOPPED' : 'PAYEE_NO_CONTACT' }); continue; }
-      if (p.pay <= 0) { res.skipped.push({ payeeId: id, reason: 'NON_POSITIVE_PAY' }); continue; }   // 환불로 0원 이하가 된 달은 보내지 않습니다 — 다음 달 상계는 확인 대기 (12/19)
+      if (p.pay <= 0) { res.skipped.push({ payeeId: id, reason: 'NON_POSITIVE_PAY' }); continue; }   // 지급액 0원인 달(환불로 마이너스 → 다음 수익 달로 이월)은 보내지 않습니다 (12/19)
       if (!retry && p.send?.status === 'sent') { res.skipped.push({ payeeId: id, reason: 'ALREADY_SENT' }); continue; }   // 같은 달 두 번 보내지 않게. 다시 보내기는 retry로
       const [info] = await db.query('select email from payee where id=$1', [id]); const file = fnStmt(d, p);
       const r = await mail.send({ to: info.email, subject: `[중앙아트] ${ym(month)} 저작권료 지급 명세서 — ${p.name} 님`,
-        text: `${p.name} 님, 안녕하세요. ${COMPANY}입니다.\n${ym(month)} 저작권료 지급 명세서를 보내 드립니다. 이번 달 지급액은 ${p.pay.toLocaleString('ko-KR')}원입니다.\n첨부 파일은 생년월일 6자리를 넣으면 열립니다.`,
+        text: `${p.name} 님, 안녕하세요. ${COMPANY}입니다.\n${ym(month)} 저작권료 지급 명세서를 보내 드립니다. 이번 달 지급액은 ${p.pay.toLocaleString('ko-KR')}원입니다.${p.carryIn < 0 ? `\n(${p.carryFrom} 환불로 생긴 ${(-p.carryIn).toLocaleString('ko-KR')}원을 이번 달 계산액 ${p.gross.toLocaleString('ko-KR')}원에서 뺐습니다.)` : ''}\n첨부 파일은 생년월일 6자리를 넣으면 열립니다.`,
         attachments: [{ name: file, data: await statementFor(d, p) }] });
       await db.query('insert into statement_send(month,payee_id,to_email,files,status,error,by_admin,provider_msg_id) values($1,$2,$3,$4,$5,$6,$7,$8)', [month, id, info.email, [file], r.ok ? 'sent' : 'failed', r.ok ? null : r.error, a.aid, r.id || null]);
       res.queued += 1; res[r.ok ? 'sent' : 'failed'] += 1;
@@ -380,13 +413,17 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
   const lineRow = (l) => [l.code, l.title, l.role, l.rate, l.copies, l.sales, l.pay];
   app.get(`${P}/royalty/:month/export.xlsx`, async (c) => {
     await h.admin(c, 'owner'); const d = await royaltyMonth(c.req.param('month'));
-    const sum = [['권리자', '역할', '곡 수', '부수', '지급액(원)'], ...d.payees.map((p) => [p.name, p.roles.join(' · '), p.songs, p.copies, p.pay]), ['합계', '', '', d.totalCopies, d.totalPay]];
+    const sum = [['권리자', '역할', '곡 수', '부수', '이번 달 계산액(원)', '이월 차감(원)', '이월 시작 달', '지급액(원)', '다음 달로 이월(원)'],
+      ...d.payees.map((p) => [p.name, p.roles.join(' · '), p.songs, p.copies, p.gross, p.carryIn, p.carryFrom || '', p.pay, p.carryOut]),
+      ['합계', '', '', d.totalCopies, d.totalGross, '', '', d.totalPay, ''],
+      ...d.openCarries.map((x) => [x.name, '(이 달 판매 없음 · 이월 남음)', '', '', '', '', x.from, 0, x.amount])];
     const det = [['권리자', ...HEAD], ...d.payees.flatMap((p) => p.lines.map((l) => [p.name, ...lineRow(l)]))];
     return xlsx(c, `저작권료_${ym(d.month)}.xlsx`, [['권리자별', sum], ['곡별', det]]);
   });
   app.get(`${P}/royalty/:month/payees/:id/statement.xlsx`, async (c) => {
     await h.admin(c, 'owner'); const d = await royaltyMonth(c.req.param('month')); const p = d.payees.find((x) => x.id === Number(c.req.param('id'))); if (!p) throw E.notFound('이 달 지급 내역이 없는 권리자입니다');
-    return xlsx(c, `정산내역_${ym(d.month)}_${p.name}.xlsx`, [[p.name, [HEAD, ...p.lines.map(lineRow), ['합계', '', '', '', p.copies, '', p.pay]]]]);
+    const tail = [['계산액', '', '', '', p.copies, '', p.gross], ...(p.carryIn < 0 ? [[`이월 차감(${p.carryFrom}부터)`, '', '', '', '', '', p.carryIn]] : []), ['지급액', '', '', '', '', '', p.pay], ...(p.carryOut < 0 ? [['다음 수익 달로 이월', '', '', '', '', '', p.carryOut]] : [])];
+    return xlsx(c, `정산내역_${ym(d.month)}_${p.name}.xlsx`, [[p.name, [HEAD, ...p.lines.map(lineRow), ...tail]]]);
   });
   app.get(`${P}/royalty/:month/sends`, async (c) => {
     await h.admin(c, 'owner');

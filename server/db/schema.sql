@@ -207,3 +207,13 @@ create index on pii_view_log (admin_id, at);
 -- ── 12/19 결정 — PDF 여는 암호를 주문마다 무작위 6자리로 (전: 주문번호 뒤 6자리, 순번이라 추측 가능) · 법인 권리자 ──
 alter table orders add column pdf_pw text;       -- 주문 때 만듦. 고객 악보함 · 주문 내역 · 다운로드 창 · 메일, 관리자 주문 상세(manager 이상)에서 봄
 alter table payee add column kind text not null default 'person' check (kind in ('person','company'));   -- company = 법인 · 단체: 명세서를 암호 없이 보냄
+
+-- 12/19 저작권료 이월 상계 (S-13) — 한 달 합계가 0원 이하인 권리자는 그 달 지급 0원, 모자란 금액(carry_out < 0)을 다음 수익 달에서 뺍니다.
+--   확정할 때 권리자마다 한 줄: 계산액(gross) · 받은 이월(carry_in, 0 이하) · 이월 시작 달 · 지급액(net_pay ≥ 0) · 넘긴 이월(carry_out ≤ 0)
+create table royalty_payee (
+  month text not null references royalty_month(month), payee_id int not null,
+  gross int not null, carry_in int not null default 0 check (carry_in <= 0), carry_from text,
+  net_pay int not null check (net_pay >= 0), carry_out int not null default 0 check (carry_out <= 0),
+  primary key (month, payee_id)
+);
+create index royalty_payee_payee on royalty_payee(payee_id, month desc);

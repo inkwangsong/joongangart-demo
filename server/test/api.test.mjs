@@ -567,3 +567,37 @@ test('12/19 결정 — 주문별 무작위 암호(고객 · 관리자 확인) ·
   const ow = await admin('owner'); const r = await ow.post('/api/admin/v1/payees', { json: { name: '(주)테스트출판', email: 'biz@example.com' } }); assert.equal(r.status, 201); assert.equal(r.json.data.contact, 'need_birth');
   const k = await ow.patch(`/api/admin/v1/payees/${r.json.data.id}`, { json: { kind: 'company' } }); assert.equal(k.json.data.contact, 'ok', '법인은 생년월일 없이 보낼 수 있다');
 });
+
+test('저작권료 이월 상계 — 0원 이하인 달은 지급 0원, 모자란 금액은 다음 수익 달에서 뺌 · 기록 남김 (S-13, 12/19)', async () => {
+  const ow = await admin('owner');
+  await ow.put('/api/admin/v1/scores/GN30019/rights', { json: { rights: [{ name: '이월시험', role: '작곡', rate: 10 }] } });
+  await db.query("update score set title='이월 시험곡' where code='GN30019'");
+  const item = async (no, copies, paidAt, refundedAt = null) => {
+    await db.query("insert into orders(order_no,member_id,status,amount,agree_digital_at,paid_at) values($1,1,'paid',$2,now(),$3)", [no, copies * 1000, paidAt]);
+    await db.query("insert into order_item(order_no,score_code,title_at_order,unit_price,copies,amount,status,refunded_at) values($1,'GN30019','x',1000,$2,$3,$4,$5)", [no, copies, copies * 1000, refundedAt ? 'refunded' : 'active', refundedAt]);
+  };
+  await item('20980115-0000001', 40, '2098-01-15T00:00:00+09:00', '2098-02-10T00:00:00+09:00');   // 1월 판매 40부 → 2월에 환불
+  await item('20980120-0000002', 10, '2098-02-20T00:00:00+09:00');                                // 2월 판매 10부
+  await item('20980410-0000003', 50, '2098-04-10T00:00:00+09:00');                                // 4월 판매 50부
+  const who = (d) => d.payees.find((p) => p.name === '이월시험');
+  let d = (await ow.post('/api/admin/v1/royalty/2098-01/confirm')).json.data; assert.equal(who(d).pay, 4000);
+  d = (await ow.get('/api/admin/v1/royalty/2098-02')).json.data;
+  assert.deepEqual([who(d).gross, who(d).pay, who(d).carryOut], [-3000, 0, -3000], '2월: 4,000원 환불 − 1,000원 판매 → 지급 0, 3,000원 이월');
+  d = (await ow.post('/api/admin/v1/royalty/2098-02/confirm')).json.data; assert.equal(who(d).carryOut, -3000);
+  d = (await ow.post('/api/admin/v1/royalty/2098-03/confirm')).json.data;
+  assert.ok(d.openCarries.some((x) => x.name === '이월시험' && x.amount === -3000 && x.from === '2098-02'), '판매 없는 달에도 남은 이월을 보여 준다');
+  d = (await ow.get('/api/admin/v1/royalty/2098-04')).json.data;
+  assert.deepEqual([who(d).gross, who(d).carryIn, who(d).carryFrom, who(d).pay, who(d).carryOut], [5000, -3000, '2098-02', 2000, 0], '4월: 5,000 − 3,000 = 2,000원 지급');
+  assert.equal(d.totalPay, d.payees.reduce((s, p) => s + p.pay, 0));
+  d = (await ow.post('/api/admin/v1/royalty/2098-04/confirm')).json.data; assert.equal(who(d).pay, 2000);
+  assert.equal(d.openCarries.length, 0, '갚은 뒤에는 남은 이월이 없다');
+  assert.equal(code(await ow.post('/api/admin/v1/royalty/2097-12/confirm')), 'MONTH_ORDER', '뒤 달이 확정되면 앞 달은 확정 못 함');
+  const pid = who(d).id;
+  const logs = (await ow.get(`/api/admin/v1/payees/${pid}/logs`)).json.data.map((l) => l.what);
+  assert.ok(logs.some((w) => w.includes('2098-02') && w.includes('3,000원을 다음 수익 달에서 뺍니다')));
+  assert.ok(logs.some((w) => w.startsWith('2098-04') && w.includes('이월 끝')));
+  const ps = await ow.patch(`/api/admin/v1/payees/${pid}`, { json: { birth: '700101', email: 'carry@example.com' } }); assert.equal(ps.status, 200);
+  const pdf = await ow.get(`/api/admin/v1/royalty/2098-04/payees/${pid}/statement.pdf`);
+  const t = pdfText(pdf.bytes, '700101'); assert.ok(t.includes('이월 차감') && t.includes('2098-02'), '명세서에 차감 줄');
+  const csv = (await ow.get('/api/admin/v1/royalty/2098-04/export.csv')).bytes.toString('utf8'); assert.ok(csv.includes('이월 차감(2098-02부터)'));
+});

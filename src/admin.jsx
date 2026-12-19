@@ -169,6 +169,9 @@ const ROY_BUYERS = {
 };
 /* 월별 곡당 판매 부수 — 실제로는 발급 기록에서 집계합니다 */
 const ROY_MONTHS = ['2026-10', '2026-09', '2026-08'];
+/* 이월 상계(12/19, 정책 S-13) 시연값 — 9월에 지난달 곡 환불이 몰려 허걸재 님 9월 합계가 마이너스였다고 가정.
+   그 금액을 10월 수익에서 뺍니다. 실서비스는 서버가 확정 기록(royalty_payee)에서 계산합니다 */
+const ROY_CARRY = { '2026-10': { 허걸재: { amt: -9000, from: '2026-09' } } };
 const ROY_SALES = {
   '2026-10': { JA52001: 182, JA52004: 96, JA52011: 54, JA52015: 143, GN30012: 72, GN30019: 48,
     GN30024: 110, CV27001: 164, CV27003: 131, CV27006: 158, DW27002: 62, DW27004: 55, HM20007: 88, HM20012: 41 },
@@ -867,6 +870,8 @@ const CSS = `
 .ad-roy-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:var(--s3);}
 .ad-roy-acts{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;}
 .ad-roy-r{cursor:pointer;}
+.ad-roy-carry{display:block;margin-top:2px;font-size:11.5px;font-weight:600;color:var(--sub,#6B7280);white-space:nowrap;}
+.ad-roy-carry.is-out{color:var(--danger,#C2410C);}
 .ad-roy-s{cursor:pointer;}
 .ad-roy-s:hover{background:#fff;}
 .ad-roy-more{margin-left:9px;font-size:11px;color:var(--pt);}
@@ -6804,6 +6809,13 @@ function Royalty() {
       people[k].pay += pay; people[k].copies += copies;
     });
   });
+  /* 이월 상계(S-13) — 넘어온 마이너스를 빼고, 0 이하면 지급 0원 · 다음 수익 달로 넘김 */
+  Object.entries(ROY_CARRY[month] || {}).forEach(([n, c]) => {
+    const pp = people[n]; if (!pp) return;
+    const gross = c.gross != null ? c.gross : pp.pay; const net = gross + (c.amt || 0);
+    Object.assign(pp, { gross, carryIn: c.amt || 0, carryFrom: c.from || null, pay: Math.max(0, net), carryOut: Math.min(0, net) });
+  });
+  totalPay = Object.values(people).reduce((s, pp) => s + pp.pay, 0);
   /* 역할별 합계 — 작곡과 편곡에 각각 얼마가 나가는지 */
   const byRole = {};
   Object.values(people).forEach((pp) => pp.songs.forEach((x) => {
@@ -6903,7 +6915,7 @@ function Royalty() {
     <td class="r">${x.rate}%</td><td class="r">${x.copies}부</td>
     <td class="r">${won(x.copies * priceOf(x.code))}</td><td class="r">${won(x.pay)}</td></tr>`).join('')}
   </tbody>
-  <tfoot><tr><td colspan="4">합계</td><td class="r">${r.copies}부</td><td></td><td class="r"><b>${won(r.pay)}</b></td></tr></tfoot></table>
+  <tfoot>${r.carryIn < 0 ? `<tr><td colspan="4">이번 달 계산액</td><td class="r">${r.copies}부</td><td></td><td class="r">${won(r.gross)}</td></tr><tr><td colspan="6">이월 차감 (${r.carryFrom}부터 남은 금액 — 정책 S-13)</td><td class="r">${won(r.carryIn)}</td></tr><tr><td colspan="6">지급액</td><td class="r"><b>${won(r.pay)}</b></td></tr>` : `<tr><td colspan="4">합계</td><td class="r">${r.copies}부</td><td></td><td class="r"><b>${won(r.pay)}</b></td></tr>`}</tfoot></table>
   ${buyers}
   <p class="note">· 지급액은 <b>곡별 판매액 × 역할 요율</b>로 계산했습니다. 같은 역할에 여러 분이면 그 역할 몫을 나눕니다.<br>
    · 환불된 주문은 빼고 집계했습니다. 월 경계에 걸친 환불은 환불이 일어난 달에 차감합니다.<br>
@@ -7312,7 +7324,9 @@ ${list.map(page).join('\n')}
                   <td>{[...r.roles].filter((x, i, a) => !a.some((y) => y !== x && y.includes(x))).join(' · ')}</td>
                   <td className="c">{r.songs.length}</td>
                   <td className="r">{r.copies.toLocaleString()}부</td>
-                  <td className="r"><b>{won(r.pay)}</b></td>
+                  <td className="r"><b>{won(r.pay)}</b>
+                    {r.carryIn < 0 && <small className="ad-roy-carry" title={`이번 달 계산액 ${won(r.gross)}에서 ${r.carryFrom}부터 남은 금액을 뺐습니다`}>이월 {won(r.carryIn)} 차감 · {r.carryFrom}부터</small>}
+                    {r.carryOut < 0 && <small className="ad-roy-carry is-out" title="이번 달은 지급하지 않고, 이 금액을 다음 수익 달에서 뺍니다">다음 달로 이월 {won(r.carryOut)}</small>}</td>
                   <td className="c">{stChip(r.n)}</td>
                   <td className="c">{open === r.n ? <ChevronUp size={13} /> : <ChevronDown size={13} />}</td>
                 </tr>
