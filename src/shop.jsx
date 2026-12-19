@@ -2553,6 +2553,10 @@ html,body{overflow-anchor:none;}
   width:4px;height:4px;border-radius:50%;background:var(--tx3);}
 .jm-md-f b{color:var(--ink);font-weight:600;}
 .jm-md-acts{display:flex;gap:10px;padding:var(--s3) var(--s4) 0;flex-wrap:wrap;}
+/* 12/20 — 버튼 줄이 창의 마지막이면 아래 여백이 0이라 버튼이 창 바닥에 붙었습니다(가사 창 — 인광님). 마지막일 때 아래 여백을 줌 */
+.jm-md > .jm-md-acts:last-child{padding-bottom:var(--s4);}
+.jm-ly .jm-md-acts{align-items:center;}
+.jm-ly .jm-md-acts .jm-bt-main{flex:0 1 auto;min-width:160px;}
 /* 묶음 표지 — 인쇄할 때만 나오는 장입니다 */
 .jm-mcov{padding:52px 46px;font-family:'Pretendard Variable',Pretendard,sans-serif;}
 .jm-mcov-k{display:block;font-size:10px;letter-spacing:2px;color:var(--tx3);margin-bottom:26px;}
@@ -3913,6 +3917,8 @@ html,body{overflow-anchor:none;}
   .jm-veil,.jm-pwveil{align-items:flex-end;justify-content:stretch;padding:0;}
   .jm-md,.jm-pw{max-width:none;border-radius:18px 18px 0 0;max-height:92vh;overflow-y:auto;}
   .jm-md-acts{flex-direction:column-reverse;}
+  .jm-ly .jm-md-acts .jm-bt-main{width:100%;}
+  .jm-ly .jm-ly-lock{margin:0 auto;}
 
   .jm-crumb{justify-content:flex-start;margin-bottom:22px;}
   .jm-ttl h2{font-size:24px;}
