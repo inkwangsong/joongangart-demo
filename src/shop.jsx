@@ -808,7 +808,7 @@ const CONSENT_DOCS = {
   ] },
   privacy: { t: '개인정보 수집 · 이용 동의', v: '2027.01 판', body: [
     '받는 항목 — 이름, 이메일, 쇼핑몰 회원 식별번호. 주문 내역 · 결제 정보 · 배송지는 받지 않습니다.',
-    '쓰는 곳 — 로그인 연결, 주문 확인, 악보 파일 발급. 구입하신 악보 파일의 모든 면 하단에 성함과 주문번호가 표기됩니다.',
+    '쓰는 곳 — 로그인 연결, 주문 확인, 악보 파일 발급. 구입하신 악보 파일의 모든 면 상단에 성함과 주문번호가 표기됩니다.',
     '보관 기간 — 연동을 해제하실 때까지. 단, 계약 · 결제 기록은 전자상거래법에 따라 5년, 분쟁 처리 기록은 3년 보관합니다.',
     '동의를 거부하실 수 있으며, 이 경우 디지털 악보를 구입하실 수 없습니다.',
   ] },
@@ -4740,7 +4740,7 @@ function HeroArt({ kind, s: sl }) {
         </div>
         <div className="jm-ha-chip">
           <Printer size={15} />
-          <span><b>20부 인쇄</b>성함 · 주문번호가 하단에 찍힙니다</span>
+          <span><b>20부 인쇄</b>성함 · 주문번호가 상단에 찍힙니다</span>
         </div>
       </div>
     );
@@ -7061,18 +7061,25 @@ function ScorePage({ p, page = 1, wm, blur, hl }) {
           내부에서는 주문번호로 조회하면 충분합니다.
           색은 먹 계열 회색입니다 — 성가대는 흑백 레이저로 수십 장을 뽑습니다.
           색이 들어가면 컬러 출력에서 잉크를 쓰고, 흑백에서는 어차피 회색으로 나옵니다. */}
+      {/* 12/20 — 워터마크를 상단으로(하단에는 악보마다 원래 저작권 표기가 있음). 기록: 전에는 하단 y 546~568 */}
       {wm && (
         <g>
-          <line x1="96" y1="546" x2="324" y2="546" stroke="#C9C9C9" strokeWidth="0.6" />
-          <text x="210" y="558" textAnchor="middle" fontSize="6.5" fill="#6B6B6B"
+          <text x="210" y="15" textAnchor="middle" fontSize="6.2" fill="#6B6B6B"
             fontFamily="Pretendard, sans-serif">
             중앙아트 J&amp;A MUSIC · 주문 {wm.no}{wm.seq ? ` · ${wm.seq}회차 발급` : ''}
           </text>
-          <text x="210" y="568" textAnchor="middle" fontSize="6.5" fill="#6B6B6B"
+          <text x="210" y="24" textAnchor="middle" fontSize="6.2" fill="#6B6B6B"
             fontFamily="Pretendard, sans-serif">
             {wm.buyer}님 {wm.qty}부 인쇄 허용 · 파일 재배포 및 초과 인쇄 금지
           </text>
+          <line x1="96" y1="29" x2="324" y2="29" stroke="#C9C9C9" strokeWidth="0.6" />
         </g>
+      )}
+      {/* 악보 원본에 늘 있는 저작권 표기(1면 하단) — 시안 예시 */}
+      {page === 1 && (
+        <text x={L} y="572" fontSize="5.4" fill="#8A8A8A" fontFamily="Georgia, 'Noto Serif KR', serif">
+          © {p.year || 2026} Joongang Art J&amp;A Music. All rights reserved. 이 악보의 무단 복제 · 배포를 금합니다.
+        </text>
       )}
       <text x="210" y="586" textAnchor="middle" fontSize="6.5" fill="#9A9A9A"
         fontFamily="Georgia, serif">— {page} —</text>
@@ -8202,7 +8209,7 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
             )}
             <p className="jm-buy-note">
               PDF는 한 개지만, 인쇄 권한이 {qty}부로 기록됩니다.
-              악보 하단에 <b>{user ? `${user.name}님 ${qty}부 구매` : `구매자명 ${qty}부 구매`}</b>라고 인쇄됩니다.
+              악보 상단에 <b>{user ? `${user.name}님 ${qty}부 구매` : `구매자명 ${qty}부 구매`}</b>라고 인쇄됩니다.
             </p>
             <div className="jm-buy-total">
               <span>{won(p.price)} × {qty}부</span>
@@ -8664,7 +8671,7 @@ function MyInfo({ user, linkedAt, go, onUnlink, onLogin }) {
               ))}
             </tbody>
           </table>
-          <p className="jm-me-hint">구입하신 악보 파일의 모든 면 하단에 성함과 주문번호가 표기됩니다.</p>
+          <p className="jm-me-hint">구입하신 악보 파일의 모든 면 상단에 성함과 주문번호가 표기됩니다.</p>
         </section>
       </div>
 
@@ -9037,7 +9044,7 @@ function DownModal({ r, onClose, onIssued, onError }) {
             </>
           ) : (
             <>
-              <li><b>모두 {r.p.pages}면</b>이고, <b>모든 면 하단</b>에 같은 표기가 인쇄됩니다.</li>
+              <li><b>모두 {r.p.pages}면</b>이고, <b>모든 면 상단</b>에 같은 표기가 인쇄됩니다.</li>
             </>
           )}
           <li>다운로드할 때마다 표기가 <b>새로 찍힌</b> PDF가 만들어집니다.</li>
@@ -9097,7 +9104,7 @@ function DownModal({ r, onClose, onIssued, onError }) {
             const name = list ? `중앙아트_묶음악보_${list.length}곡_${r.no}.pdf` : `중앙아트_${safe(r.p.title)}_${r.no}.pdf`;
             const coverInfo = list && cover ? { title: `묶음 악보 ${list.length}곡`, sub: `${r.buyer}님 · 주문 ${[...new Set(list.map((x) => x.no))].join(' · ')}`,
               rows: list.map((x) => [x.p.title, `${x.p.pages}면 · ${x.qty}부`]),
-              foot: ['쪽번호는 곡마다 1면부터 다시 시작합니다. 곡마다 구입하신 부수가 각 면 하단에 인쇄됩니다.', '구입하신 부수만큼 인쇄해 사용하시고, 파일 자체는 전달하지 말아 주세요.'] } : null;
+              foot: ['쪽번호는 곡마다 1면부터 다시 시작합니다. 곡마다 구입하신 부수가 각 면 상단에 인쇄됩니다.', '구입하신 부수만큼 인쇄해 사용하시고, 파일 자체는 전달하지 말아 주세요.'] } : null;
             saveScorePdf({ root: printRef.current, password: pdfPwOf(r.no), filename: name, cover: coverInfo })
               .then(() => onIssued?.({ offline: true }), (e) => onError?.(e.message))
               .finally(() => setMaking(false));
@@ -9138,7 +9145,7 @@ function DownModal({ r, onClose, onIssued, onError }) {
               </ol>
               <p className="jm-mcov-f">
                 악보는 모두 {totalPages}면이고, <b>쪽번호는 곡마다 1면부터</b> 다시 시작합니다.
-                곡마다 구입하신 부수가 각 면 하단에 인쇄됩니다.<br />
+                곡마다 구입하신 부수가 각 면 상단에 인쇄됩니다.<br />
                 구입하신 부수만큼 인쇄해 사용하시고, 파일 자체는 전달하지 말아 주세요.<br />
                 이 목록 장은 보관용입니다 — 단원에게 나눠 주실 때는 빼고 인쇄하셔도 됩니다.
               </p>

@@ -14,7 +14,7 @@ const run = promisify(execFile);
 const FONT = readFileSync(new URL('../fonts/Pretendard-Medium.subset.ttf', import.meta.url));
 const embed = (doc) => { doc.registerFontkit(fontkit); return doc.embedFont(FONT, { subset: false }); };
 const WM_COLOR = rgb(0x4a / 255, 0x55 / 255, 0x78 / 255);   // #4A5578 — 흑백 복사해도 읽히는 연한 남색
-const WM_SIZE = 7; const WM_BOTTOM = 15;                     // 7pt · 용지 하단에서 15pt 이상 위(재단 시 잘림 방지)
+const WM_SIZE = 7; const WM_TOP = 15;                        // 7pt · 용지 위쪽 끝에서 15pt 아래(재단 시 잘림 방지). 12/20 — 하단 → 상단: 악보 하단에는 원래 저작권 표기가 있음. 기록: 전 WM_BOTTOM 15
 
 /** 워터마크 두 줄 — 문구는 정책 L-09에서 고정. 연락처 · 회원 ID는 넣지 않습니다(L-10) */
 export const watermarkLines = ({ orderNo, round, buyer, copies }) => [
@@ -22,21 +22,22 @@ export const watermarkLines = ({ orderNo, round, buyer, copies }) => [
   `${buyer}님 ${copies}부 인쇄 허용 · 파일 재배포 및 초과 인쇄 금지`,
 ];
 
-/** 보이는 면의 하단 가운데에 찍습니다 — 면 회전(/Rotate 90 · 180 · 270)과 MediaBox 원점(x, y가 0이 아닌 스캔본)을 보정합니다 (12/19 검토 반영. 전: 회전 · 원점 무시) */
+/** 보이는 면의 상단 가운데에 찍습니다(12/20부터. 전: 하단) — 면 회전(/Rotate 90 · 180 · 270)과 MediaBox 원점(x, y가 0이 아닌 스캔본)을 보정합니다 (12/19 검토 반영. 전: 회전 · 원점 무시) */
 function stamp(font, pages, lines) {
   for (const page of pages) {
     const { x: bx, y: by, width: w, height: hgt } = page.getMediaBox();
     const rot = ((page.getRotation().angle % 360) + 360) % 360;
     const visW = rot === 90 || rot === 270 ? hgt : w;
     lines.forEach((t, i) => {
-      const tw = font.widthOfTextAtSize(t, WM_SIZE); const up = WM_BOTTOM + (lines.length - 1 - i) * (WM_SIZE + 2); const start = (visW - tw) / 2;
+      const visH = rot === 90 || rot === 270 ? w : hgt;
+      const tw = font.widthOfTextAtSize(t, WM_SIZE); const up = visH - WM_TOP - WM_SIZE - i * (WM_SIZE + 2); const start = (visW - tw) / 2;   /* up = 보이는 면 아래에서 글자 바닥까지 */
       const at = { 0: { x: bx + start, y: by + up }, 90: { x: bx + w - up, y: by + start }, 180: { x: bx + w - start, y: by + hgt - up }, 270: { x: bx + up, y: by + hgt - start } }[rot] || { x: bx + start, y: by + up };
       page.drawText(t, { ...at, rotate: degrees(rot), size: WM_SIZE, font, color: WM_COLOR });
     });
   }
 }
 
-/** 한 곡 — 모든 면 하단에 표기 */
+/** 한 곡 — 모든 면 상단에 표기 */
 export async function watermark(srcBytes, info) {
   const doc = await PDFDocument.load(srcBytes);
   stamp(await embed(doc), doc.getPages(), watermarkLines(info));

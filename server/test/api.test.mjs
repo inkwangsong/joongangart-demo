@@ -54,7 +54,7 @@ const pdfPages = (bytes, pw) => { const f = join(tmp, `p${Math.random()}.pdf`); 
     글꼴 글리프가 빠지면 글자는 추출되는데(pdftotext) 화면 · 인쇄에는 안 보입니다. 정상 0.9 안팎, 빠지면 0.5 안팎 */
 function inkRatio(bytes, pw) {
   const f = join(tmp, `i${Math.random()}.pdf`); writeFileSync(f, bytes);
-  const out = execFileSync('pdftoppm', ['-upw', pw, '-r', '150', '-gray', '-f', '1', '-l', '1', '-x', '0', '-y', String(Math.round((841.89 - 34) * 150 / 72)), '-W', '1240', '-H', String(Math.round(22 * 150 / 72)), f], { maxBuffer: 1e8 });
+  const out = execFileSync('pdftoppm', ['-upw', pw, '-r', '150', '-gray', '-f', '1', '-l', '1', '-x', '0', '-y', String(Math.round(12 * 150 / 72)), '-W', '1240', '-H', String(Math.round(22 * 150 / 72))   /* 12/20 — 워터마크는 상단(위에서 15pt). 전: 하단 34pt 띠 */, f], { maxBuffer: 1e8 });
   const m = /^P5\s+(\d+)\s+(\d+)\s+(\d+)\s/.exec(out.subarray(0, 30).toString('latin1')); const w = +m[1]; const h = +m[2]; const px = out.subarray(m[0].length); const cols = [];
   for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (px[y * w + x] < 200) { cols.push(x); break; }
   return cols.length ? cols.length / (cols.at(-1) - cols[0] + 1) : 0;
@@ -529,7 +529,7 @@ test('검토 반영 — 설정 토큰 비공개 · 연동 해제 뒤 주문 구�
 });
 const maskNameT = (n) => (n.length <= 1 ? '*' : n[0] + '*'.repeat(Math.max(1, n.length - 2)) + (n.length > 2 ? n[n.length - 1] : ''));
 
-test('검토 반영 — 회전된 면에도 하단 워터마크 · 명세서 여러 면 · CSV 따옴표', async () => {
+test('검토 반영 — 회전된 면에도 상단 워터마크(12/20 하단 → 상단) · 명세서 여러 면 · CSV 따옴표', async () => {
   const doc = await PDFDocument.create(); const pg = doc.addPage([595.28, 841.89]); pg.setRotation(degrees(90));
   pg.setMediaBox(20, 30, 595.28, 841.89);
   const out = await watermark(await doc.save(), { orderNo: '20261219-0000001', round: 1, buyer: '김도윤', copies: 10, title: 't' });
@@ -538,7 +538,7 @@ test('검토 반영 — 회전된 면에도 하단 워터마크 · 명세서 여
   const mm = /^P5\s+(\d+)\s+(\d+)\s+(\d+)\s/.exec(pgm.subarray(0, 30).toString('latin1')); const w = +mm[1]; const hh = +mm[2]; const px = pgm.subarray(mm[0].length);
   const dark = (y0, y1) => { let n = 0; for (let y = y0; y < y1; y++) for (let x = 0; x < w; x++) if (px[y * w + x] < 200) n++; return n; };
   assert.ok(w > hh, '90도 회전 면은 가로로 보인다');
-  assert.ok(dark(hh - 40, hh) > 50, '보이는 면의 하단에 워터마크'); assert.equal(dark(0, 40), 0, '상단에는 없음');
+  assert.ok(dark(0, 40) > 50, '보이는 면의 상단에 워터마크'); assert.equal(dark(hh - 40, hh), 0, '하단(저작권 표기 자리)에는 없음');
   const lines = Array.from({ length: 80 }, (_, i) => ({ code: `JA${i}`, title: `곡 ${i}`, role: '작곡', rate: 8, copies: 1, sales: 1000, pay: 80 }));
   const st = await statementPdf({ company: '중앙아트', month: '2026년12월', issued: '2026-12-19', payee: '홍길동', lines, total: 6400 });
   const sf = join(tmp, `st${Math.random()}.pdf`); writeFileSync(sf, st);

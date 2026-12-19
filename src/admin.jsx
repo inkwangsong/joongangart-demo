@@ -1461,8 +1461,8 @@ textarea.ad-in{resize:vertical;min-height:80px;line-height:1.8;}
 .ad-pfx{font-size:12.5px;color:var(--tx3);white-space:nowrap;font-family:ui-monospace,Menlo,monospace;}
 .ad-srch-x{border:none;background:none;color:var(--tx3);padding:2px;display:flex;cursor:pointer;}
 .ad-srch-x:hover{color:var(--tx);}
-.ad-wmpv[data-pos="하단 왼쪽"]{text-align:left;}
-.ad-wmpv[data-pos="하단 오른쪽"]{text-align:right;}
+.ad-wmpv[data-pos="상단 왼쪽"]{text-align:left;}
+.ad-wmpv[data-pos="상단 오른쪽"]{text-align:right;}
 /* 상위 설정이 꺼져 있으면 아래 항목을 흐리게 잠급니다 */
 .ad-row[data-off="1"]{opacity:.5;}
 .ad-row[data-off="1"] .ad-seg button{cursor:not-allowed;}
@@ -2134,7 +2134,7 @@ const ADCFG = {
   watchMax: 5,         /* 다운로드 횟수 — 이 횟수를 넘으면 (12/19 확정: 부수와 무관한 고정 기준. 전: 구입 부수 × 2) */
   watchPlaces: 3,      /* 접속 지역 수 */
   watchMail: true,     /* 주의가 뜨면 메일 */
-  wmPos: '하단 중앙',   /* 워터마크 위치 */
+  wmPos: '상단 중앙',   /* 워터마크 위치 — 12/20 하단 → 상단(악보 하단에는 원래 저작권 표기). 기록: 전 기본 '하단 중앙' */
   mergeMax: '20곡',     /* 묶어 받기 한 번에 최대 */
   bestRange: '최근 3개월', bestN: '5곡', bestCycle: '매주 주일',
 };
@@ -2177,7 +2177,7 @@ function adToast(msg, act) { try { window.dispatchEvent(new CustomEvent('ad-toas
 /* ══════════ 실제 파일 고르기 · 읽기 ══════════
    ‘파일 선택’은 진짜 파일 창을 열고, 고른 파일을 브라우저에서 바로 읽어 검사합니다.
    (예전에는 누르기만 하면 예시 파일이 들어갔습니다 — 2026.11 실제 동작으로 바꿈)
-   브라우저에서 알 수 없는 것(하단 여백 · 워터마크 시험)은 ‘등록할 때 서버가 검사’로 정직하게 적습니다. */
+   브라우저에서 알 수 없는 것(상단 여백 · 워터마크 시험)은 ‘등록할 때 서버가 검사’로 정직하게 적습니다. */
 function pickLocalFile(accept, cb) {
   try {
     const i = document.createElement('input');
@@ -2262,7 +2262,7 @@ function pdfChecks(r) {
     : r.emb ? { k: '글꼴', v: '파일 안에 포함됨', ok: true }
     : r.objStm ? { k: '글꼴', v: '읽지 못함 — 등록할 때 서버가 확인합니다', ok: 'n' }
     : { k: '글꼴', v: '포함되지 않은 글꼴이 있음', ok: false, msg: '고객 컴퓨터에 그 글꼴이 없으면 가사 · 제목이 다른 글꼴로 보입니다. 내보낼 때 ‘글꼴 포함’을 켜 주세요.' });
-  c.push({ k: '하단 여백 · 워터마크', v: '등록할 때 서버가 시험 삽입해 봅니다', ok: 'n' });
+  c.push({ k: '상단 여백 · 워터마크', v: '등록할 때 서버가 시험 삽입해 봅니다', ok: 'n' });
   return c;
 }
 async function readImage(f) {
@@ -3268,7 +3268,7 @@ PDF 파일 자체를 다른 분께 전달하거나 단체 대화방·메일·클
 2. 처리 항목 — 이름, 이메일, 카페24 회원 식별자, 주문·결제 기록, 접속 기록(IP·쿠키)
 3. 보유 기간 — 회원 연동 정보: 연동 해제 시까지 / 계약·결제 기록: 5년(전자상거래법) /
    소비자 불만·분쟁 기록: 3년 / 다운로드 이력: 3년(회사 기준)
-4. 악보 파일 표기 — 구매하신 악보 파일의 모든 면 하단에 성함, 주문번호, 구매 부수가 표기됩니다.
+4. 악보 파일 표기 — 구매하신 악보 파일의 모든 면 상단에 성함, 주문번호, 구매 부수가 표기됩니다.
 5. 처리 위탁 — 결제: KG이니시스 / 서버: (호스팅 업체명)
 6. 제3자 제공 — (사업자 동일 여부 확정 후 기재)
 7. 파기 — 보유 기간이 지나면 지체 없이 복구할 수 없는 방법으로 파기합니다.
@@ -6430,7 +6430,7 @@ function Orders({ q0 = '', onClearQ }) {
               <ol className="ad-dlog">
                 {Array.from({ length: o.dl }).map((_, i) => (
                   <li key={i}><b>{i + 1}회차</b><span>{day} {String(19 + i).padStart(2, '0')}:{String(12 + i * 7).padStart(2, '0')}</span>
-                    <em>PDF 다운로드 · 하단 표기 “{o.no} · {o.qty}부 · {i + 1}회차”</em></li>
+                    <em>PDF 다운로드 · 상단 표기 “{o.no} · {o.qty}부 · {i + 1}회차”</em></li>
                 ))}
               </ol>
             )}
@@ -7767,7 +7767,7 @@ function SettingsPage() {
           {t === 'wm' && (
             <div className="ad-panel" style={{ margin: 0 }}>
               <div className="ad-ph"><div><b>워터마크 문구</b>
-                <span>모든 악보 하단 한 줄에 자동 삽입</span></div></div>
+                <span>모든 악보 상단에 자동 삽입</span></div></div>
               <div className="ad-pb">
                 <div className="ad-row">
                   <span className="ad-lb">문구 형식<Tip><b>{'{주문번호}'} {'{구매자명}'} {'{부수}'} {'{구매일}'} {'{회차}'}</b>를
@@ -7787,7 +7787,7 @@ function SettingsPage() {
                 </div>
                 <div className="ad-row">
                   <span className="ad-lb">위치 · 크기</span>
-                  <SegPick opts={['하단 중앙', '하단 왼쪽', '하단 오른쪽']} init={cfg.wmPos}
+                  <SegPick opts={['상단 중앙', '상단 왼쪽', '상단 오른쪽']} init={cfg.wmPos}
                     onPick={(v) => setAdCfg({ wmPos: v })} />
                 </div>
               </div>
@@ -8035,7 +8035,7 @@ function SettingsPage() {
                     <tr><td>최대 용량</td><td>20 MB</td><td className="c">거부</td></tr>
                     <tr><td>최대 면수</td><td>30면</td><td className="c">경고</td></tr>
                     <tr><td>최소 해상도</td><td>150 dpi</td><td className="c">거부</td></tr>
-                    <tr><td>하단 여백</td><td>15 mm</td><td className="c">경고</td></tr>
+                    <tr><td>상단 여백</td><td>15 mm</td><td className="c">경고</td></tr>
                     <tr><td>올리는 파일의 암호</td><td>허용 안 함</td><td className="c">거부</td></tr>
                   </tbody>
                 </table>
