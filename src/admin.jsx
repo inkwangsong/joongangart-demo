@@ -619,6 +619,9 @@ const CSS = `
 .ad input,.ad select,.ad textarea{font-family:inherit;}
 .ad :focus-visible{outline:2px solid var(--pt);outline-offset:2px;border-radius:2px;}
 .ad-side :focus-visible,.ad-al-h :focus-visible{outline-color:var(--lime);}
+/* 12/20 — 상자 안의 테두리 없는 검색 입력칸은 안쪽 초점 테두리 대신 바깥 상자에 표시(쇼핑몰 검색과 같은 수정) */
+.ad .ad-srch input:focus-visible,.ad .ad-find input:focus-visible{outline:none;}
+.ad .ad-srch:focus-within,.ad .ad-find:focus-within{border-color:var(--pt);box-shadow:0 0 0 3px rgba(32,59,161,.12);}
 
 /* ── sidebar ── */
 /* 왼쪽 메뉴 색 — CI 블루. 고객 사이트 맨 위 서비스 탭과 같은 색으로 브랜드를 잇고,

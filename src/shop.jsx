@@ -867,6 +867,10 @@ const CSS = `
 .jm-hero :focus-visible,.jm-svc :focus-visible,.jm-up[data-tone] :focus-visible,
 .jm-coll :focus-visible,.jm-cathero[data-dark="1"] :focus-visible,
 .jm-pw-h :focus-visible{outline-color:var(--lime);}
+/* 12/20 — 검색 입력칸은 바깥 상자가 이미 파랗게 테두리를 그리므로 안쪽 입력칸에 초점 테두리를 또 그리지 않습니다.
+   (안쪽 칸의 둥근 모서리 · 위치가 바깥 상자와 몇 px 어긋나 보였음 — 인광님) */
+.jm .jm-srch input:focus-visible,.jm .jm-srchbig input:focus-visible{outline:none;}
+.jm .jm-srchbig:focus-within{border-color:var(--pt);box-shadow:0 0 0 3px rgba(32,59,161,.12);}
 .jm-w{max-width:1200px;margin:0 auto;padding:0 var(--pad);}
 
 /* ── 브랜드 바 (CI 블루) ── */
