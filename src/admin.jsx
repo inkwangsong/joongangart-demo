@@ -7767,7 +7767,7 @@ function SettingsPage() {
           {t === 'wm' && (
             <div className="ad-panel" style={{ margin: 0 }}>
               <div className="ad-ph"><div><b>워터마크 문구</b>
-                <span>모든 악보 상단에 자동 삽입</span></div></div>
+                <span>모든 악보 상단에 한 줄로 자동 삽입 · 올릴 때 위 여백을 검사합니다</span></div></div>
               <div className="ad-pb">
                 <div className="ad-row">
                   <span className="ad-lb">문구 형식<Tip><b>{'{주문번호}'} {'{구매자명}'} {'{부수}'} {'{구매일}'} {'{회차}'}</b>를
@@ -7781,8 +7781,8 @@ function SettingsPage() {
                 <div className="ad-row">
                   <span className="ad-lb">미리보기</span>
                   <div className="ad-wmpv" data-pos={cfg.wmPos}>
-                    중앙아트 J&amp;A MUSIC · 주문번호 20261111-0000012<br />
-                    김도윤님 24부 구매 · 재배포 금지
+                    {/* 12/20 한 줄 — 위 여백이 좁은 악보에서 제목을 덮지 않게. 기록: 두 줄 */}
+                    중앙아트 J&amp;A MUSIC · 주문 20261111-0000012 · 1회차 · 김도윤님 24부 인쇄 허용 · 재배포 및 초과 인쇄 금지
                   </div>
                 </div>
                 <div className="ad-row">
@@ -8035,7 +8035,7 @@ function SettingsPage() {
                     <tr><td>최대 용량</td><td>20 MB</td><td className="c">거부</td></tr>
                     <tr><td>최대 면수</td><td>30면</td><td className="c">경고</td></tr>
                     <tr><td>최소 해상도</td><td>150 dpi</td><td className="c">거부</td></tr>
-                    <tr><td>상단 여백</td><td>15 mm</td><td className="c">경고</td></tr>
+                    <tr><td>위 여백(워터마크 자리)</td><td>9.5 mm</td><td className="c">경고</td></tr>
                     <tr><td>올리는 파일의 암호</td><td>허용 안 함</td><td className="c">거부</td></tr>
                   </tbody>
                 </table>

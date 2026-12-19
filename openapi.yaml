@@ -1369,7 +1369,7 @@ paths:
                           $ref: '#/components/schemas/FileCheck'
         '422':
           $ref: '#/components/responses/E422'
-      description: 교체면 파일 버전 +1, 기존 워터마크 사본 무효화, 고르면 기존 구매자 알림
+      description: 교체면 파일 버전 +1, 기존 워터마크 사본 무효화, 고르면 기존 구매자 알림. 응답 checks에 「위 여백(워터마크 자리)」 — 위쪽 끝에서 27pt 안에 내용이 있는 면을 pages로 알려 주고 ok:false(경고, 막지 않음), poppler가 없으면 ok:null (L-09, 12/20)
       security:
       - admin: []
       parameters:

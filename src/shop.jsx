@@ -1239,35 +1239,12 @@ html,body{overflow-anchor:none;}
 /* ══ C 플레이어형(12/19 초안 · 3차) ══
    3차(저녁): 분류(GNB)를 왼쪽 메뉴로 옮기고 헤더는 한 줄. 강조색은 CI 파랑(메뉴 · 숫자)과 라임(듣기)만.
    기록: 2차 — 왼쪽 메뉴 없음 · 먹색 강조 / 1차 — 왼쪽 메뉴 + 분홍·보라 그라데이션 */
-.jc{--jc-ink:#101223;--jc-sub:#6C7085;--jc-ln:#E9E9F0;--jc-bg:#F6F6F9;--jc-side:248px;position:relative;
+.jc{--jc-ink:#101223;--jc-sub:#6C7085;--jc-ln:#E9E9F0;--jc-bg:#F6F6F9;position:relative;
   background:var(--jc-bg);color:var(--jc-ink);padding:0 0 140px;font-family:var(--sans,'Pretendard Variable',Pretendard,sans-serif);}
-.jc-shell{display:grid;grid-template-columns:var(--jc-side) minmax(0,1fr);align-items:start;}
-
-/* 왼쪽 메뉴 */
-.jc-side{position:sticky;top:64px;height:calc(100vh - 64px);height:calc(100dvh - 64px);display:flex;flex-direction:column;justify-content:space-between;gap:16px;
-  padding:18px 14px 18px;background:#fff;border-right:1px solid var(--jc-ln);overflow-y:auto;scrollbar-width:none;}
-.jc-side::-webkit-scrollbar{display:none;}
-.jc-nav{display:flex;flex-direction:column;gap:2px;}
-.jc-nav-h{margin:18px 12px 6px;font-size:11.5px;font-weight:700;letter-spacing:.06em;color:#A2A5B6;}
-.jc-nav-i{display:flex;align-items:center;gap:12px;width:100%;height:42px;padding:0 12px;border:none;border-radius:12px;background:none;
-  color:#3E4257;font-size:14.5px;font-weight:600;text-align:left;cursor:pointer;transition:background .15s,color .15s;}
-.jc-nav-i svg{flex:none;color:#8C90A3;transition:color .15s;}
-.jc-nav-i span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.jc-nav-i:hover{background:#F3F4F8;color:var(--jc-ink);}
-.jc-nav-i:hover svg{color:var(--jc-ink);}
-.jc-nav-i[data-on="1"]{background:var(--pt-tint,#EEF1FB);color:var(--pt,#203BA1);}
-.jc-nav-i[data-on="1"] svg{color:var(--pt,#203BA1);}
-.jc-nav-new{font-style:normal;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:99px;background:var(--lime,#C7F04A);color:#12292D;}
-.jc-nav-out{flex:none;opacity:.5;}
-.jc-side-foot{display:flex;flex-direction:column;gap:2px;padding-top:14px;border-top:1px solid var(--jc-ln);}
-.jc-side-foot .jc-nav-i{height:38px;font-size:13.5px;font-weight:500;color:var(--jc-sub);}
-.jc-side-cs{display:flex;flex-direction:column;gap:2px;margin:10px 12px 0;text-decoration:none;color:var(--jc-ink);}
-.jc-side-cs b{font-size:16px;font-weight:800;letter-spacing:-.01em;}
-.jc-side-cs span{font-size:12px;color:var(--jc-sub);}
-.jc-side-n{margin:10px 12px 0;font-size:11.5px;line-height:1.55;color:#A2A5B6;}
+.jc-shell{display:block;}
 
 /* 본문 */
-.jc-main{min-width:0;max-width:1180px;padding:34px 40px 0;display:flex;flex-direction:column;gap:44px;}
+.jc-main{min-width:0;max-width:1200px;margin:0 auto;padding:36px 24px 0;display:flex;flex-direction:column;gap:44px;}   /* 12/20 다시 가운데 */
 .jc-chips{display:none;}
 .jc-greet{margin-bottom:-18px;}
 .jc-greet p{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--jc-sub);}
@@ -1395,7 +1372,7 @@ html,body{overflow-anchor:none;}
 .jc-book em{font-style:normal;font-size:12px;color:var(--jc-sub);}
 
 /* ⑤ 미리듣기 바 — 왼쪽 메뉴를 뺀 본문 가운데 */
-.jc-player{position:fixed;left:calc(50% + var(--jc-side) / 2);bottom:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:58;width:min(1040px,calc(100% - var(--jc-side) - 48px));
+.jc-player{position:fixed;left:50%;bottom:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:58;width:min(1100px,calc(100% - 32px));
   display:grid;grid-template-columns:minmax(0,260px) auto minmax(0,1fr) auto;align-items:center;gap:20px;padding:10px;
   background:rgba(255,255,255,.92);border:1px solid rgba(16,18,35,.06);border-radius:20px;box-shadow:0 18px 40px rgba(16,18,35,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
 .jc-pl-song{display:flex;align-items:center;gap:12px;min-width:0;padding:0;border:none;background:none;text-align:left;cursor:pointer;color:inherit;}
@@ -1406,20 +1383,32 @@ html,body{overflow-anchor:none;}
 .jc-pl-bar{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--jc-sub);font-variant-numeric:tabular-nums;}
 .jc-pl-bar i{flex:1;height:4px;border-radius:99px;background:#ECECF2;}
 .jc-pl-go{min-height:42px;}
-.jm-hsw.is-up{bottom:100px;bottom:calc(100px + env(safe-area-inset-bottom,0px));left:calc(50% + 124px);}
+.jm-hsw.is-up{bottom:100px;bottom:calc(100px + env(safe-area-inset-bottom,0px));}
 
-/* C안 헤더 — 한 줄(로고 · 검색 · 장바구니 · 로그인). 브랜드 띠 · 분류 줄은 왼쪽 메뉴로 */
+/* C안 헤더 — 한 줄: 로고 · 분류 · 검색 · 장바구니 · 로그인 (12/20). 파란 서비스 띠와 둘째 줄은 숨김.
+   기록: 12/19 저녁 3차 = 로고 · 검색 · 장바구니 · 로그인 + 분류는 왼쪽 메뉴 */
 .jm-hd[data-slim="1"]{border-bottom:1px solid #E9E9F0;box-shadow:none;}
 .jm-hd[data-slim="1"] .jm-svc,.jm-hd[data-slim="1"] .jm-hd-r2{display:none;}
+.jm-gnb-in{display:none;}
 @media (min-width:901px){
-.jm-hd[data-slim="1"] .jm-hd-in,.jm-hd[data-slim="1"][data-shrink="1"] .jm-hd-in{max-width:none;height:64px;padding:0 24px 0 0;display:grid;grid-template-columns:248px minmax(0,1fr) auto;gap:24px;}
-.jm-hd[data-slim="1"] .jm-lg{padding-left:26px;}
+.jm-hd[data-slim="1"] .jm-hd-in,.jm-hd[data-slim="1"][data-shrink="1"] .jm-hd-in{max-width:1200px;padding:0 24px;height:68px;gap:18px;}   /* 본문(.jc-main)과 같은 폭 · 같은 왼쪽 끝 */
 .jm-hd[data-slim="1"] .jm-lg-tx em{display:none;}
 .jm-hd[data-slim="1"] .jm-lg-tx b{font-size:17px;}
-.jm-hd[data-slim="1"] .jm-srchwrap,.jm-hd[data-slim="1"][data-shrink="1"] .jm-srchwrap{max-width:620px;height:42px;}
+.jm-hd[data-slim="1"] .jm-gnb-in{display:flex;flex:1;min-width:0;max-width:none;height:auto;margin:0;padding:0;gap:2px;overflow:hidden;}
+.jm-hd[data-slim="1"] .jm-gnb-in button,.jm-hd[data-slim="1"] .jm-gnb-in a{flex:none;padding:8px 11px;font-size:14.5px;border-radius:10px;}
+.jm-hd[data-slim="1"] .jm-gnb-in .jm-gnb-sp,.jm-hd[data-slim="1"] .jm-gnb-in .jm-gnb-sp ~ *{display:none;}   /* 이용안내는 아래 바닥글 · 전체 분류에 있음 */
+.jm-hd[data-slim="1"] .jm-srch input{text-overflow:ellipsis;}
+.jm-hd[data-slim="1"] .jm-gnb-in .jm-hd-div{margin:0 4px;}
+.jm-hd[data-slim="1"] .jm-srchwrap,.jm-hd[data-slim="1"][data-shrink="1"] .jm-srchwrap{flex:0 0 230px;max-width:none;height:42px;}
 .jm-hd[data-slim="1"] .jm-srch-box{border:1px solid transparent;background:#F2F3F7;}
-.jm-hd[data-slim="1"] .jm-srchwrap[data-open="1"] .jm-srch-box{background:#fff;border-color:var(--jc-ln,#E9E9F0);}
+.jm-hd[data-slim="1"] .jm-srchwrap:not([data-open="1"]) .jm-srch-sc{display:none;}
+.jm-hd[data-slim="1"] .jm-srchwrap[data-open="1"] .jm-srch-box{left:auto;right:0;width:min(640px,82vw);background:#fff;border-color:#E9E9F0;}
 .jm-hd[data-slim="1"] .jm-srch,.jm-hd[data-slim="1"][data-shrink="1"] .jm-srch{height:40px;}
+}
+@media (min-width:901px) and (max-width:1240px){
+  .jm-hd[data-slim="1"] .jm-lg-tx{display:none;}
+  .jm-hd[data-slim="1"] .jm-srchwrap,.jm-hd[data-slim="1"][data-shrink="1"] .jm-srchwrap{flex-basis:180px;}
+  .jm-hd[data-slim="1"] .jm-gnb-in button,.jm-hd[data-slim="1"] .jm-gnb-in a{padding:8px 8px;font-size:14px;}
 }
 
 @media (max-width:1280px){
@@ -1428,10 +1417,8 @@ html,body{overflow-anchor:none;}
   .jc-books{grid-template-columns:repeat(3,minmax(0,1fr));}
 }
 @media (max-width:1100px){
-  .jc{--jc-side:220px;}
-  .jc-main{padding:28px 28px 0;}
+  .jc-main{padding:28px 24px 0;}
   .jc-top-row,.jc-mid-row{grid-template-columns:minmax(0,1fr);}
-  .jm-hd[data-slim="1"] .jm-hd-in{grid-template-columns:220px minmax(0,1fr) auto;}
   /* 절기 카드는 배너 아래 한 줄로 — 숫자 · 남은 주 · 버튼을 가로로 */
   .jc-count{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 28px;}
   .jc-count .jc-card-h{grid-column:1 / -1;margin:0;}
@@ -1445,15 +1432,11 @@ html,body{overflow-anchor:none;}
   .jc-count .jc-bt{width:100%;}
 }
 @media (max-width:900px){
-  .jc-shell{grid-template-columns:minmax(0,1fr);}
-  .jc-side{display:none;}
   .jc-main{padding:18px 16px 0;gap:32px;}
   .jc-chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px -12px;padding:0 16px 2px;scrollbar-width:none;}
   .jc-chips::-webkit-scrollbar{display:none;}
   .jc-chips button{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--jc-ln);background:#fff;font-size:13.5px;font-weight:600;color:var(--jc-ink);cursor:pointer;}
   .jc-greet{margin-bottom:-12px;}
-  .jc-player{left:50%;width:calc(100% - 32px);}
-  .jm-hsw.is-up{left:50%;}
 }
 @media (max-width:700px){
   .jc-hero{min-height:380px;padding:24px;}
@@ -5924,40 +5907,8 @@ function JcArt({ p, label, sub, size = 'm', clef }) {
   );
 }
 
-/* C안 왼쪽 메뉴 — 12/19 저녁: 위 GNB(분류)를 왼쪽으로 옮기고, 헤더는 로고 · 검색 · 장바구니 · 로그인 한 줄로.
-   분류는 관리자 › 메뉴 구성(NAV.gnb)을 그대로 따릅니다. 기록: 12/19 오전 2차에서는 왼쪽 메뉴를 뺐다가(GNB와 겹침) 이번에 GNB 쪽을 없애고 왼쪽 하나로 */
-const JC_NAV_IC = { 'g-church': Music2, 'g-choir': Users, 'g-orch': Drum, 'g-inst': Guitar, 'g-piano': Piano, 'g-coll': Sparkles, 'g-xmas': Sparkles, 'g-guide': HelpCircle };
-function JcSide({ go, onMega, user }) {
-  const gnb = NAV.gnb.filter((it) => navLive(it));
-  const main = gnb.filter((it) => !it.lock).slice(0, NAV_LIMITS.gnb);
-  const guide = gnb.filter((it) => it.lock === 'end');
-  const ext = NAV.service.filter((it) => navLive(it) && it.to.type === 'url');
-  const Item = ({ ic: Ic, t, on, fn, badge, out }) => (
-    <button className="jc-nav-i" data-on={on ? '1' : '0'} onClick={fn} aria-current={on ? 'page' : undefined}>
-      <Ic size={18} strokeWidth={1.8} /><span>{t}</span>{badge && <em className="jc-nav-new">{badge}</em>}{out && <ExternalLink size={13} className="jc-nav-out" />}
-    </button>
-  );
-  return (
-    <aside className="jc-side" aria-label="메뉴">
-      <nav className="jc-nav">
-        <Item ic={House} t="홈" on fn={() => go('home')} />
-        <Item ic={LayoutGrid} t="전체 분류" fn={onMega} />
-        <p className="jc-nav-h">악보 분류</p>
-        {main.map((it) => <Item key={it.id} ic={JC_NAV_IC[it.id] || Music} t={it.label} badge={it.badge} fn={() => navGo(it, go)} />)}
-        <p className="jc-nav-h">내 악보</p>
-        <Item ic={FolderOpen} t="내 악보함" fn={() => go('library')} />
-        <Item ic={Heart} t="관심 악보" fn={() => go('wish')} />
-        <Item ic={Receipt} t="주문 내역" fn={() => go('orders')} />
-      </nav>
-      <div className="jc-side-foot">
-        {guide.map((it) => <Item key={it.id} ic={HelpCircle} t={it.label} fn={() => navGo(it, go)} />)}
-        {ext.map((it) => <Item key={it.id} ic={it.id === 's-part' ? Headphones : BookOpen} t={it.label} out fn={() => navGo(it, go)} />)}
-        <a className="jc-side-cs" href="tel:16610504"><b>1661-0504</b><span>평일 09:00 – 18:00</span></a>
-        {!user && <p className="jc-side-n">중앙아트 쇼핑몰 계정으로 바로 로그인합니다</p>}
-      </div>
-    </aside>
-  );
-}
+/* C안 왼쪽 메뉴(JcSide)는 12/20에 뺐습니다 — 본문이 왼쪽으로 쏠리고, 분류가 6~7개뿐이라 상시 248px를 쓸 만큼 이득이 없어서.
+   분류는 다시 위로, 대신 로고 · 분류 · 검색 · 장바구니 · 로그인을 한 줄 헤더로 합쳤습니다. 기록: 12/19 저녁 3차 = 왼쪽 메뉴 */
 
 function HomeD({ go, onOpen, onPreview, user, onMega }) {
   const next = upcomingSeason();
@@ -5990,7 +5941,6 @@ function HomeD({ go, onOpen, onPreview, user, onMega }) {
   return (
     <div className="jc">
       <div className="jc-shell">
-        <JcSide go={go} onMega={onMega} user={user} />
         <main className="jc-main">
           {/* 휴대폰 · 좁은 화면 — 왼쪽 메뉴 대신 가로로 넘기는 분류 */}
           <nav className="jc-chips" aria-label="악보 분류">
@@ -6200,6 +6150,35 @@ function TopBar({ go, user, onLogin, onLogout, cartN, wishN = 0, cat, season, bo
     onScroll();
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+  /* GNB 메뉴 — 둘째 줄(A · B안)과 한 줄 헤더(C안) 양쪽에서 씁니다 */
+  const gnbItems = (
+    <>
+          {/* GNB — 관리자 > 메뉴 구성. 전체 분류(맨 앞)와 이용안내(맨 뒤)는 고정 자리입니다 */}
+          {(() => {
+            const live = NAV.gnb.filter((it) => navLive(it));
+            const st = { view, cat, season, book };
+            const item = (it) => (it.to.type === 'url' ? (
+              <a key={it.id} className="jm-gnb-a" href={it.to.url} target="_blank" rel="noopener noreferrer">
+                {it.label}{it.badge && <em className="jm-gnb-new">{it.badge}</em>}</a>
+            ) : (
+              <button key={it.id} data-on={navOn(it, st) ? '1' : '0'} onClick={() => navGo(it, go)}>
+                {it.label}{it.badge && <em className="jm-gnb-new">{it.badge}</em>}</button>
+            ));
+            return (
+              <>
+                {live.filter((it) => it.lock === 'start').map((it) => (
+                  <button key={it.id} className="jm-bg" data-on={mega ? '1' : '0'} onClick={() => setMega(!mega)}
+                    aria-label={it.label} aria-expanded={mega}><Menu size={18} /> {it.label}</button>
+                ))}
+                <span className="jm-hd-div" />
+                {live.filter((it) => !it.lock).slice(0, NAV_LIMITS.gnb).map(item)}
+                <span className="jm-gnb-sp" />
+                {live.filter((it) => it.lock === 'end').map(item)}
+              </>
+            );
+          })()}
+    </>
+  );
   return (
     <header className="jm-hd" data-shrink={shrink ? '1' : '0'} data-slim={slim ? '1' : '0'}>
       {/* 브랜드 바 — CI 블루. 사이트 최상단에 브랜드 색을 고정합니다 */}
@@ -6233,6 +6212,9 @@ function TopBar({ go, user, onLogin, onLogout, cartN, wishN = 0, cat, season, bo
             <em>DIGITAL SHEET MUSIC</em>
           </span>
         </button>
+
+        {/* C안 — 분류를 로고 옆 같은 줄에 (12/20). 기록: 12/19 저녁 3차는 왼쪽 메뉴(SNB) */}
+        {slim && <nav className="jm-gnb jm-gnb-in" aria-label="악보 분류">{gnbItems}</nav>}
 
         {/* 검색 — 누르면 페이지 이동이 아니라 아래에 패널이 펼쳐집니다 */}
         <div className="jm-srchwrap" data-open={panel ? '1' : '0'}>
@@ -6405,32 +6387,7 @@ function TopBar({ go, user, onLogin, onLogout, cartN, wishN = 0, cat, season, bo
 
       {/* 2단 — 분류 */}
       <div className="jm-hd-r2">
-        <nav className="jm-gnb">
-          {/* GNB — 관리자 > 메뉴 구성. 전체 분류(맨 앞)와 이용안내(맨 뒤)는 고정 자리입니다 */}
-          {(() => {
-            const live = NAV.gnb.filter((it) => navLive(it));
-            const st = { view, cat, season, book };
-            const item = (it) => (it.to.type === 'url' ? (
-              <a key={it.id} className="jm-gnb-a" href={it.to.url} target="_blank" rel="noopener noreferrer">
-                {it.label}{it.badge && <em className="jm-gnb-new">{it.badge}</em>}</a>
-            ) : (
-              <button key={it.id} data-on={navOn(it, st) ? '1' : '0'} onClick={() => navGo(it, go)}>
-                {it.label}{it.badge && <em className="jm-gnb-new">{it.badge}</em>}</button>
-            ));
-            return (
-              <>
-                {live.filter((it) => it.lock === 'start').map((it) => (
-                  <button key={it.id} className="jm-bg" data-on={mega ? '1' : '0'} onClick={() => setMega(!mega)}
-                    aria-label={it.label} aria-expanded={mega}><Menu size={18} /> {it.label}</button>
-                ))}
-                <span className="jm-hd-div" />
-                {live.filter((it) => !it.lock).slice(0, NAV_LIMITS.gnb).map(item)}
-                <span className="jm-gnb-sp" />
-                {live.filter((it) => it.lock === 'end').map(item)}
-              </>
-            );
-          })()}
-        </nav>
+        <nav className="jm-gnb">{gnbItems}</nav>
       </div>
 
       {mega && (
@@ -7064,15 +7021,11 @@ function ScorePage({ p, page = 1, wm, blur, hl }) {
       {/* 12/20 — 워터마크를 상단으로(하단에는 악보마다 원래 저작권 표기가 있음). 기록: 전에는 하단 y 546~568 */}
       {wm && (
         <g>
-          <text x="210" y="15" textAnchor="middle" fontSize="6.2" fill="#6B6B6B"
+          {/* 12/20 두 줄 → 한 줄(위 여백이 좁은 악보에서 제목을 덮지 않게). 선도 뺌 */}
+          <text x="210" y="14" textAnchor="middle" fontSize="5.6" fill="#6B6B6B"
             fontFamily="Pretendard, sans-serif">
-            중앙아트 J&amp;A MUSIC · 주문 {wm.no}{wm.seq ? ` · ${wm.seq}회차 발급` : ''}
+            중앙아트 J&amp;A MUSIC · 주문 {wm.no}{wm.seq ? ` · ${wm.seq}회차` : ''} · {wm.buyer}님 {wm.qty}부 인쇄 허용 · 재배포 및 초과 인쇄 금지
           </text>
-          <text x="210" y="24" textAnchor="middle" fontSize="6.2" fill="#6B6B6B"
-            fontFamily="Pretendard, sans-serif">
-            {wm.buyer}님 {wm.qty}부 인쇄 허용 · 파일 재배포 및 초과 인쇄 금지
-          </text>
-          <line x1="96" y1="29" x2="324" y2="29" stroke="#C9C9C9" strokeWidth="0.6" />
         </g>
       )}
       {/* 악보 원본에 늘 있는 저작권 표기(1면 하단) — 시안 예시 */}

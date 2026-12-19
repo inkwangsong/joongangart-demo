@@ -11,9 +11,9 @@ import { openDb, applySchema, config, pack, kstDate } from '../src/core.mjs';
 import { devAdapters } from '../src/adapters.mjs';
 import { createApp } from '../src/app.mjs';
 import { seed, DEV_ADMINS } from '../db/seed.mjs';
-import { watermark, statementPdf } from '../src/pdf.mjs';
+import { watermark, statementPdf, topMargins } from '../src/pdf.mjs';
 import { parseCsv } from '../../lib/csv.mjs';
-import { PDFDocument, degrees } from 'pdf-lib';
+import { PDFDocument, degrees, rgb } from 'pdf-lib';
 
 let app, db, cfg, adapters;
 const tmp = mkdtempSync(join(tmpdir(), 'ja-test-'));
@@ -147,10 +147,11 @@ test('발급 — 모든 면 워터마크 · 여는 암호 · 회차 · 10분 주
   assert.equal(f.status, 200); assert.equal(f.bytes.subarray(0, 5).toString(), '%PDF-');
   assert.throws(() => pdfText(f.bytes), '암호 없이는 열리지 않는다');
   const text = pdfText(f.bytes, pw);
-  const l1 = `중앙아트 J&A MUSIC · 주문 ${o.orderNo} · 1회차 발급`; const l2 = '김도윤님 40부 인쇄 허용 · 파일 재배포 및 초과 인쇄 금지';
-  assert.equal(text.split(l1).length - 1, 2, '2면 모두에 첫 줄'); assert.equal(text.split(l2).length - 1, 2, '2면 모두에 둘째 줄');
+  const l1 = `중앙아트 J&A MUSIC · 주문 ${o.orderNo} · 1회차 · 김도윤님 40부 인쇄 허용 · 재배포 및 초과 인쇄 금지`;   // 12/20 한 줄
+  assert.equal(text.split(l1).length - 1, 2, '2면 모두에 한 줄');
   assert.ok(!text.includes('example.com'), '이메일은 넣지 않는다 (L-10)');
-  assert.ok(inkRatio(f.bytes, pw) > 0.8, '워터마크 글자가 실제로 그려진다(글리프 누락 없음)');
+  const ink = inkRatio(f.bytes, pw);   // 한 줄일 때 약 0.79, 글리프가 빠지면 크게 떨어짐
+  assert.ok(ink > 0.7, '워터마크 글자가 실제로 그려진다(글리프 누락 없음) — 12/20 한 줄이 되며 낱말 사이 빈칸이 보여 0.8 → 0.7');
   const r2 = await c.post(`/api/v1/library/items/${item}/issue`, { json: { kind: 'print' } }); assert.equal(r2.json.data.round, 2);   // 바로 인쇄도 회차가 오른다
   assert.equal((await c.get('/api/v1/library')).json.data.find((x) => x.itemId === item).rounds, 2);
   const expired = pack(cfg.sessionSecret, { k: 'x', n: 'x.pdf' }, -10);
@@ -642,4 +643,17 @@ test('담당자 초대 — 가입 화면 없이 owner가 초대 · 1회용 링�
   assert.equal((await client().post('/api/admin/v1/auth/invite', { json: { token: t2, password: 'Reset2027pass' } })).status, 200);
   const audit = await db.query("select action from audit_log where target=$1 order by id", [`admin:${inv.id}`]);
   assert.deepEqual(audit.map((x) => x.action), ['invite', 'invite_accept', 'update', 'update', 'update', 'password_reset', 'password_set']);
+});
+
+test('워터마크 한 줄 · 위 여백 검사 — 위쪽이 좁은 악보는 올릴 때 경고 (L-09, 12/20)', async () => {
+  const mk = async (fromTop) => { const d = await PDFDocument.create(); const pg = d.addPage([595.28, 841.89]); pg.drawRectangle({ x: 60, y: 841.89 - fromTop - 10, width: 400, height: 10, color: rgb(0, 0, 0) }); return Buffer.from(await d.save()); };
+  const wide = await topMargins(await mk(60)); const tight = await topMargins(await mk(12));
+  assert.ok(wide[0].top === null || wide[0].top >= 50, JSON.stringify(wide));   // null = 위 60pt 안이 비어 있음 assert.ok(tight[0].top <= 16, JSON.stringify(tight));
+  const ow = await admin('owner');
+  const up = await ow.post('/api/admin/v1/scores/GN30019/file?reason=typo', { body: await mk(12), headers: { 'content-type': 'application/pdf' } });
+  assert.equal(up.status, 200, JSON.stringify(up.json));
+  const chk = up.json.data.checks.find((x) => x.k.startsWith('위 여백'));
+  assert.equal(chk.ok, false); assert.deepEqual(chk.pages, [1]); assert.ok(chk.note.includes('겹칠 수 있습니다'));
+  const marked = await watermark(await mk(60), { orderNo: '20261220-0000001', round: 1, buyer: '김도윤', copies: 3, title: 't' });
+  assert.equal(pdfText(marked).split('\n').filter((l) => l.includes('중앙아트 J&A MUSIC')).length, 1, '워터마크는 한 줄');
 });

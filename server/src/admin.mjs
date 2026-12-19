@@ -1,6 +1,6 @@
 // 관리자 API — /api/admin/v1. 권한: viewer < manager < owner (A-01)
 import { E, ApiError, hashPw, checkPw, encPii, decPii, maskName, maskEmail } from './core.mjs';
-import { statementPdf, protect } from './pdf.mjs';
+import { statementPdf, protect, topMargins, WM_SAFE_TOP } from './pdf.mjs';
 import { PDFDocument } from 'pdf-lib';
 import { computeRoyalty } from '../../lib/royalty.mjs';
 import { nameKey, isEmail, isBirth6, contactState, newPayeeNames } from '../../lib/payee.mjs';
@@ -216,7 +216,12 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
     });
     const open = (await db.query('select open_pages from score where code=$1', [code]))[0].open_pages.filter((n) => n <= doc.getPageCount());
     await renderPreviews(storage, code, version, bytes, open);   // 공개 면 그림을 미리 만들어 둡니다
-    return h.ok(c, { version, pages: doc.getPageCount(), checks: [{ k: 'PDF 열림', ok: true }, { k: '20MB 이하', ok: true }] });
+    /* 위 여백 — 워터마크 띠(위에서 15~22pt) 아래 5pt 안에 악보 내용이 있으면 겹칠 수 있다고 알립니다. 막지는 않고 경고만 (12/20) */
+    const tm = await topMargins(bytes).catch(() => null);
+    const tight = tm ? tm.filter((x) => x.top !== null && x.top < WM_SAFE_TOP).map((x) => x.page) : null;
+    const marginCheck = { k: '위 여백(워터마크 자리)', ok: tight ? tight.length === 0 : null, pages: tight || [],
+      note: tight === null ? '검사 도구가 없어 건너뜀' : tight.length ? `${tight.join(' · ')}면은 위쪽 ${Math.round(WM_SAFE_TOP / 2.83)}mm 안에 악보 내용이 있어 워터마크와 겹칠 수 있습니다 — 여백을 넓힌 파일로 바꿔 주세요` : '모든 면 위쪽이 비어 있습니다' };
+    return h.ok(c, { version, pages: doc.getPageCount(), checks: [{ k: 'PDF 열림', ok: true }, { k: '20MB 이하', ok: true }, marginCheck] });
   });
   app.put(`${P}/scores/:code/lyrics`, async (c) => {
     const a = await h.admin(c, 'manager'); const code = c.req.param('code'); await scoreOut(code); const text = String((await h.body(c)).text || '').trim();

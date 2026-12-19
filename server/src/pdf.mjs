@@ -16,10 +16,11 @@ const embed = (doc) => { doc.registerFontkit(fontkit); return doc.embedFont(FONT
 const WM_COLOR = rgb(0x4a / 255, 0x55 / 255, 0x78 / 255);   // #4A5578 — 흑백 복사해도 읽히는 연한 남색
 const WM_SIZE = 7; const WM_TOP = 15;                        // 7pt · 용지 위쪽 끝에서 15pt 아래(재단 시 잘림 방지). 12/20 — 하단 → 상단: 악보 하단에는 원래 저작권 표기가 있음. 기록: 전 WM_BOTTOM 15
 
-/** 워터마크 두 줄 — 문구는 정책 L-09에서 고정. 연락처 · 회원 ID는 넣지 않습니다(L-10) */
+/** 워터마크 한 줄 — 문구는 정책 L-09에서 고정. 연락처 · 회원 ID는 넣지 않습니다(L-10).
+    12/20 두 줄 → 한 줄: 악보마다 위 여백이 달라, 여백이 좁은 악보에서 제목 위를 덮지 않게 높이를 7pt 한 줄로 줄임.
+    기록: 전에는 ① 「중앙아트 J&A MUSIC · 주문 … · N회차 발급」 ② 「○○님 N부 인쇄 허용 · 파일 재배포 및 초과 인쇄 금지」 두 줄 */
 export const watermarkLines = ({ orderNo, round, buyer, copies }) => [
-  `중앙아트 J&A MUSIC · 주문 ${orderNo} · ${round}회차 발급`,
-  `${buyer}님 ${copies}부 인쇄 허용 · 파일 재배포 및 초과 인쇄 금지`,
+  `중앙아트 J&A MUSIC · 주문 ${orderNo} · ${round}회차 · ${buyer}님 ${copies}부 인쇄 허용 · 재배포 및 초과 인쇄 금지`,
 ];
 
 /** 보이는 면의 상단 가운데에 찍습니다(12/20부터. 전: 하단) — 면 회전(/Rotate 90 · 180 · 270)과 MediaBox 원점(x, y가 0이 아닌 스캔본)을 보정합니다 (12/19 검토 반영. 전: 회전 · 원점 무시) */
@@ -35,6 +36,28 @@ function stamp(font, pages, lines) {
       page.drawText(t, { ...at, rotate: degrees(rot), size: WM_SIZE, font, color: WM_COLOR });
     });
   }
+}
+
+/** 워터마크가 차지하는 띠 — 위쪽 끝에서 15pt부터 7pt 높이. 그 아래 5pt까지 비어 있어야 악보와 겹치지 않습니다 */
+export const WM_SAFE_TOP = WM_TOP + WM_SIZE + 5;   // 27pt ≈ 9.5mm
+/** 면마다 위쪽 끝에서 처음 잉크(글자 · 오선)가 나오는 높이(pt) — 악보를 올릴 때 워터마크와 겹칠지 검사합니다 (12/20).
+    보이는 방향 그대로(회전 반영) 36dpi 흑백으로 위쪽 60pt만 그려 봅니다. poppler(pdftoppm)가 없으면 null */
+export async function topMargins(bytes, maxPages = 60) {
+  const dir = await mkdtemp(join(tmpdir(), 'tm-'));
+  try {
+    await writeFile(join(dir, 'in.pdf'), bytes);
+    try { await run('pdftoppm', ['-r', '36', '-gray', '-l', String(maxPages), '-H', '30', join(dir, 'in.pdf'), join(dir, 'p')]); } catch { return null; }
+    const { readdir } = await import('node:fs/promises');
+    const files = (await readdir(dir)).filter((f) => f.endsWith('.pgm')).sort((x, y) => Number(x.match(/(\d+)\.pgm$/)[1]) - Number(y.match(/(\d+)\.pgm$/)[1]));
+    const out = [];
+    for (const [i, f] of files.entries()) {
+      const b = await readFile(join(dir, f)); const m = /^P5\s+(\d+)\s+(\d+)\s+(\d+)\s/.exec(b.subarray(0, 30).toString('latin1'));
+      const w = +m[1]; const hh = +m[2]; const px = b.subarray(m[0].length); let row = null;
+      for (let y = 0; y < hh && row === null; y++) for (let x = 0; x < w; x++) if (px[y * w + x] < 180) { row = y; break; }
+      out.push({ page: i + 1, top: row === null ? null : Math.round(row * 72 / 36) });   // null = 위 60pt 안에 아무것도 없음
+    }
+    return out;
+  } finally { await rm(dir, { recursive: true, force: true }); }
 }
 
 /** 한 곡 — 모든 면 상단에 표기 */
