@@ -1259,6 +1259,7 @@ html,body{overflow-anchor:none;}
 .jc-coll-card:hover .jc-art{transform:scale(1.03);}
 .jc-coll-card > span{position:absolute;left:16px;top:14px;z-index:3;font-size:11px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.85);}
 @media (max-width:1000px){ .jc-coll-body{grid-template-columns:minmax(0,1fr);} .jc-coll-more{grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media (max-width:760px){ .jm-hero-in{grid-template-columns:1fr;padding-bottom:var(--s6);} .jm-hero-art{height:220px;} .jm-bookhero-in{grid-template-columns:1fr;justify-items:start;gap:var(--s4);} .jm-bookhero-art svg{width:160px;} }
 @media (max-width:760px){ .jc-coll-st{gap:18px;} .jc-coll-st dd{font-size:17px;} }
 
 /* 본문 */
@@ -2774,6 +2775,8 @@ html,body{overflow-anchor:none;}
 .jm-hero-full picture,.jm-hero-full img{display:block;width:100%;height:100%;}
 .jm-hero-full img{object-fit:cover;object-position:center;}
 @media (max-width:900px){.jm-hero-full{height:auto;}.jm-hero-full img{height:auto;max-height:620px;}}
+/* 12/20 — 아이패드(761~1100px)에서는 그림 배너도 400px로 (세로 화면 반을 넘지 않게) */
+@media (min-width:761px) and (max-width:1100px){.jm-hero-full{height:400px;}.jm-hero-full img{height:100%;max-height:none;}}
 .jm-hero-in{max-width:1200px;margin:0 auto;padding:var(--s7) var(--pad) var(--s8);
   display:grid;grid-template-columns:1.06fr .94fr;gap:var(--s6);align-items:center;
   min-height:340px;
@@ -3801,8 +3804,19 @@ html,body{overflow-anchor:none;}
   .jm-dt-img{max-width:420px;margin:0 auto;}
   .jm-dt-pv{max-width:420px;margin-left:auto;margin-right:auto;}
   .jm-dt-pvs{max-width:420px;margin-left:auto;margin-right:auto;}
-  .jm-hero-in{grid-template-columns:1fr;gap:var(--s4);}
-  .jm-bookhero-in{grid-template-columns:1fr;justify-items:start;gap:var(--s4);}
+  /* 12/20 — 아이패드 세로(768~1100px)에서 글 · 그림을 위아래로 쌓으면 배너가 화면 반을 넘었습니다(820px).
+     이 폭에서는 두 칸을 그대로 두고 그림만 작게. 위아래 쌓기는 760px 아래(휴대폰)로. 기록: 전에는 1100px 아래면 한 칸 */
+  .jm-hero-in{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:var(--s4);min-height:0;padding-top:var(--s6);padding-bottom:calc(var(--s6) + 44px);}
+  .jm-hero-tx{min-height:0;}
+  .jm-hero-tx h1{font-size:clamp(28px,4.2vw,40px);letter-spacing:-1.6px;}
+  .jm-hero-tx p{font-size:15.5px;line-height:1.7;}
+  .jm-hero-art{height:260px;}
+  .jm-hero-art > *{transform:scale(.78);transform-origin:center;}
+  @media (max-width:900px){ .jm-hero-art > *{transform:scale(.66);} }
+  /* 12/20 — 아이패드 세로에서 표지 · 글을 쌓으면 735px. 두 칸(표지 200px)으로 두고 쌓기는 760px 아래만. 기록: 1100px 아래면 한 칸 */
+  .jm-bookhero-in{grid-template-columns:200px minmax(0,1fr);align-items:center;gap:var(--s5);padding-top:var(--s6);padding-bottom:var(--s6);}
+  .jm-bookhero-art svg{width:200px;height:auto;}
+  .jm-bookhero h2{font-size:32px;}
   .jm-st{grid-template-columns:1fr;gap:var(--s4);}
   .jm-books{grid-template-columns:repeat(3,1fr);}
   .jm-colls{grid-template-columns:repeat(2,1fr);}
