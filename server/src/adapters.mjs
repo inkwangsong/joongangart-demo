@@ -19,7 +19,7 @@ export function fakePg(signKey) {
   const canceled = [];
   const sigOf = ({ orderNo, tid, amount }) => sign(signKey, `${orderNo}|${tid}|${amount}`);
   return {
-    canceled, sigOf,
+    fake: true, canceled, sigOf,
     /** 결제창에 넘길 값. 금액은 서버가 계산한 값으로 서명합니다 */
     checkout: (order) => ({ provider: 'fake', oid: order.orderNo, price: order.amount, goodname: order.goodname, signature: sign(signKey, `${order.orderNo}|${order.amount}`) }),
     verify: (n) => safeEq(n.signature || '', sigOf(n)),
@@ -31,7 +31,7 @@ export function fakePg(signKey) {
 export function fakeMail() {
   const outbox = [];
   return {
-    outbox,
+    fake: true, outbox,
     send: async (m) => {
       if (!/^[^\s@]+@[^\s@]+\.(com|net|org|kr|co\.kr|io|dev)$/i.test(m.to)) return { ok: false, error: '받는 메일 서버를 찾을 수 없음 — 주소를 확인하세요' };
       outbox.push(m); return { ok: true, id: `m${outbox.length}` };
@@ -42,6 +42,7 @@ export function fakeMail() {
 /** 카페24 회원 인증 — 실서비스: OAuth 2.0(authorize → token → 회원 식별자). 개발에서는 code가 곧 회원입니다 */
 export function fakeCafe24() {
   return {
+    fake: true,
     authorizeUrl: (state) => `/api/v1/auth/cafe24/callback?code=dev-member-1&state=${state}`,
     exchange: async (code) => {
       const m = /^dev-member-(\d+)$/.exec(code || ''); if (!m) return null;

@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { E, pack, maskName, maskEmail } from './core.mjs';
 import { parseLyricsTxt, titleKey } from '../../lib/lyrics.mjs';
+/** KST 그달 [1일 0시, 다음 달 1일 0시) — 인덱스를 타는 범위 조건용 (12/19) */
+const kstMonthRange = (m) => { const [y, mo] = m.split('-').map(Number); const ny = mo === 12 ? y + 1 : y; const nm = mo === 12 ? 1 : mo + 1; return [`${m}-01T00:00:00+09:00`, `${ny}-${String(nm).padStart(2, '0')}-01T00:00:00+09:00`]; };
 
 const run = promisify(execFile);
 const P = '/api/admin/v1';
@@ -58,7 +60,8 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
     const pages = s.open_pages.filter((n) => n >= 1 && n <= (s.pages || 0)); const urls = [];
     for (const n of pages) {
       const key = `previews/${s.code}/v${s.file_version}-p${n}.png`;
-      try { await storage.get(key); } catch { const [f] = await db.query('select storage_key from score_file where score_code=$1 and version=$2', [s.code, s.file_version]); if (!f) continue; await renderPreviews(storage, s.code, s.file_version, await storage.get(f.storage_key), [n]); }
+      // 그림은 파일을 올릴 때 미리 만들어 둡니다. 없으면 이 면은 건너뜁니다 — 누가 불러도 서버가 그림을 새로 그리지 않게 (12/19 검토 반영 · DoS 방지. 전: 없으면 그 자리에서 pdftoppm)
+      try { await storage.get(key); } catch { continue; }
       urls.push({ page: n, url: `/api/v1/files/${pack(cfg.sessionSecret, { k: key, n: `${s.code}-p${n}.png`, t: 'png' }, cfg.urlTtlSec)}` });
     }
     return h.ok(c, { totalPages: s.pages, pages: urls, audio: null });
@@ -98,6 +101,8 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
     if (!items.length || items.length !== (b.itemIds || []).length) throw E.validation('환불할 곡을 확인해 주세요', 'itemIds');
     if (!['paid', 'partially_refunded'].includes(o.status) || Date.now() - new Date(o.paid_at).getTime() > 7 * 86400e3) throw E.rule('REFUND_NOT_ALLOWED', '결제일로부터 7일이 지났습니다 — 파일에 문제가 있으면 고객센터로 알려 주세요');
     if (items.some((i) => i.downloaded)) throw E.rule('REFUND_NOT_ALLOWED', '다운로드한 곡은 환불할 수 없습니다 — 파일에 문제가 있으면 고객센터로 알려 주세요');
+    const [dupReq] = await db.query("select id from refund_request where order_no=$1 and status='requested' and item_ids && $2::int[]", [o.order_no, b.itemIds]);   // 같은 곡을 두 번 요청하지 않게 (12/19)
+    if (dupReq) throw E.conflict('REFUND_REQUEST_EXISTS', '이미 환불을 요청한 곡입니다 — 처리 결과를 기다려 주세요');
     const [r] = await db.query('insert into refund_request(order_no,member_id,item_ids,reason) values($1,$2,$3,$4) returning id', [o.order_no, m.id, b.itemIds, String(b.reason).slice(0, 500)]);
     return h.ok(c, { requestId: String(r.id), status: 'requested' }, 201);
   });
@@ -110,10 +115,12 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
   app.delete('/api/v1/me', async (c) => {
     const m = await h.member(c, { consent: false });
     await db.tx(async (q) => {
+      // 법정 보존(5년) 주문에는 그때 구매자 이름 · 이메일을 남겨 둡니다 — 예전 주문에 아직 없으면 지금 채웁니다 (12/19)
+      await q.query('update orders set buyer_name=coalesce(buyer_name,$2), buyer_email=coalesce(buyer_email,$3) where member_id=$1', [m.id, m.name, m.email]);
       for (const t of ['wishlist', 'cart_item', 'consent_log']) await q.query(`delete from ${t} where member_id=$1`, [m.id]);
       await q.query("update member set name='(연동 해제)', email='', phone=null, consent_at=null, share_to_payee=false, cafe24_id=$2 where id=$1", [m.id, `unlinked:${m.id}:${Date.now()}`]);
     });
-    h.logout(c, 'jm_sid'); return c.body(null, 204);
+    await h.revokeAll(db, 'member', m.id); await h.logout(c, 'member'); return c.body(null, 204);   // 다른 기기에 남은 로그인도 모두 끊습니다
   });
 
   /** 메일 반송 통지 — 보낸 것으로 적힌 명세서를 실패로 바꿉니다 (S-11) */
@@ -127,14 +134,14 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
   /** 화면 관리 — 작성 중인 판을 저장하고, 게시해야 고객에게 보입니다. 지난 판으로 되돌릴 수 있습니다 */
   const siteKey = (c) => { const k = c.req.param('key'); if (!SITE_KEYS.includes(k)) throw E.notFound('없는 화면 설정입니다'); return k; };
   const siteOut = async (k) => { const [d] = await db.query('select * from site_doc where key=$1', [k]); return { key: k, draft: d?.draft ?? null, published: d?.published ?? null, version: d?.version ?? 0, publishedAt: d?.published_at ?? null, dirty: !!d && JSON.stringify(d.draft) !== JSON.stringify(d.published) }; };
-  app.get(`${P}/site/:key`, async (c) => { h.admin(c); return h.ok(c, await siteOut(siteKey(c))); });
+  app.get(`${P}/site/:key`, async (c) => { await h.admin(c); return h.ok(c, await siteOut(siteKey(c))); });
   app.put(`${P}/site/:key`, async (c) => {
-    const a = h.admin(c, 'manager'); const k = siteKey(c); const { draft } = await h.body(c); if (draft == null) throw E.validation('내용이 없습니다', 'draft');
+    const a = await h.admin(c, 'manager'); const k = siteKey(c); const { draft } = await h.body(c); if (draft == null) throw E.validation('내용이 없습니다', 'draft');
     await db.query('insert into site_doc(key,draft) values($1,$2) on conflict (key) do update set draft=excluded.draft', [k, JSON.stringify(draft)]);
     await h.audit(db, a, `site:${k}`, 'save'); return h.ok(c, await siteOut(k));
   });
   app.post(`${P}/site/:key/publish`, async (c) => {
-    const a = h.admin(c, 'manager'); const k = siteKey(c); const cur = await siteOut(k); if (cur.draft == null) throw E.validation('저장한 내용이 없습니다');
+    const a = await h.admin(c, 'manager'); const k = siteKey(c); const cur = await siteOut(k); if (cur.draft == null) throw E.validation('저장한 내용이 없습니다');
     await db.tx(async (q) => {
       await q.query('update site_doc set published=draft, version=version+1, published_at=now(), published_by=$2 where key=$1', [k, a.aid]);
       await q.query('insert into site_doc_version(key,version,doc,by_admin) values($1,$2,$3,$4)', [k, cur.version + 1, JSON.stringify(cur.draft), a.aid]);
@@ -143,7 +150,7 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
     return h.ok(c, await siteOut(k));
   });
   app.post(`${P}/site/:key/revert`, async (c) => {
-    const a = h.admin(c, 'manager'); const k = siteKey(c); const { version } = await h.body(c);
+    const a = await h.admin(c, 'manager'); const k = siteKey(c); const { version } = await h.body(c);
     const [v] = await db.query('select doc from site_doc_version where key=$1 and version=$2', [k, Number(version) || 0]); if (!v) throw E.notFound('없는 판입니다');
     await db.query('update site_doc set draft=$2 where key=$1', [k, JSON.stringify(v.doc)]); await h.audit(db, a, `site:${k}`, 'revert', null, { version });
     return h.ok(c, await siteOut(k));   // 되돌린 내용은 작성 중인 판에 들어갑니다 — 다시 게시해야 보입니다
@@ -151,7 +158,7 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
 
   const range = (period) => { const days = { today: 1, week: 7, month: 30, year: 365 }[period] || 30; return { days, from: `now() - interval '${days} days'`, prev: `now() - interval '${days * 2} days'` }; };
   app.get(`${P}/dashboard`, async (c) => {
-    h.admin(c); const r = range(c.req.query('period'));
+    await h.admin(c); const r = range(c.req.query('period'));
     const sum = async (from, to) => (await db.query(`select coalesce(sum(amount),0)::int sales, count(*)::int orders from orders where paid_at >= ${from} and paid_at < ${to}`))[0];
     const cur = await sum(r.from, 'now()'); const prev = await sum(r.prev, r.from);
     const [dl] = await db.query(`select count(*)::int n from issue where at >= ${r.from}`);
@@ -162,14 +169,15 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
   });
   /** 매출 정산 (S-01~03) — 결제한 달에 더하고 환불한 달에 뺍니다. PG 입금 내역과 맞춰 보는 대사는 배치의 일입니다 */
   app.get(`${P}/settle`, async (c) => {
-    h.admin(c, 'owner'); const month = c.req.query('month') || ''; if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw E.validation('정산 월은 2026-10 형식입니다', 'month');
-    const [paid] = await db.query("select coalesce(sum(amount),0)::int amount, count(*)::int n from orders where paid_at is not null and to_char(paid_at at time zone 'Asia/Seoul','YYYY-MM')=$1", [month]);
-    const [ref] = await db.query("select coalesce(sum(amount),0)::int amount, count(*)::int n from refund where status='done' and to_char(at at time zone 'Asia/Seoul','YYYY-MM')=$1", [month]);
-    const days = await db.query("select to_char(paid_at at time zone 'Asia/Seoul','YYYY-MM-DD') d, sum(amount)::int amount, count(*)::int orders from orders where paid_at is not null and to_char(paid_at at time zone 'Asia/Seoul','YYYY-MM')=$1 group by 1 order by 1", [month]);
+    await h.admin(c, 'owner'); const month = c.req.query('month') || ''; if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw E.validation('정산 월은 2026-10 형식입니다', 'month');
+    const rg = kstMonthRange(month);   // 인덱스를 타는 범위 조건 (12/19 — 전: to_char(...)=월)
+    const [paid] = await db.query('select coalesce(sum(amount),0)::int amount, count(*)::int n from orders where paid_at >= $1 and paid_at < $2', rg);
+    const [ref] = await db.query("select coalesce(sum(amount),0)::int amount, count(*)::int n from refund where status='done' and at >= $1 and at < $2", rg);
+    const days = await db.query("select to_char(paid_at at time zone 'Asia/Seoul','YYYY-MM-DD') d, sum(amount)::int amount, count(*)::int orders from orders where paid_at >= $1 and paid_at < $2 group by 1 order by 1", rg);
     return h.ok(c, { month, paid: paid.amount, paidOrders: paid.n, refunded: ref.amount, refunds: ref.n, net: paid.amount - ref.amount, days: days.map((r) => ({ day: r.d, amount: r.amount, orders: r.orders })) });
   });
   app.get(`${P}/orders/:orderNo`, async (c) => {
-    h.admin(c); const [o] = await db.query('select o.*, m.name, m.email from orders o join member m on m.id=o.member_id where o.order_no=$1', [c.req.param('orderNo')]); if (!o) throw E.notFound('없는 주문입니다');
+    await h.admin(c); const [o] = await db.query('select o.*, coalesce(o.buyer_name, m.name) as name, coalesce(o.buyer_email, m.email) as email from orders o join member m on m.id=o.member_id where o.order_no=$1', [c.req.param('orderNo')]); if (!o) throw E.notFound('없는 주문입니다');
     const items = await db.query('select id, score_code code, title_at_order "titleAtOrder", unit_price "unitPrice", copies, amount, status from order_item where order_no=$1 order by id', [o.order_no]);
     const issues = await db.query('select x.id, x.order_item_id "itemId", x.kind, x.round, x.file_version "fileVersion", x.at, (select count(*)::int from download_log d where d.issue_id=x.id) downloads from issue x where x.order_item_id = any($1) order by x.id', [items.map((i) => i.id)]);
     const refunds = await db.query('select amount, kind, reason, status, at from refund where order_no=$1 order by id', [o.order_no]);
@@ -180,13 +188,15 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
       주의 = 다운로드 > 구입 부수 × 배수 이고 접속 곳 ≥ 기준, 관찰 = 둘 중 하나. 접속 곳은 서로 다른 접속 주소(IP) 수로 셉니다 */
   const verdictOf = (r, w) => { const over = r.downloads > r.copies * w.mult; const many = r.ips >= w.places; return over && many ? 'high' : over || many ? 'watch' : null; };
   const LV = { watch: 1, high: 2 };
-  const dlRows = (limit = 300) => db.query(`select i.id "itemId", o.order_no "orderNo", i.score_code "code", i.title_at_order title, i.copies, m.name,
+  /** 다운로드 이력 줄 — 잘라 읽지 않습니다(12/19 — 전: 최근 300 · 1000건만 봐서 오래된 주의 건이 빠짐). itemId · since로 좁힙니다 */
+  const dlRows = ({ itemId, since } = {}) => db.query(`select i.id "itemId", o.order_no "orderNo", i.score_code "code", i.title_at_order title, i.copies, m.name,
         (select count(*)::int from download_log d join issue y on y.id=d.issue_id where y.order_item_id=i.id) downloads,
         (select count(distinct d.ip)::int from download_log d join issue y on y.id=d.issue_id where y.order_item_id=i.id and d.ip is not null) ips,
         max(x.at) "lastAt", a.flag "ackFlag", a.at "ackAt", (select name from admin_user u where u.id=a.admin_id) "ackBy"
       from order_item i join orders o on o.order_no=i.order_no join member m on m.id=o.member_id join issue x on x.order_item_id=i.id
       left join download_ack a on a.order_item_id=i.id
-      group by i.id, o.order_no, m.name, a.flag, a.at, a.admin_id order by max(x.at) desc limit ${limit}`);
+      where ($1::int is null or i.id = $1) and ($2::timestamptz is null or x.at >= $2)
+      group by i.id, o.order_no, m.name, a.flag, a.at, a.admin_id order by max(x.at) desc`, [itemId ?? null, since ?? null]);
   const withVerdict = (rows, w) => rows.map((r) => {
     const f = verdictOf(r, w); const acked = !!r.ackFlag && (LV[f] || 0) <= LV[r.ackFlag];      // 확인한 뒤 판정이 더 높아지면 확인이 풀립니다
     return { itemId: r.itemId, orderNo: r.orderNo, code: r.code, title: r.title, copies: r.copies, downloads: r.downloads, ips: r.ips, lastAt: r.lastAt,
@@ -194,14 +204,14 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
       ack: acked ? { by: r.ackBy, at: r.ackAt } : null, needsCheck: !!f && !acked };   // 내보내는 값은 항상 가려서 (M-08)
   });
   app.get(`${P}/downloads`, async (c) => {
-    h.admin(c); const w = (await getSettings()).downloadWatch;
+    await h.admin(c); const w = (await getSettings()).downloadWatch;
     const all = withVerdict(await dlRows(), w);
     return h.ok(c, c.req.query('tab') === 'check' ? all.filter((x) => x.needsCheck).sort((a, b) => (LV[b.flag] - LV[a.flag])) : all);
   });
   /** 확인함 (D-12) — 확인한 사람 · 시각 · 그때 판정을 남깁니다. 「확인 필요」와 할 일 T-04에서 빠집니다 */
   app.post(`${P}/downloads/:itemId{[0-9]+:ack}`, async (c) => {
-    const a = h.admin(c, 'manager'); const itemId = parseInt(c.req.param('itemId'), 10); const w = (await getSettings()).downloadWatch;
-    const row = withVerdict(await dlRows(1000), w).find((x) => x.itemId === itemId);
+    const a = await h.admin(c, 'manager'); const itemId = parseInt(c.req.param('itemId'), 10); const w = (await getSettings()).downloadWatch;
+    const row = withVerdict(await dlRows({ itemId }), w).find((x) => x.itemId === itemId);
     if (!row) throw E.notFound('다운로드 기록이 없는 주문 항목입니다');
     if (!row.flag) throw E.rule('VALIDATION', '정상 판정은 확인할 것이 없습니다');
     await db.query('insert into download_ack(order_item_id,flag,admin_id) values($1,$2,$3) on conflict (order_item_id) do update set flag=excluded.flag, admin_id=excluded.admin_id, at=now()', [itemId, row.flag, a.aid]);
@@ -209,13 +219,13 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
     return h.ok(c, { itemId, flag: row.flag });
   });
   app.post(`${P}/downloads/:itemId{[0-9]+:unack}`, async (c) => {
-    const a = h.admin(c, 'manager'); const itemId = parseInt(c.req.param('itemId'), 10);
+    const a = await h.admin(c, 'manager'); const itemId = parseInt(c.req.param('itemId'), 10);
     await db.query('delete from download_ack where order_item_id=$1', [itemId]); await h.audit(db, a, `download:${itemId}`, 'unack');
     return h.ok(c, { itemId });
   });
   /** 고객 환불 요청 거절 — 사유를 남기고 고객에게 메일(개발 때 메일 연결). 할 일 T-03에서 빠집니다 */
   app.post(`${P}/refund-requests/:id{[0-9]+:reject}`, async (c) => {
-    const a = h.admin(c, 'manager'); const rid = parseInt(c.req.param('id'), 10); const reason = String((await h.body(c)).reason || '').trim();
+    const a = await h.admin(c, 'manager'); const rid = parseInt(c.req.param('id'), 10); const reason = String((await h.body(c)).reason || '').trim();
     if (reason.length < 2) throw E.validation('거절 사유를 적어 주세요', 'reason');
     const [r] = await db.query("update refund_request set status='rejected' where id=$1 and status='requested' returning id, order_no", [rid]);
     if (!r) throw E.notFound('처리할 환불 요청이 없습니다');
@@ -247,7 +257,7 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
     const [rq] = await db.query("select count(*)::int n, min(at) o, (min(at) < now() - interval '3 days') late from refund_request where status='requested'");
     add('T-03', rq.n, `환불 요청 ${rq.n}건`, rq.n ? `가장 오래된 요청 ${Math.floor((Date.now() - new Date(rq.o)) / 864e5)}일째` : '', { warn: rq.late, oldestAt: rq.o });
     const w = (await getSettings()).downloadWatch;
-    const hi = withVerdict(await dlRows(1000), w).filter((x) => x.flag === 'high' && !x.ack && new Date(x.lastAt) > Date.now() - 7 * 864e5);
+    const hi = withVerdict(await dlRows({ since: new Date(Date.now() - 7 * 864e5).toISOString() }), w).filter((x) => x.flag === 'high' && !x.ack && new Date(x.lastAt) > Date.now() - 7 * 864e5);
     add('T-04', hi.length, `주의 주문 ${hi.length}건`, '구입 부수보다 다운로드가 많고 여러 곳에서 접속했습니다', { oldestAt: hi.length ? hi.map((x) => x.lastAt).sort()[0] : null });
     const [py] = await db.query(`select count(distinct p.id)::int n from payee p join royalty_line l on l.payee_id=p.id join royalty_month m on m.month=l.month
       where m.status='confirmed' and p.status='active' and (p.email is null or p.birth_enc is null)
@@ -260,64 +270,68 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
     return out.sort((x, y) => ({ urgent: 0, warn: 1, normal: 2 }[x.level] - { urgent: 0, warn: 1, normal: 2 }[y.level]) || String(x.oldestAt || '').localeCompare(String(y.oldestAt || '')));
   }
   app.get(`${P}/todo`, async (c) => {
-    const a = h.admin(c); const all = await todoItems();
+    const a = await h.admin(c); const all = await todoItems();
     const pub = (t) => ({ id: t.id, level: t.level, count: t.count, title: t.title, desc: t.desc, oldestAt: t.oldestAt, go: t.go, canAct: t.act.includes(a.role) });
     const items = all.filter((t) => t.see.includes(a.role)).map(pub);
     return h.ok(c, { items, urgent: all.filter((t) => t.urgent).map(pub), badge: items.length, checkedAt: new Date().toISOString(), refreshSec: 300 });
   });
   /** 소식 (N-01~N-03) — 30일 보관, 사람마다 읽음 */
   app.get(`${P}/news`, async (c) => {
-    const a = h.admin(c);
+    const a = await h.admin(c);
     const rows = await db.query(`select n.id, n.kind, n.title, n.body, n.go, n.at, (r.news_id is not null) "read" from admin_news n
       left join admin_news_read r on r.news_id=n.id and r.admin_id=$1 where n.at > now() - interval '30 days' order by n.at desc`, [a.aid]);
     return h.ok(c, { items: rows, unread: rows.filter((r) => !r.read).length });
   });
   app.post(`${P}/news/read`, async (c) => {
-    const a = h.admin(c); const b = await h.body(c);
+    const a = await h.admin(c); const b = await h.body(c);
     const ids = b.all ? (await db.query("select id from admin_news where at > now() - interval '30 days'")).map((r) => r.id) : (Array.isArray(b.ids) ? b.ids.map(Number).filter(Boolean) : []);
     if (!ids.length) throw E.validation('읽음으로 할 소식을 골라 주세요', 'ids');
     for (const id of ids) await db.query('insert into admin_news_read(admin_id,news_id) values($1,$2) on conflict do nothing', [a.aid, id]);
     return h.ok(c, { read: ids.length });
   });
   app.get(`${P}/members`, async (c) => {
-    h.admin(c, 'manager');
+    await h.admin(c, 'manager');
     const rows = await db.query('select m.id, m.name, m.email, m.consent_at "consentAt", m.created_at "linkedAt", (select count(*)::int from orders o where o.member_id=m.id and o.paid_at is not null) orders, (select coalesce(sum(amount),0)::int from orders o where o.member_id=m.id and o.paid_at is not null) amount from member m order by m.id desc limit 300');
     return h.ok(c, rows.map((m) => ({ ...m, name: maskName(m.name), email: m.email ? maskEmail(m.email) : '' })));
   });
   app.post(`${P}/members/:id{[0-9]+:reveal}`, async (c) => {     // 사유를 남기고 펼칩니다 — 누가 언제 왜 봤는지 기록 (M-08)
-    const a = h.admin(c, 'manager'); const mid = parseInt(c.req.param('id'), 10); const reason = String((await h.body(c)).reason || '').trim();
+    const a = await h.admin(c, 'manager'); const mid = parseInt(c.req.param('id'), 10); const reason = String((await h.body(c)).reason || '').trim();
     if (reason.length < 2) throw E.validation('사유를 적어 주세요', 'reason');
+    const [{ n }] = await db.query("select count(*)::int n from pii_view_log where admin_id=$1 and at > now() - interval '1 hour'", [a.aid]);   // 한꺼번에 많이 펼치지 못하게 (12/19)
+    if (n >= cfg.revealPerHour) throw E.rule('REVEAL_LIMIT', `개인정보 펼치기는 1시간에 ${cfg.revealPerHour}번까지입니다`);
     const [m] = await db.query('select name, email, phone from member where id=$1', [mid]); if (!m) throw E.notFound('없는 회원입니다');
     await db.query('insert into pii_view_log(admin_id,member_id,reason) values($1,$2,$3)', [a.aid, mid, reason]);
     return h.ok(c, m);
   });
-  app.get(`${P}/settings`, async (c) => { h.admin(c); return h.ok(c, await getSettings()); });
+  /** 설정 — 정해 둔 키(SETTING_DEFAULTS)만 내려줍니다. 연동 토큰(cafe24Token 등)은 settings에 있어도 절대 내려주지 않습니다. 조회만 권한은 볼 수 없음 (12/19 검토 반영) */
+  const publicSettings = async () => { const all = await getSettings(); return Object.fromEntries(Object.keys(SETTING_DEFAULTS).map((k) => [k, all[k]])); };
+  app.get(`${P}/settings`, async (c) => { await h.admin(c, 'manager'); return h.ok(c, await publicSettings()); });
   app.patch(`${P}/settings`, async (c) => {
-    const a = h.admin(c, 'owner'); const b = await h.body(c); const before = await getSettings();
+    const a = await h.admin(c, 'owner'); const b = await h.body(c); const before = await getSettings();
     for (const k of Object.keys(b)) { if (!(k in SETTING_DEFAULTS)) throw E.validation('없는 설정입니다', k); await db.query('insert into settings(key,value) values($1,$2) on conflict (key) do update set value=excluded.value', [k, JSON.stringify(b[k])]); }
     await h.audit(db, a, 'settings', 'update', Object.fromEntries(Object.keys(b).map((k) => [k, before[k]])), b);
-    return h.ok(c, await getSettings());
+    return h.ok(c, await publicSettings());
   });
-  app.get(`${P}/integrations`, (c) => {
-    h.admin(c, 'owner');
+  app.get(`${P}/integrations`, async (c) => {
+    await h.admin(c, 'owner');
     return h.ok(c, ['cafe24', 'pg', 'mail', 'storage'].map((name) => ({ name, status: adapters[name]?.real ? 'connected' : 'fake', note: adapters[name]?.real ? '' : '개발용 가짜 — 실서비스 전에 연결해야 합니다', expiresAt: adapters[name]?.expiresAt ?? null })));
   });
 
   /** 올리기 — 임시 주소를 받아 그 주소로 파일을 올리고, uploadId로 악보에 연결합니다. S3에서는 putUrl이 서명된 S3 주소가 됩니다 */
   app.post(`${P}/uploads`, async (c) => {
-    const a = h.admin(c, 'manager'); const b = await h.body(c); if (Number(b.size) > 20 * 1024 * 1024) throw E.rule('FILE_REJECTED', '20MB를 넘는 파일입니다');
+    const a = await h.admin(c, 'manager'); const b = await h.body(c); if (Number(b.size) > 20 * 1024 * 1024) throw E.rule('FILE_REJECTED', '20MB를 넘는 파일입니다');
     const uid = id('up'); await db.query('insert into upload(id,storage_key,file_name,size,by_admin) values($1,$2,$3,$4,$5)', [uid, `uploads/${uid}`, b.fileName || null, Number(b.size) || null, a.aid]);
     return h.ok(c, { uploadId: uid, putUrl: `${P}/uploads/${uid}`, expiresAt: new Date(Date.now() + 600e3).toISOString() });
   });
   app.put(`${P}/uploads/:id`, async (c) => {
-    h.admin(c, 'manager'); const [u] = await db.query('select * from upload where id=$1 and not used', [c.req.param('id')]); if (!u) throw E.notFound('없는 올리기입니다');
+    await h.admin(c, 'manager'); const [u] = await db.query('select * from upload where id=$1 and not used', [c.req.param('id')]); if (!u) throw E.notFound('없는 올리기입니다');
     const bytes = Buffer.from(await c.req.arrayBuffer()); if (bytes.length > 20 * 1024 * 1024) throw E.rule('FILE_REJECTED', '20MB를 넘는 파일입니다');
     await storage.put(u.storage_key, bytes); return c.body(null, 204);
   });
 
   /** 곡집 가사 TXT 여러 개 → 곡으로 나눠 수록곡과 맞춘 미리보기. 저장은 apply에서 (P-12) */
   app.post(`${P}/books/:code/lyrics:import`, async (c) => {
-    h.admin(c, 'manager'); const book = c.req.param('code'); const form = await c.req.parseBody({ all: true });
+    await h.admin(c, 'manager'); const book = c.req.param('code'); const form = await c.req.parseBody({ all: true });
     const files = [form.files].flat().filter((f) => f && typeof f.text === 'function'); if (!files.length) throw E.validation('TXT 파일을 올려 주세요', 'files');
     const scores = await db.query('select code, title from score where book_code=$1', [book]); const out = [];
     for (const f of files) for (const s of parseLyricsTxt(await f.text())) {
@@ -327,7 +341,7 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
     return h.ok(c, out);
   });
   app.post(`${P}/books/:code/lyrics:apply`, async (c) => {
-    const a = h.admin(c, 'manager'); const book = c.req.param('code'); const { items = [] } = await h.body(c);
+    const a = await h.admin(c, 'manager'); const book = c.req.param('code'); const { items = [] } = await h.body(c);
     const codes = (await db.query('select code from score where book_code=$1', [book])).map((s) => s.code); let applied = 0;
     await db.tx(async (q) => {
       for (const it of items) {
@@ -339,8 +353,8 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
     });
     return h.ok(c, { applied });
   });
-  app.get(`${P}/payees/template.csv`, (c) => {
-    h.admin(c, 'owner');
+  app.get(`${P}/payees/template.csv`, async (c) => {
+    await h.admin(c, 'owner');
     return c.body(Buffer.from('﻿이름,이메일,생년월일(6자리),메모\r\n홍길동,gildong@example.com,800101,52집 편곡 계약\r\n', 'utf8'), 200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent('권리자_명단_양식.csv') });
   });
 }

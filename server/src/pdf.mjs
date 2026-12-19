@@ -1,5 +1,5 @@
 // PDF — 워터마크(L-07 · L-09), 묶어 받기(DL-07), 여는 암호와 권한(DL-05 · DL-06), 지급 명세서(S-11)
-import { PDFDocument, rgb } from 'pdf-lib';
+import { PDFDocument, rgb, degrees } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -22,12 +22,16 @@ export const watermarkLines = ({ orderNo, round, buyer, copies }) => [
   `${buyer}님 ${copies}부 인쇄 허용 · 파일 재배포 및 초과 인쇄 금지`,
 ];
 
+/** 보이는 면의 하단 가운데에 찍습니다 — 면 회전(/Rotate 90 · 180 · 270)과 MediaBox 원점(x, y가 0이 아닌 스캔본)을 보정합니다 (12/19 검토 반영. 전: 회전 · 원점 무시) */
 function stamp(font, pages, lines) {
   for (const page of pages) {
-    const { width } = page.getSize();
+    const { x: bx, y: by, width: w, height: hgt } = page.getMediaBox();
+    const rot = ((page.getRotation().angle % 360) + 360) % 360;
+    const visW = rot === 90 || rot === 270 ? hgt : w;
     lines.forEach((t, i) => {
-      const w = font.widthOfTextAtSize(t, WM_SIZE);
-      page.drawText(t, { x: (width - w) / 2, y: WM_BOTTOM + (lines.length - 1 - i) * (WM_SIZE + 2), size: WM_SIZE, font, color: WM_COLOR });
+      const tw = font.widthOfTextAtSize(t, WM_SIZE); const up = WM_BOTTOM + (lines.length - 1 - i) * (WM_SIZE + 2); const start = (visW - tw) / 2;
+      const at = { 0: { x: bx + start, y: by + up }, 90: { x: bx + w - up, y: by + start }, 180: { x: bx + w - start, y: by + hgt - up }, 270: { x: bx + up, y: by + hgt - start } }[rot] || { x: bx + start, y: by + up };
+      page.drawText(t, { ...at, rotate: degrees(rot), size: WM_SIZE, font, color: WM_COLOR });
     });
   }
 }
@@ -70,20 +74,24 @@ export async function protect(bytes, userPw, ownerPw) {
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
 
-/** 지급 명세서 — 한 사람 한 장 */
+/** 지급 명세서 — 한 사람. 곡이 많으면 다음 면으로 넘기고 표 머리를 다시 그립니다 (12/19 검토 반영. 전: 한 면만, 40곡쯤부터 잘림) */
 export async function statementPdf({ company, month, issued, payee, lines, total }) {
-  const doc = await PDFDocument.create(); const font = await embed(doc);
-  const pg = doc.addPage([595.28, 841.89]); const won = (n) => `${Number(n).toLocaleString('ko-KR')}원`;
-  let y = 780; const T = (t, x, size = 10, color = rgb(0.1, 0.1, 0.15)) => pg.drawText(String(t), { x, y, size, font, color });
+  const doc = await PDFDocument.create(); const font = await embed(doc); const won = (n) => `${Number(n).toLocaleString('ko-KR')}원`;
+  const COLS = [50, 110, 300, 350, 395, 440, 500]; const BOTTOM = 70;
+  let pg = doc.addPage([595.28, 841.89]); let y = 780;
+  const T = (t, x, size = 10, color = rgb(0.1, 0.1, 0.15)) => pg.drawText(String(t), { x, y, size, font, color });
+  const head = () => { ['코드', '곡명', '역할', '요율', '부수', '판매액', '지급액'].forEach((h, i) => T(h, COLS[i], 8.5, WM_COLOR)); y -= 16; };
   T('저작권료 지급 명세서', 50, 18); y -= 26; T(`${month} · 작성 ${issued} · ${company}`, 50, 9, WM_COLOR); y -= 36;
-  T(`${payee} 님`, 50, 13); T(`지급액 ${won(total)}`, 400, 13); y -= 30;
-  ['코드', '곡명', '역할', '요율', '부수', '판매액', '지급액'].forEach((h, i) => T(h, [50, 110, 300, 350, 395, 440, 500][i], 8.5, WM_COLOR)); y -= 16;
+  T(`${payee} 님`, 50, 13); T(`지급액 ${won(total)}`, 400, 13); y -= 30; head();
   for (const l of lines) {
+    if (y < BOTTOM) { pg = doc.addPage([595.28, 841.89]); y = 790; T(`${payee} 님 · ${month} (이어서)`, 50, 9, WM_COLOR); y -= 24; head(); }
     [l.code, String(l.title).slice(0, 22), l.role, `${Number(l.rate)}%`, l.copies, Number(l.sales).toLocaleString('ko-KR'), Number(l.pay).toLocaleString('ko-KR')]
-      .forEach((v, i) => T(v, [50, 110, 300, 350, 395, 440, 500][i], 9));
+      .forEach((v, i) => T(v, COLS[i], 9));
     y -= 16;
   }
+  if (y < BOTTOM + 12) { pg = doc.addPage([595.28, 841.89]); y = 790; }
   y -= 12; T('※ 금액은 원 단위이며, 환불된 건은 빼고 집계했습니다.', 50, 8.5, WM_COLOR);
+  const n = doc.getPageCount(); if (n > 1) doc.getPages().forEach((p, i) => p.drawText(`${i + 1} / ${n}`, { x: 285, y: 30, size: 8, font, color: WM_COLOR }));
   return doc.save();
 }
 

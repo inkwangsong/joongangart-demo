@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { samplePdf } from '../src/pdf.mjs';
 import { createAdmin } from '../src/admin.mjs';
+import { renderPreviews } from '../src/more.mjs';
 import { nameKey } from '../../lib/payee.mjs';
 
 export const DEV_ADMINS = [   // 개발 전용 계정. 운영에서는 만들지 않습니다
@@ -14,12 +15,14 @@ export async function seed(db, { storage }) {
   const data = JSON.parse(readFileSync(new URL('./seed-data.json', import.meta.url), 'utf8'));
   for (const a of DEV_ADMINS) await createAdmin(db, a);
   const pdf = await samplePdf('예시 악보 (시드)', 2); const ids = {};
+  // 미리보기 그림은 파일을 올릴 때 만들어 둡니다(요청 때 그리지 않음, 12/19). 시드는 같은 PDF라 한 번만 그려 곡마다 복사합니다
+  const [{ key: pk }] = await renderPreviews(storage, '_seed', 1, pdf, [1]); const preview = await storage.get(pk);
   for (const s of data.scores) {
     const bookCode = s.code.slice(0, 4);
     if (s.book) await db.query('insert into book(code,name) values($1,$2) on conflict do nothing', [bookCode, s.book]);
     await db.query("insert into score(code,book_code,title,arr,cat,voice,price,min_copies,status,file_version,pages) values($1,$2,$3,$4,$5,$6,$7,$8,'on_sale',1,2)",
       [s.code, s.book ? bookCode : null, s.title, s.arr || null, s.cat, s.voice || null, s.price, s.minCopies]);
-    const key = `scores/${s.code}/v1.pdf`; await storage.put(key, pdf);
+    const key = `scores/${s.code}/v1.pdf`; await storage.put(key, pdf); await storage.put(`previews/${s.code}/v1-p1.png`, preview);
     await db.query('insert into score_file(score_code,version,storage_key,pages) values($1,1,$2,2)', [s.code, key]);
     const ly = data.lyrics[s.code];
     if (ly) await db.query('insert into score_lyrics(score_code,text,slides) values($1,$2,$3)', [s.code, ly.map((sl) => sl.join('\n')).join('\n\n'), ly.length]);

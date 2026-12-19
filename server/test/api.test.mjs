@@ -11,6 +11,9 @@ import { openDb, applySchema, config, pack, kstDate } from '../src/core.mjs';
 import { devAdapters } from '../src/adapters.mjs';
 import { createApp } from '../src/app.mjs';
 import { seed, DEV_ADMINS } from '../db/seed.mjs';
+import { watermark, statementPdf } from '../src/pdf.mjs';
+import { parseCsv } from '../../lib/csv.mjs';
+import { PDFDocument, degrees } from 'pdf-lib';
 
 let app, db, cfg, adapters;
 const tmp = mkdtempSync(join(tmpdir(), 'ja-test-'));
@@ -30,8 +33,9 @@ function client() {
   return { jar, get: (p, o) => call('GET', p, o), post: (p, o) => call('POST', p, o), put: (p, o) => call('PUT', p, o), patch: (p, o) => call('PATCH', p, o), del: (p, o) => call('DELETE', p, o) };
 }
 async function member(n, { consent = true } = {}) {
-  const c = client(); const state = pack(cfg.sessionSecret, { n: 1 }, 600);
-  await c.get(`/api/v1/auth/cafe24/callback?code=dev-member-${n}&state=${state}`);
+  const c = client(); const r = await c.get('/api/v1/auth/cafe24/start');     // 로그인 시작 — 이 브라우저에 일회용 값(nonce) 쿠키
+  const loc = r.headers.get('location').replace('dev-member-1', `dev-member-${n}`);
+  const cb = await c.get(loc); assert.equal(cb.status, 302, JSON.stringify(cb.json));
   if (consent) await c.post('/api/v1/auth/consent', { json: { terms: true, privacy: true, usage: true } });
   return c;
 }
@@ -136,7 +140,9 @@ test('발급 — 모든 면 워터마크 · 여는 암호 · 회차 · 10분 주
   const item = (await c.get(`/api/v1/orders/${o.orderNo}`)).json.data.items[0].id; const pw = o.orderNo.slice(-6);
   const r1 = await c.post(`/api/v1/library/items/${item}/issue`, { json: { kind: 'pdf' } }); assert.equal(r1.status, 200, JSON.stringify(r1.json));
   assert.equal(r1.json.data.password, pw); assert.equal(r1.json.data.round, 1); assert.equal(r1.json.data.fileName, '사랑한다 말하시네_40부.pdf');
-  const f = await client().get(r1.json.data.url);   // 주소가 열쇠 — 로그인 없이도 10분 동안 받힘
+  assert.equal((await client().get(r1.json.data.url)).status, 403, '주소만 가진 다른 브라우저는 못 받는다 (12/19)');
+  assert.equal((await (await member(2)).get(r1.json.data.url)).status, 403, '다른 회원도 못 받는다');
+  const f = await c.get(r1.json.data.url);   // 주소를 만든 회원의 브라우저에서 10분 동안
   assert.equal(f.status, 200); assert.equal(f.bytes.subarray(0, 5).toString(), '%PDF-');
   assert.throws(() => pdfText(f.bytes), '암호 없이는 열리지 않는다');
   const text = pdfText(f.bytes, pw);
@@ -207,7 +213,7 @@ test('환불 — 다운로드한 곡은 안 되고, 하자는 되고, 순서를 
   r = await refund([a.id], 'defect'); assert.equal(r.status, 201); assert.equal(r.json.data.orderStatus, 'refunded');   // 하자는 다운로드했어도 (F-03)
   assert.equal((await c.get('/api/v1/library')).json.data.some((x) => x.orderNo === o.orderNo), false);   // 권한 회수
   assert.equal(code(await c.post(`/api/v1/library/items/${a.id}/issue`, { json: {} })), 'NOT_OWNED');
-  assert.equal((await client().get(iss.json.data.url)).status, 404);   // 사본 폐기
+  assert.equal((await c.get(iss.json.data.url)).status, 404);   // 사본 폐기
   await db.query("update orders set paid_at = now() - interval '8 days' where order_no=$1", [(await paidOrder(c, [{ code: 'JA52001', copies: 1 }])).orderNo]);
   const old = (await c.get('/api/v1/orders')).json.data[0];
   r = await ow.post(`/api/admin/v1/orders/${old.orderNo}/refunds`, { json: { itemIds: [old.items[0].id], kind: 'normal' }, headers: idem() }); assert.equal(code(r), 'REFUND_NOT_ALLOWED');   // 7일 지남
@@ -442,4 +448,98 @@ test('API 정의와 맞는가 — 구현한 경로가 openapi.yaml에 있다', (
   const todo = [...defined].filter((r) => !mine.includes(r));
   assert.deepEqual(todo, [], '정의한 동작을 모두 구현했다');
   console.log(`    구현 ${mine.length - extra.size}개 / 정의 ${defined.size}개`);
+});
+
+
+// ── 외부 검토(12/19) 반영 — 회귀 테스트 ──
+test('검토 반영 — 로그인 위조 막기 · 세션 강제 종료 · 권한 즉시 반영 · 운영 가짜 연동 거부', async () => {
+  const a = client(); const loc = (await a.get('/api/v1/auth/cafe24/start')).headers.get('location');
+  const b = client(); const r = await b.get(loc); assert.equal(r.status, 400, '다른 브라우저에서 시작한 state로는 로그인되지 않는다');
+  const c = await member(1); assert.equal((await c.get('/api/v1/me')).status, 200);
+  const stolen = { ...c.jar }; await c.post('/api/v1/auth/logout');
+  const d = client(); Object.assign(d.jar, stolen); assert.equal((await d.get('/api/v1/me')).status, 401, '로그아웃한 세션 쿠키는 바로 무효');
+  const m = await admin('manager'); assert.equal((await m.get('/api/admin/v1/members')).status, 200);
+  await db.query("update admin_user set role='viewer' where email='manager@dev.local'");
+  assert.equal((await m.get('/api/admin/v1/members')).status, 403, '권한을 내리면 로그인한 채로도 바로 막힌다');
+  await db.query("update admin_user set role='manager' where email='manager@dev.local'");
+  assert.throws(() => createApp({ db, cfg: { ...cfg, dev: false }, adapters }), /가짜 연동/);
+});
+
+test('검토 반영 — 발급 실패는 다운로드로 치지 않는다 · 결제 확인 중 확정 · form 통지', async () => {
+  const c = await member(3); const o = await paidOrder(c, [{ code: 'JA52004', copies: 5 }]);
+  const item = (await c.get(`/api/v1/orders/${o.orderNo}`)).json.data.items[0].id;
+  const [{ storage_key: sk }] = await db.query('select f.storage_key from score s join score_file f on f.score_code=s.code and f.version=s.file_version where s.code=$1', ['JA52004']);
+  const orig = await adapters.storage.get(sk); await adapters.storage.put(sk, Buffer.from('not a pdf'));
+  const r = await c.post(`/api/v1/library/items/${item}/issue`, { json: {} }); assert.equal(r.status, 500);
+  await adapters.storage.put(sk, orig);
+  const [{ n }] = await db.query('select count(*)::int n from issue where order_item_id=$1', [item]); assert.equal(n, 0, '실패한 발급은 기록이 남지 않는다');
+  assert.equal((await c.get(`/api/v1/orders/${o.orderNo}`)).json.data.items[0].downloaded, false);
+  assert.ok((await db.query('select 1 from issue_fail where order_item_id=$1', [item])).length, '할 일 T-07로 남는다');
+  const rq = await c.post(`/api/v1/orders/${o.orderNo}/refund-requests`, { json: { itemIds: [item], reason: '열리지 않아요' } }); assert.equal(rq.status, 201, '실패했으니 환불 요청이 된다');
+  assert.equal(code(await c.post(`/api/v1/orders/${o.orderNo}/refund-requests`, { json: { itemIds: [item], reason: '또' } })), 'REFUND_REQUEST_EXISTS');
+  const o2 = await order(c, [{ code: 'JA52001', copies: 1 }]); await db.query("update orders set status='checking', checking_at=now() where order_no=$1", [o2.orderNo]);
+  assert.equal((await c.post('/api/hooks/inicis/noti', { json: { ...noti(o2), payMethod: 'card' } })).status, 200);
+  const [p2] = await db.query('select status, pay_method from orders where order_no=$1', [o2.orderNo]); assert.deepEqual([p2.status, p2.pay_method], ['paid', 'card']);
+  const o3 = await order(c, [{ code: 'JA52001', copies: 2 }]); const form = new URLSearchParams(noti(o3)).toString();
+  const f = await app.request('/api/hooks/inicis/noti', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form });
+  assert.equal(await f.text(), 'OK', '실제 PG 형식(form)에는 글자 OK로 답한다');
+  const ret = await app.request('/api/hooks/inicis/return', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form, redirect: 'manual' });
+  assert.equal(ret.status, 302); assert.match(ret.headers.get('location'), /pay=ok/);
+});
+
+test('검토 반영 — 부분 환불은 겹치는 요청만 처리 · 환불 중 다운로드 막힘 · 묶어 받기 곡마다 기록', async () => {
+  const c = await member(2); const ow = await admin('owner'); const o = await paidOrder(c, [{ code: 'JA52001', copies: 3 }, { code: 'JA52015', copies: 3 }]);
+  const [a, b] = (await c.get(`/api/v1/orders/${o.orderNo}`)).json.data.items;
+  await c.post(`/api/v1/orders/${o.orderNo}/refund-requests`, { json: { itemIds: [a.id], reason: '잘못 샀어요' } });
+  await c.post(`/api/v1/orders/${o.orderNo}/refund-requests`, { json: { itemIds: [b.id], reason: '이것도' } });
+  assert.equal((await ow.post(`/api/admin/v1/orders/${o.orderNo}/refunds`, { json: { itemIds: [a.id], kind: 'normal' }, headers: idem() })).status, 201);
+  const reqs = await db.query('select item_ids, status from refund_request where order_no=$1 order by id', [o.orderNo]);
+  assert.deepEqual(reqs.map((x) => x.status), ['done', 'requested'], '환불한 곡의 요청만 처리됨');
+  await db.query("update order_item set status='refunding' where id=$1", [b.id]);
+  assert.equal(code(await c.post(`/api/v1/library/items/${b.id}/issue`, { json: {} })), 'NOT_OWNED', '환불 중인 곡은 받을 수 없다');
+  await db.query("update order_item set status='active' where id=$1", [b.id]);
+  const o2 = await paidOrder(c, [{ code: 'JA52004', copies: 2 }, { code: 'GN30012', copies: 2 }]);
+  const ids = (await c.get(`/api/v1/orders/${o2.orderNo}`)).json.data.items.map((x) => x.id);
+  const mg = await c.post('/api/v1/library/merge', { json: { items: ids, withLyrics: false } }); assert.equal(mg.status, 200, JSON.stringify(mg.json));
+  await c.get(mg.json.data.url);
+  const logs = await db.query('select y.order_item_id from download_log d join issue y on y.id=d.issue_id where y.order_item_id = any($1)', [ids]);
+  assert.deepEqual([...new Set(logs.map((x) => x.order_item_id))].sort(), [...ids].sort(), '묶은 곡마다 다운로드 기록');
+});
+
+test('검토 반영 — 설정 토큰 비공개 · 연동 해제 뒤 주문 구매자 보존 · 담긴 곡 삭제 · 펼치기 제한', async () => {
+  const v = await admin('viewer'); const m = await admin('manager'); const ow = await admin('owner');
+  await db.query("insert into settings(key,value) values('cafe24Token', $1) on conflict (key) do update set value=excluded.value", [JSON.stringify({ access: 'SECRET', failCount: 0 })]);
+  assert.equal((await v.get('/api/admin/v1/settings')).status, 403);
+  const st = await m.get('/api/admin/v1/settings'); assert.equal(st.status, 200); assert.ok(!JSON.stringify(st.json).includes('SECRET'), '연동 토큰은 내려주지 않는다');
+  const c = await member(4); const o = await paidOrder(c, [{ code: 'JA52001', copies: 1 }]);
+  assert.equal((await c.del('/api/v1/me')).status, 204);
+  const d = await ow.get(`/api/admin/v1/orders/${o.orderNo}`); assert.notEqual(d.json.data.buyer, maskNameT('(연동 해제)'), '주문 때 이름이 남는다');
+  await m.post('/api/admin/v1/scores', { json: { code: 'ZZ00009', title: '지울 곡' } });
+  await db.query("update score set status='on_sale' where code='ZZ00009'");
+  const c2 = await member(5); await c2.put('/api/v1/cart/items/ZZ00009', { json: { copies: 1 } }); await c2.put('/api/v1/wishlist/ZZ00009');
+  assert.equal((await m.del('/api/admin/v1/scores/ZZ00009')).status, 204, '장바구니 · 관심에 담긴 미판매 곡도 지워진다');
+  const keep = cfg.revealPerHour; const [{ n: used }] = await db.query("select count(*)::int n from pii_view_log v join admin_user u on u.id=v.admin_id where u.email='manager@dev.local' and v.at > now() - interval '1 hour'"); cfg.revealPerHour = used + 1;
+  try {
+    assert.equal((await m.post('/api/admin/v1/members/1:reveal', { json: { reason: '문의 응대' } })).status, 200);
+    assert.equal(code(await m.post('/api/admin/v1/members/1:reveal', { json: { reason: '문의 응대' } })), 'REVEAL_LIMIT');
+  } finally { cfg.revealPerHour = keep; }
+});
+const maskNameT = (n) => (n.length <= 1 ? '*' : n[0] + '*'.repeat(Math.max(1, n.length - 2)) + (n.length > 2 ? n[n.length - 1] : ''));
+
+test('검토 반영 — 회전된 면에도 하단 워터마크 · 명세서 여러 면 · CSV 따옴표', async () => {
+  const doc = await PDFDocument.create(); const pg = doc.addPage([595.28, 841.89]); pg.setRotation(degrees(90));
+  pg.setMediaBox(20, 30, 595.28, 841.89);
+  const out = await watermark(await doc.save(), { orderNo: '20261219-0000001', round: 1, buyer: '김도윤', copies: 10, title: 't' });
+  const f = join(tmp, `rot${Math.random()}.pdf`); writeFileSync(f, out);
+  const pgm = execFileSync('pdftoppm', ['-r', '72', '-gray', '-f', '1', '-l', '1', f], { maxBuffer: 1e8 });
+  const mm = /^P5\s+(\d+)\s+(\d+)\s+(\d+)\s/.exec(pgm.subarray(0, 30).toString('latin1')); const w = +mm[1]; const hh = +mm[2]; const px = pgm.subarray(mm[0].length);
+  const dark = (y0, y1) => { let n = 0; for (let y = y0; y < y1; y++) for (let x = 0; x < w; x++) if (px[y * w + x] < 200) n++; return n; };
+  assert.ok(w > hh, '90도 회전 면은 가로로 보인다');
+  assert.ok(dark(hh - 40, hh) > 50, '보이는 면의 하단에 워터마크'); assert.equal(dark(0, 40), 0, '상단에는 없음');
+  const lines = Array.from({ length: 80 }, (_, i) => ({ code: `JA${i}`, title: `곡 ${i}`, role: '작곡', rate: 8, copies: 1, sales: 1000, pay: 80 }));
+  const st = await statementPdf({ company: '중앙아트', month: '2026년12월', issued: '2026-12-19', payee: '홍길동', lines, total: 6400 });
+  const sf = join(tmp, `st${Math.random()}.pdf`); writeFileSync(sf, st);
+  assert.ok(Number(execFileSync('qpdf', ['--show-npages', sf]).toString()) >= 2, '곡이 많으면 다음 면으로');
+  assert.ok(pdfText(st).includes('곡 79'), '마지막 곡까지 들어간다');
+  assert.deepEqual(parseCsv('이름,이메일,생년월일,메모\r\n"홍, 길동",a@b.com,800101,"메모 ""1"""\r\n'), [['이름', '이메일', '생년월일', '메모'], ['홍, 길동', 'a@b.com', '800101', '메모 "1"']]);
 });

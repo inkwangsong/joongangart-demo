@@ -79,5 +79,7 @@ export function config(env = process.env) {
     storageDir: env.STORAGE_DIR || new URL('../var/', import.meta.url).pathname,
     mergeLimit: Number(env.MERGE_LIMIT || 20),
     urlTtlSec: 600,
+    trustProxy: env.TRUST_PROXY === '1',   // 앞단 프록시(로드밸런서)가 X-Forwarded-For를 붙일 때만 1
+    revealPerHour: Number(env.REVEAL_PER_HOUR || 30),   // 관리자 1명이 1시간에 펼칠 수 있는 회원 개인정보 수 (M-08)
   };
 }

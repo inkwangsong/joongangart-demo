@@ -1,5 +1,7 @@
 // 고객 API — /api/v1, 결제 통지 /api/hooks
-import { E, pack, unpack, kstDate } from './core.mjs';
+import { E, pack, unpack, kstDate, safeEq } from './core.mjs';
+import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
+import { randomBytes } from 'node:crypto';
 import { watermark, mergeScores, protect } from './pdf.mjs';
 import { toLyricsTxt } from '../../lib/lyrics.mjs';
 
@@ -14,13 +16,22 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
   const { storage, pg, cafe24 } = adapters;
 
   // ── 인증 (M-02 · M-03) ──
-  app.get('/api/v1/auth/cafe24/start', (c) => c.redirect(cafe24.authorizeUrl(pack(cfg.sessionSecret, { n: 1 }, 600))));
+  // 로그인 요청 위조(Login CSRF) 막기 — state에 넣은 일회용 값(nonce)이 이 브라우저의 임시 쿠키와 같아야 합니다 (12/19 검토 반영. 전: 브라우저와 무관한 서명 state)
+  const NONCE = 'jm_oauth';
+  app.get('/api/v1/auth/cafe24/start', (c) => {
+    const nonce = randomBytes(16).toString('base64url');
+    setCookie(c, NONCE, nonce, { httpOnly: true, secure: !cfg.dev, sameSite: 'Lax', path: '/api/v1/auth/cafe24', maxAge: 600 });
+    return c.redirect(cafe24.authorizeUrl(pack(cfg.sessionSecret, { nonce }, 600)));
+  });
   app.get('/api/v1/auth/cafe24/callback', async (c) => {
-    if (!unpack(cfg.sessionSecret, c.req.query('state'))) throw E.validation('인증 요청이 만료되었습니다');
+    const st = unpack(cfg.sessionSecret, c.req.query('state')); const nonce = getCookie(c, NONCE);
+    deleteCookie(c, NONCE, { path: '/api/v1/auth/cafe24' });
+    if (!st || !nonce || !st.nonce || !safeEq(st.nonce, nonce)) throw E.validation('인증 요청이 만료되었거나 이 브라우저에서 시작한 요청이 아닙니다 — 다시 로그인해 주세요');
+    if (!c.req.query('code')) throw E.validation('인증 코드가 없습니다');
     const p = await cafe24.exchange(c.req.query('code')); if (!p) throw E.auth();
     const [m] = await db.query(`insert into member(cafe24_id,name,email) values($1,$2,$3)
       on conflict (cafe24_id) do update set name=excluded.name, email=excluded.email returning *`, [p.cafe24Id, p.name, p.email]);
-    h.login(c, 'jm_sid', { mid: m.id }, 14 * 86400);
+    await h.login(c, 'member', m.id, 14 * 86400);
     return c.redirect('/sheet.html');   // 동의 전이면 화면이 /me를 보고 동의 화면을 띄웁니다
   });
   app.post('/api/v1/auth/consent', async (c) => {
@@ -32,7 +43,7 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     });
     return h.ok(c, { name: m.name, email: m.email, consented: true });
   });
-  app.post('/api/v1/auth/logout', (c) => { h.logout(c, 'jm_sid'); return c.body(null, 204); });
+  app.post('/api/v1/auth/logout', async (c) => { await h.logout(c, 'member'); return c.body(null, 204); });
   app.get('/api/v1/me', async (c) => { const m = await h.member(c, { consent: false }); return h.ok(c, { name: m.name, email: m.email, consentAt: m.consent_at }); });
 
   // ── 둘러보기 ──
@@ -96,16 +107,16 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
       return { code: s.code, title: s.title, arr: s.arr, unitPrice: s.price, copies: it.copies, amount: s.price * it.copies };
     });
     const amount = lines.reduce((a, x) => a + x.amount, 0);
-    const out = await db.tx(async (q) => {
+    const out = await h.once(`order:${m.id}`, key, () => db.tx(async (q) => {
       const [{ n }] = await q.query("select nextval('order_seq')::int n");
       const orderNo = `${kstDate().replace(/-/g, '')}-${String(n).padStart(7, '0')}`;
-      await q.query('insert into orders(order_no,member_id,amount,agree_digital_at) values($1,$2,$3,now())', [orderNo, m.id, amount]);
+      await q.query('insert into orders(order_no,member_id,amount,agree_digital_at,buyer_name,buyer_email) values($1,$2,$3,now(),$4,$5)', [orderNo, m.id, amount, m.name, m.email]);
       for (const l of lines) await q.query('insert into order_item(order_no,score_code,title_at_order,arr_at_order,unit_price,copies,amount) values($1,$2,$3,$4,$5,$6,$7)', [orderNo, l.code, l.title, l.arr, l.unitPrice, l.copies, l.amount]);
       const goodname = lines.length > 1 ? `${lines[0].title} 외 ${lines.length - 1}곡` : lines[0].title;
       const res = { orderNo, amount, items: lines.map(({ arr, ...x }) => x), pg: pg.checkout({ orderNo, amount, goodname }) };
       await q.query('insert into idempotency(scope,key,response) values($1,$2,$3)', [`order:${m.id}`, key, JSON.stringify(res)]);
       return res;
-    });
+    }));
     return h.ok(c, out, 201);
   });
 
@@ -134,23 +145,42 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
       if (seen) return { again: true, result: seen.result };                         // 같은 통지가 또 옴 → 첫 결과 그대로
       const [o] = await q.query('select * from orders where order_no=$1 for update', [n.orderNo]);
       if (!o) throw E.notFound('없는 주문입니다');
-      if (o.status !== 'pending') throw E.conflict('ORDER_NOT_PENDING', '이미 처리된 주문입니다');
+      if (!['pending', 'checking'].includes(o.status)) throw E.conflict('ORDER_NOT_PENDING', '이미 처리된 주문입니다');   // checking(결제 확인 중)도 승인 결과가 오면 확정 (12/19)
       if (Number(n.amount) !== o.amount) {                                           // 승인 금액 ≠ 서버 계산 금액
         await q.query("insert into payment_event(order_no,pg_tid,kind,raw,result) values($1,$2,'approve',$3,'mismatch')", [n.orderNo, n.tid, JSON.stringify(n)]);
         await q.query("update orders set status='failed' where order_no=$1", [n.orderNo]);
         return { mismatch: true };
       }
-      await q.query("update orders set status='paid', paid_at=now(), pg_tid=$2 where order_no=$1", [n.orderNo, n.tid]);   // 상태와 악보함 권한(order_item.active)이 한 묶음
+      await q.query("update orders set status='paid', paid_at=now(), pg_tid=$2, pay_method=$3, checking_at=null where order_no=$1", [n.orderNo, n.tid, n.payMethod || null]);   // 상태와 악보함 권한(order_item.active)이 한 묶음
       await q.query("insert into payment_event(order_no,pg_tid,kind,raw,result) values($1,$2,'approve',$3,'ok')", [n.orderNo, n.tid, JSON.stringify(n)]);
       await q.query('delete from cart_item where member_id=$1 and score_code in (select score_code from order_item where order_no=$2)', [o.member_id, n.orderNo]);
       return { result: 'ok' };
     });
-    if (r.mismatch) { await pg.cancel({ tid: n.tid, amount: Number(n.amount), reason: 'amount mismatch' }); throw E.rule('ORDER_AMOUNT_MISMATCH', '결제 금액이 주문 금액과 다릅니다 — 결제를 취소했습니다'); }
+    if (r.mismatch) {
+      let ok = false; try { ok = (await pg.cancel({ tid: n.tid, amount: Number(n.amount), reason: 'amount mismatch' })).ok; } catch { ok = false; }
+      await db.query("insert into payment_event(order_no,pg_tid,kind,raw,result) values($1,$2,'cancel',$3,$4) on conflict (pg_tid,kind) do nothing", [n.orderNo, n.tid, JSON.stringify({ reason: 'amount mismatch' }), ok ? 'ok' : 'failed']);
+      if (!ok) throw E.rule('ORDER_CANCEL_FAILED', '결제 금액이 주문 금액과 달라 취소하려 했지만 결제사 취소에 실패했습니다 — 고객센터에서 확인 후 처리합니다');   // 기록이 남아 관리자가 확인합니다
+      throw E.rule('ORDER_AMOUNT_MISMATCH', '결제 금액이 주문 금액과 다릅니다 — 결제를 취소했습니다');
+    }
     if (r.again && r.result !== 'ok') throw E.rule('ORDER_AMOUNT_MISMATCH', '결제 금액이 주문 금액과 다릅니다 — 결제를 취소했습니다');
     return { orderNo: n.orderNo, status: 'paid' };
   }
-  app.post('/api/hooks/inicis/noti', async (c) => h.ok(c, await confirmPayment(await h.body(c))));
-  app.post('/api/hooks/inicis/return', async (c) => h.ok(c, await confirmPayment(await h.body(c))));
+  // 결제 통지 — 실제 PG는 form-urlencoded로 보내고, 통지(noti)는 글자 OK, 결제창 복귀(return)는 화면으로 302를 기대합니다.
+  // 통지 본문의 이름을 우리 이름으로 바꾸는 일(PG마다 다름)은 어댑터 pg.parseNotice가 맡습니다. 테스트 · 개발은 JSON 그대로 (12/19 검토 반영)
+  const isForm = (c) => /x-www-form-urlencoded|multipart\/form-data/.test(c.req.header('content-type') || '');
+  const noticeOf = async (c) => { if (!isForm(c)) return h.body(c); const f = Object.fromEntries(Object.entries(await c.req.parseBody()).map(([k, v]) => [k, String(v)])); return pg.parseNotice ? pg.parseNotice(f) : f; };
+  app.post('/api/hooks/inicis/noti', async (c) => {
+    const form = isForm(c); const n = await noticeOf(c);
+    if (!form) return h.ok(c, await confirmPayment(n));
+    try { await confirmPayment(n); } catch (e) { if (e?.code !== 'ORDER_NOT_PENDING') return c.text('FAIL', 200); }
+    return c.text('OK', 200);
+  });
+  app.post('/api/hooks/inicis/return', async (c) => {
+    const form = isForm(c); const n = await noticeOf(c);
+    if (!form) return h.ok(c, await confirmPayment(n));
+    const go = (r) => c.redirect(`/sheet.html#/orders/${encodeURIComponent(n.orderNo || '')}?pay=${r}`, 302);
+    try { await confirmPayment(n); return go('ok'); } catch (e) { return go(e?.code === 'ORDER_NOT_PENDING' ? 'ok' : 'fail'); }
+  });
   if (cfg.dev) {   // 개발 전용 — 결제창 없이 결제된 것으로. 운영에서는 등록되지 않습니다
     app.post('/api/dev/pay/:orderNo', async (c) => {
       const [o] = await db.query('select * from orders where order_no=$1', [c.req.param('orderNo')]); if (!o) throw E.notFound();
@@ -184,9 +214,12 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     return h.ok(c, out);
   });
 
-  /** 발급 한 건 — 워터마크 → 기록. 회차는 발급마다 +1 (다운로드 · 바로 인쇄 · 묶어 받기 모두) */
+  /** 발급 한 건 — 회차를 잡아 기록합니다. 회차는 발급마다 +1 (다운로드 · 바로 인쇄 · 묶어 받기 모두).
+      order_item을 잠가 동시에 두 번 눌러도 회차가 겹치지 않고(unique), 환불 중(refunding)이면 막힙니다 (12/19 검토 반영) */
   async function issueOne(q, it, buyer, kind) {
     if (!it.storage_key) throw E.notFound('악보 파일이 아직 등록되지 않았습니다');
+    const [lk] = await q.query('select status from order_item where id=$1 for update', [it.id]);
+    if (lk?.status !== 'active') throw E.notOwned();
     const [{ n }] = await q.query('select count(*)::int n from issue where order_item_id=$1', [it.id]);
     const round = n + 1; const info = { orderNo: it.order_no, round, buyer, copies: it.copies, title: it.title };
     const key = `issued/${it.order_no}/${it.id}-r${round}.pdf`;
@@ -197,14 +230,14 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     const m = await h.member(c); const it = await ownedItem(m.id, c.req.param('itemId'));
     const kind = (await c.req.json().catch(() => ({}))).kind === 'print' ? 'print' : 'pdf';
     const one = await db.tx((q) => issueOne(q, it, m.name, kind));
-    let pdf;
-    try { pdf = await protect(await watermark(one.bytes, one.info), pwOf(it.order_no), cfg.pdfOwnerPw); }
-    catch (err) {                                                                     // 발급 실패 — 할 일 T-07로 관리자에게 알립니다
+    try { await storage.put(one.key, await protect(await watermark(one.bytes, one.info), pwOf(it.order_no), cfg.pdfOwnerPw)); }
+    catch (err) {
+      // 발급 실패 — 잡아 둔 회차 기록을 지웁니다. 남겨 두면 「다운로드함」이 되어 환불이 막힙니다 (12/19 검토 반영). 할 일 T-07로 관리자에게 알립니다
+      await db.query('delete from issue where id=$1', [one.issueId]);
       await db.query('insert into issue_fail(order_item_id,score_code,error) values($1,$2,$3)', [it.id, it.score_code, String(err?.message || err).slice(0, 300)]);
       throw err;
     }
     await db.query('update issue_fail set resolved_at=now() where score_code=$1 and resolved_at is null', [it.score_code]);   // 같은 곡이 다시 발급되면 풀림
-    await storage.put(one.key, pdf);
     const fileName = `${safeName(it.title)}_${it.copies}부.pdf`;
     return h.ok(c, { url: fileUrl({ k: one.key, n: fileName, i: one.issueId, m: m.id }), expiresAt: expiresAt(), fileName, password: pwOf(it.order_no), round: one.round, kind });
   });
@@ -216,10 +249,16 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     if (b.items.length > cfg.mergeLimit) throw E.rule('MERGE_LIMIT', `한 번에 ${cfg.mergeLimit}곡까지 묶을 수 있습니다`, 'items');
     const items = []; for (const id of b.items) items.push(await ownedItem(m.id, id));
     const ones = await db.tx(async (q) => { const r = []; for (const it of items) r.push(await issueOne(q, it, m.name, 'merge')); return r; });
-    const merged = await mergeScores(ones.map((o) => ({ bytes: o.bytes, info: o.info })), { cover: b.cover !== false, buyer: m.name });
     const pw = pwOf(items[0].order_no);                       // 여러 주문이 섞이면 첫 곡 주문의 암호
-    const key = `issued/merge/${m.id}-${Date.now()}.pdf`; await storage.put(key, await protect(merged, pw, cfg.pdfOwnerPw));
-    const fileName = `악보 ${items.length}곡.pdf`; const out = { url: fileUrl({ k: key, n: fileName, i: ones[0].issueId, m: m.id }), expiresAt: expiresAt(), fileName, password: pw, kind: 'merge', rounds: ones.map((o, i) => ({ itemId: items[i].id, round: o.round })) };
+    const key = `issued/merge/${m.id}-${Date.now()}.pdf`;
+    try { await storage.put(key, await protect(await mergeScores(ones.map((o) => ({ bytes: o.bytes, info: o.info })), { cover: b.cover !== false, buyer: m.name }), pw, cfg.pdfOwnerPw)); }
+    catch (err) {                                             // 실패하면 잡아 둔 회차를 모두 지웁니다 (12/19)
+      await db.query('delete from issue where id = any($1)', [ones.map((o) => o.issueId)]);
+      for (const it of items) await db.query('insert into issue_fail(order_item_id,score_code,error) values($1,$2,$3)', [it.id, it.score_code, String(err?.message || err).slice(0, 300)]);
+      throw err;
+    }
+    // 다운로드 기록은 묶인 곡마다 남깁니다 — 전에는 첫 곡에만 남아 나머지 곡이 남용 감시(D-12)에서 빠졌습니다 (12/19)
+    const fileName = `악보 ${items.length}곡.pdf`; const out = { url: fileUrl({ k: key, n: fileName, i: ones.map((o) => o.issueId), m: m.id }), expiresAt: expiresAt(), fileName, password: pw, kind: 'merge', rounds: ones.map((o, i) => ({ itemId: items[i].id, round: o.round })) };
     if (b.withLyrics !== false) {
       const ly = await lyricsOf(items); out.lyricsMissing = items.length - ly.songs.length;
       if (ly.songs.length) { const lk = `issued/merge/${m.id}-${Date.now()}.txt`; await storage.put(lk, ly.bytes); out.lyricsUrl = fileUrl({ k: lk, n: `가사_${ly.songs.length}곡.txt`, m: m.id, t: 'txt' }); }
@@ -250,11 +289,13 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     return sendTxt(c, ly.bytes, `가사_${ly.songs.length}곡.txt`);
   });
 
-  // ── 10분짜리 주소로 파일 받기 (DL-03) — 주소가 곧 열쇠이므로 만료 · 서명만 봅니다 ──
+  // ── 10분짜리 주소로 파일 받기 (DL-03) — 만료 · 서명에 더해, 구매자 파일(악보 · 가사)은 주소를 만든 회원이 로그인한 브라우저에서만 받습니다.
+  //    미리보기 그림(png)은 누구나 (12/19 검토 반영. 전: 주소만 있으면 10분 동안 누구나)
   app.get('/api/v1/files/:token', async (c) => {
     const t = unpack(cfg.sessionSecret, c.req.param('token')); if (!t) throw E.forbidden('다운로드 주소가 만료되었습니다 — 악보함에서 다시 받아 주세요');
+    if (t.m && (await h.memberOrNull(c)) !== t.m) throw E.forbidden('로그인한 본인만 받을 수 있는 주소입니다 — 악보함에서 다시 받아 주세요');
     let bytes; try { bytes = await storage.get(t.k); } catch { throw E.notFound('파일이 없습니다 — 악보함에서 다시 받아 주세요'); }
-    await db.query('insert into download_log(issue_id,member_id,what,ip,ua) values($1,$2,$3,$4,$5)', [t.i || null, t.m || null, t.t || 'pdf', c.req.header('x-forwarded-for') || null, c.req.header('user-agent') || null]);
+    for (const iid of [].concat(t.i ?? null)) await db.query('insert into download_log(issue_id,member_id,what,ip,ua) values($1,$2,$3,$4,$5)', [iid, t.m || null, t.t || 'pdf', h.ip(c), c.req.header('user-agent') || null]);
     const type = { txt: 'text/plain; charset=utf-8', png: 'image/png' }[t.t] || 'application/pdf';
     return c.body(bytes, 200, { 'Content-Type': type, 'Content-Disposition': `${t.t === 'png' ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(t.n)}`, 'Cache-Control': 'private, no-store' });
   });

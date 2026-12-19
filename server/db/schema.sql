@@ -187,3 +187,19 @@ create table admin_news_read (
   admin_id int not null, news_id int not null references admin_news(id), at timestamptz not null default now(),
   primary key (admin_id, news_id)
 );
+
+-- ── 외부 검토 반영 (12/19) — 세션 강제 종료 · 구매자 스냅샷 · 환불 중 잠금 · 발급 회차 중복 막기 · 인덱스 ──
+create table session (                           -- 쿠키에는 무작위 sid만. 로그아웃 · 연동 해제 · 권한 변경이 바로 효력 (전: 서명 쿠키만, 만료 전 끊을 수 없음)
+  sid text primary key, kind text not null check (kind in ('member','admin')), subject_id int not null,
+  expires_at timestamptz not null, revoked_at timestamptz, at timestamptz not null default now()
+);
+create index on session (kind, subject_id);
+alter table orders add column buyer_name text;   -- 주문 때 구매자 이름 · 이메일 — 연동 해제 뒤에도 5년 보존 주문의 구매자를 알 수 있게
+alter table orders add column buyer_email text;
+alter table order_item drop constraint order_item_status_check;
+alter table order_item add constraint order_item_status_check check (status in ('active','refunding','refunded'));   -- refunding = PG 취소 중(다운로드 막힘)
+alter table issue add constraint issue_round_uniq unique (order_item_id, round);
+create index on download_log (issue_id);
+create index on orders (paid_at);
+create index on order_item (refunded_at);
+create index on pii_view_log (admin_id, at);

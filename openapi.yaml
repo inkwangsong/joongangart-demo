@@ -31,6 +31,7 @@ paths:
   /api/v1/auth/cafe24/start:
     get:
       summary: 카페24 인증 화면으로 보냄
+      description: 일회용 값(nonce)을 만들어 이 브라우저의 임시 쿠키(jm_oauth, 10분)와 서명한 state에 함께 넣습니다 — 로그인 요청 위조(Login CSRF) 막기 (12/19)
       tags:
       - 고객 · 인증
       responses:
@@ -42,23 +43,26 @@ paths:
   /api/v1/auth/cafe24/callback:
     get:
       summary: 인증 코드 → 우리 세션
+      description: state의 nonce가 이 브라우저의 jm_oauth 쿠키와 같아야 합니다. 다르거나 없으면 400. 확인 뒤 쿠키는 바로 지웁니다. 세션은 DB(session)에 남기고 쿠키에는 무작위 번호만 담습니다 (12/19)
       tags:
       - 고객 · 인증
       responses:
         '302':
           description: 동의 전이면 /consent, 아니면 돌아갈 곳
+        '400':
+          $ref: '#/components/responses/E400'
       security: []
       parameters:
       - name: code
         in: query
-        required: false
-        description: ''
+        required: true
+        description: 카페24가 준 인증 코드
         schema:
           type: string
       - name: state
         in: query
-        required: false
-        description: ''
+        required: true
+        description: start에서 만든 서명 state(nonce 포함)
         schema:
           type: string
       x-policy: M-02
@@ -621,9 +625,12 @@ paths:
   /api/v1/orders/{orderNo}/refund-requests:
     post:
       summary: 환불 요청(곡 단위)
+      description: 같은 곡에 처리 전 요청이 있으면 409 REFUND_REQUEST_EXISTS (12/19)
       tags:
       - 고객 · 주문
       responses:
+        '409':
+          $ref: '#/components/responses/E409'
         '201':
           description: 성공
           content:
@@ -2132,6 +2139,7 @@ paths:
   /api/admin/v1/members/{id}:reveal:
     post:
       summary: 사유를 남기고 펼치기
+      description: 관리자 1명이 1시간에 REVEAL_PER_HOUR(기본 30)번까지. 넘으면 422 REVEAL_LIMIT (12/19)
       tags:
       - 관리자 · 회원
       responses:
@@ -2173,6 +2181,7 @@ paths:
   /api/admin/v1/settings:
     get:
       summary: 기본 설정
+      description: 악보 등록 · 주문 조회(manager) 이상. 정해 둔 설정 키만 내려주며 연동 토큰(cafe24Token 등)은 내려주지 않습니다 (12/19 — 전 viewer도, settings 전체)
       tags:
       - 관리자 · 설정
       responses:
@@ -2440,7 +2449,7 @@ paths:
       - 통지
       responses:
         '302':
-          description: /order/done 또는 /order/fail
+          description: /sheet.html#/orders/{orderNo}?pay=ok 또는 ?pay=fail. 개발 · 테스트는 JSON 본문도 받아 JSON으로 답합니다 (12/19)
       security: []
       requestBody:
         required: true
