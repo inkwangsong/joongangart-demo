@@ -16,4 +16,7 @@ module.exports=async function(ctx){
   await ctx.route(/fonts\.googleapis\.com\/css2/,r=>r.fulfill({body:GCSS,contentType:'text/css'}));
   await ctx.route(/fonts\.gstatic\.com/,r=>r.abort());
   await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/pdf\.js\/3\.11\.174\/(.*)/,r=>r.abort());
+  /* 12/20 — 시안이 PDF를 만들 때 쓰는 jsPDF · html2canvas는 CDN 대신 로컬 사본으로 */
+  await ctx.route(/jspdf[@/].*jspdf\.umd\.min\.js/,r=>r.fulfill({path:NM+'jspdf/dist/jspdf.umd.min.js',contentType:'text/javascript'}));
+  await ctx.route(/html2canvas[@/].*html2canvas\.min\.js/,r=>r.fulfill({path:NM+'html2canvas/dist/html2canvas.min.js',contentType:'text/javascript'}));
 };

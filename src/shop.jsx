@@ -1391,23 +1391,27 @@ html,body{overflow-anchor:none;}
 .jm-hd[data-slim="1"] .jm-svc,.jm-hd[data-slim="1"] .jm-hd-r2{display:none;}
 .jm-gnb-in{display:none;}
 @media (min-width:901px){
-.jm-hd[data-slim="1"] .jm-hd-in,.jm-hd[data-slim="1"][data-shrink="1"] .jm-hd-in{max-width:1200px;padding:0 24px;height:68px;gap:18px;}   /* 본문(.jc-main)과 같은 폭 · 같은 왼쪽 끝 */
+/* 12/20 — 검색을 헤더 아래 줄 가운데로(넓게). 위 줄: 로고 · 분류 · 장바구니 · 로그인. 기록: 4차는 한 줄 안에 230px 검색 */
+.jm-hd[data-slim="1"] .jm-hd-in,.jm-hd[data-slim="1"][data-shrink="1"] .jm-hd-in{max-width:1200px;padding:0 24px;height:auto;
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:68px auto;column-gap:18px;row-gap:0;align-items:center;}
 .jm-hd[data-slim="1"] .jm-lg-tx em{display:none;}
 .jm-hd[data-slim="1"] .jm-lg-tx b{font-size:17px;}
-.jm-hd[data-slim="1"] .jm-gnb-in{display:flex;flex:1;min-width:0;max-width:none;height:auto;margin:0;padding:0;gap:2px;overflow:hidden;}
+.jm-hd[data-slim="1"] .jm-gnb-in{display:flex;min-width:0;max-width:none;height:auto;margin:0;padding:0;gap:2px;overflow:hidden;}
 .jm-hd[data-slim="1"] .jm-gnb-in button,.jm-hd[data-slim="1"] .jm-gnb-in a{flex:none;padding:8px 11px;font-size:14.5px;border-radius:10px;}
 .jm-hd[data-slim="1"] .jm-gnb-in .jm-gnb-sp,.jm-hd[data-slim="1"] .jm-gnb-in .jm-gnb-sp ~ *{display:none;}   /* 이용안내는 아래 바닥글 · 전체 분류에 있음 */
-.jm-hd[data-slim="1"] .jm-srch input{text-overflow:ellipsis;}
 .jm-hd[data-slim="1"] .jm-gnb-in .jm-hd-div{margin:0 4px;}
-.jm-hd[data-slim="1"] .jm-srchwrap,.jm-hd[data-slim="1"][data-shrink="1"] .jm-srchwrap{flex:0 0 230px;max-width:none;height:42px;}
-.jm-hd[data-slim="1"] .jm-srch-box{border:1px solid transparent;background:#F2F3F7;}
-.jm-hd[data-slim="1"] .jm-srchwrap:not([data-open="1"]) .jm-srch-sc{display:none;}
-.jm-hd[data-slim="1"] .jm-srchwrap[data-open="1"] .jm-srch-box{left:auto;right:0;width:min(640px,82vw);background:#fff;border-color:#E9E9F0;}
-.jm-hd[data-slim="1"] .jm-srch,.jm-hd[data-slim="1"][data-shrink="1"] .jm-srch{height:40px;}
+.jm-hd[data-slim="1"] .jm-hd-ac{grid-column:3;grid-row:1;}
+.jm-hd[data-slim="1"] .jm-srchwrap,.jm-hd[data-slim="1"][data-shrink="1"] .jm-srchwrap{grid-column:1 / -1;grid-row:2;justify-self:center;width:min(720px,100%);max-width:none;height:50px;margin:2px 0 16px;}
+.jm-hd[data-slim="1"][data-shrink="1"] .jm-srchwrap{height:44px;margin:0 0 10px;}
+.jm-hd[data-slim="1"] .jm-srch-box{border:1.5px solid #E1E3EA;background:#fff;border-radius:26px;}
+.jm-hd[data-slim="1"] .jm-srch-box:hover{border-color:#C9CCD8;}
+.jm-hd[data-slim="1"] .jm-srchwrap[data-open="1"] .jm-srch-box{border-color:var(--pt);}
+.jm-hd[data-slim="1"] .jm-srch,.jm-hd[data-slim="1"][data-shrink="1"] .jm-srch{height:47px;}
+.jm-hd[data-slim="1"][data-shrink="1"] .jm-srch{height:41px;}
+.jm-hd[data-slim="1"] .jm-srch input{text-overflow:ellipsis;font-size:15px;}
 }
-@media (min-width:901px) and (max-width:1240px){
+@media (min-width:901px) and (max-width:1100px){
   .jm-hd[data-slim="1"] .jm-lg-tx{display:none;}
-  .jm-hd[data-slim="1"] .jm-srchwrap,.jm-hd[data-slim="1"][data-shrink="1"] .jm-srchwrap{flex-basis:180px;}
   .jm-hd[data-slim="1"] .jm-gnb-in button,.jm-hd[data-slim="1"] .jm-gnb-in a{padding:8px 8px;font-size:14px;}
 }
 
@@ -1450,6 +1454,148 @@ html,body{overflow-anchor:none;}
   .jm-hsw.is-up{bottom:92px;}
 }
 
+/* ══ C안 악보 상세 (12/20) ══ */
+.jc-dt{--jc-ink:#101223;--jc-sub:#6C7085;--jc-ln:#E9E9F0;background:#F6F6F9;color:var(--jc-ink);padding-bottom:120px;font-family:var(--sans,'Pretendard Variable',Pretendard,sans-serif);}
+.jc-dt-band{position:relative;overflow:hidden;color:#fff;
+  background:radial-gradient(90% 120% at 15% 0%,color-mix(in srgb,var(--c) 70%,transparent) 0,transparent 60%),radial-gradient(80% 100% at 100% 100%,var(--b) 0,transparent 65%),
+  linear-gradient(135deg,color-mix(in srgb,var(--b) 88%,#000),color-mix(in srgb,var(--a) 75%,#000));}
+.jc-dt-band::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.25));pointer-events:none;}
+.jc-dt-band-in{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:22px 24px 44px;}
+.jc-dt-crumb{display:flex;align-items:center;gap:6px;font-size:13px;color:rgba(255,255,255,.72);margin-bottom:26px;}
+.jc-dt-crumb button{border:none;background:none;padding:0;color:inherit;cursor:pointer;font:inherit;}
+.jc-dt-crumb button:hover{color:#fff;}
+.jc-dt-top{display:grid;grid-template-columns:300px minmax(0,1fr);gap:44px;align-items:end;}
+.jc-dt-art{position:relative;display:block;padding:0;border:none;background:none;cursor:pointer;border-radius:24px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.35);}
+.jc-dt-art .jc-art{border-radius:24px;transition:transform .4s ease;}
+.jc-dt-art:hover .jc-art{transform:scale(1.03);}
+.jc-dt-art-ov{position:absolute;left:12px;right:12px;bottom:12px;z-index:3;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:99px;
+  background:rgba(255,255,255,.9);color:var(--jc-ink);font-size:13px;font-weight:700;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;}
+.jc-dt-art:hover .jc-dt-art-ov,.jc-dt-art:focus-visible .jc-dt-art-ov{opacity:1;transform:none;}
+@media (hover:none){.jc-dt-art-ov{opacity:1;transform:none;}}
+.jc-dt-k{margin:0 0 12px;font-size:12.5px;font-weight:700;letter-spacing:.08em;color:rgba(255,255,255,.78);}
+.jc-dt-info h1{margin:0;font-size:clamp(34px,4.6vw,60px);font-weight:900;line-height:1.05;letter-spacing:-.045em;word-break:keep-all;}
+.jc-dt-by{display:flex;align-items:center;gap:8px;margin:14px 0 22px;font-size:15px;color:rgba(255,255,255,.88);}
+.jc-dt-by button{border:none;background:none;padding:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:4px;}
+.jc-dt-by i{font-style:normal;opacity:.5;}
+.jc-dt-chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 26px;padding:0;}
+.jc-dt-chips li{display:flex;flex-direction:column;gap:1px;min-width:74px;padding:9px 14px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+.jc-dt-chips em{font-style:normal;font-size:11px;color:rgba(255,255,255,.7);}
+.jc-dt-chips b{font-size:15px;font-weight:800;}
+.jc-dt-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
+.jc-dt-acts .jc-bt{min-height:48px;white-space:nowrap;}
+.jc-dt-ic{width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;cursor:pointer;}
+.jc-dt-ic[data-on="1"] svg,.jc-dt-ic[aria-pressed="true"] svg{fill:#fff;}
+.jc-dt-share .jm-share-bt{height:48px;padding:0 18px;border-radius:99px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;}
+
+.jc-dt-body{max-width:1200px;margin:0 auto;padding:28px 24px 0;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start;}
+.jc-dt-main{display:flex;flex-direction:column;gap:20px;min-width:0;}
+.jc-dt-two{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.jc-dt-sec .jc-sec-h{margin-bottom:14px;}
+.jc-dt-sec .jc-sec-h h2{font-size:19px;}
+.jc-dt-desc{margin:0 0 18px;font-size:15.5px;line-height:1.75;color:#2E3245;}
+.jc-dt-p{margin:0;font-size:14.5px;line-height:1.7;color:#3E4257;}
+.jc-dt-q{margin:0 0 12px;padding-left:14px;border-left:3px solid var(--pt,#203BA1);font-size:15.5px;font-weight:600;line-height:1.65;}
+.jc-dt-coll{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:10px;border:1px solid var(--jc-ln);border-radius:14px;background:#FAFAFC;cursor:pointer;text-align:left;color:inherit;}
+.jc-dt-coll span{flex:1;display:flex;flex-direction:column;min-width:0;}
+.jc-dt-coll b{font-size:14px;}
+.jc-dt-coll em{font-style:normal;font-size:12px;color:var(--jc-sub);}
+.jc-dt-coll:hover{border-color:#D5D7E2;background:#fff;}
+.jc-dt-says{display:flex;flex-direction:column;gap:16px;}
+.jc-dt-says figure{display:flex;gap:12px;margin:0;}
+.jc-dt-says i{flex:none;width:38px;height:38px;border-radius:50%;background:var(--pt-tint,#EEF1FB);color:var(--pt,#203BA1);display:grid;place-items:center;font-style:normal;font-weight:800;}
+.jc-dt-says b{font-size:14.5px;}
+.jc-dt-says b em{font-style:normal;font-size:12px;font-weight:600;color:var(--jc-sub);margin-left:6px;}
+.jc-dt-says p{margin:4px 0 0;font-size:14px;line-height:1.7;color:#3E4257;}
+.jc-dt-tracks li{grid-template-columns:24px minmax(0,1fr) 70px 70px 34px;}
+.jc-dt-faq{margin:0;display:flex;flex-direction:column;}
+.jc-dt-faq div{padding:14px 0;border-top:1px solid #F1F1F5;}
+.jc-dt-faq div:first-child{border-top:none;padding-top:0;}
+.jc-dt-faq dt{font-size:14.5px;font-weight:700;margin-bottom:4px;}
+.jc-dt-faq dd{margin:0;font-size:14px;line-height:1.7;color:#4A4E63;}
+/* 이 곡은 카드 안의 음역 · 성경 · 가사 — A안 조각을 그대로 쓰고 모양만 */
+.jc-dt .jm-rng{margin:0 0 14px;border-radius:16px;}
+.jc-dt .jm-bib{border-radius:14px;}
+.jc-dt .jm-dt-sku{margin-top:10px;}
+
+.jc-dt-side{position:sticky;top:150px;display:flex;flex-direction:column;gap:14px;}
+.jc-dt-buy{background:#fff;border:1px solid var(--jc-ln);border-radius:24px;padding:22px;box-shadow:0 18px 40px rgba(16,18,35,.06);}
+.jc-dt-price{display:flex;align-items:baseline;gap:8px;margin-bottom:14px;}
+.jc-dt-price span{font-size:13px;color:var(--jc-sub);}
+.jc-dt-price b{font-size:26px;font-weight:900;letter-spacing:-.03em;}
+.jc-dt-price em{margin-left:auto;font-style:normal;font-size:11.5px;color:#A2A5B6;}
+.jc-dt .jm-buy{border:none;padding:0;margin:0;background:none;box-shadow:none;}
+.jc-dt .jm-buy .jm-bt-main{border-radius:99px;}
+.jc-dt .jm-acts .jm-bt{border-radius:99px;}
+.jc-dt .jm-assure{margin:16px 0 0;padding-top:14px;border-top:1px solid #F1F1F5;}
+.jc-dt .jm-prac{border-radius:20px;background:#fff;}
+
+@media (max-width:1100px){
+  .jc-dt-body{grid-template-columns:minmax(0,1fr) 300px;}
+  .jc-dt-top{grid-template-columns:240px minmax(0,1fr);gap:32px;}
+}
+@media (max-width:900px){
+  .jc-dt-body{grid-template-columns:minmax(0,1fr);padding:20px 16px 0;}
+  .jc-dt-side{position:static;order:-1;}
+  .jc-dt-two{grid-template-columns:1fr;}
+  .jc-dt-band-in{padding:16px 16px 28px;}
+  .jc-dt-top{grid-template-columns:1fr;gap:22px;align-items:start;}
+  .jc-dt-art{width:min(260px,70%);}
+}
+@media (max-width:600px){
+  .jc-dt-chips li{min-width:0;flex:1 1 30%;}
+  .jc-dt-acts .jc-bt{flex:1 1 auto;white-space:nowrap;padding:0 16px;}
+  .jc-dt-art{width:180px;}
+  .jc-dt-info h1{font-size:32px;}
+  .jc-dt-tracks li{grid-template-columns:minmax(0,1fr) 64px 34px;}
+  .jc-dt-tracks .jc-tr-no,.jc-dt-tracks .jc-tr-v{display:none;}
+}
+/* C안 공통 — 다른 화면도 바탕색 · 둥근 정도를 맞춥니다 */
+.jm[data-skin="c"]{background:#F6F6F9;}
+@media (min-width:901px){ .jm[data-skin="c"] .jm-w{max-width:1200px;padding-left:24px;padding-right:24px;} }   /* 헤더 · 띠와 같은 왼쪽 끝 */
+
+/* ══ C안 목록 (12/20) ══ */
+.jc-cat{position:relative;overflow:hidden;min-height:300px;color:#fff;display:flex;align-items:flex-end;}
+.jc-cat > .jc-art{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;}
+.jc-cat::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(10,10,25,.72) 0,rgba(10,10,25,.3) 55%,rgba(10,10,25,.05));}
+.jc-cat-in{position:relative;z-index:2;width:100%;max-width:1200px;margin:0 auto;padding:22px 24px 40px;}
+.jc-cat h1{margin:0;font-size:clamp(40px,5vw,64px);font-weight:900;letter-spacing:-.05em;line-height:1;}
+.jc-cat-sub{margin:14px 0 0;font-size:15px;color:rgba(255,255,255,.86);}
+.jc-cat-n{margin:18px 0 0;font-size:14px;color:rgba(255,255,255,.8);}
+.jc-cat-n b{font-size:18px;color:#fff;}
+.jc-cat .jc-dt-crumb{margin-bottom:40px;}
+.jc-view{display:inline-flex;gap:2px;margin-left:8px;padding:3px;border-radius:12px;background:#ECEDF2;}
+.jc-view button{width:32px;height:28px;border:none;border-radius:9px;background:none;color:#7B7F92;display:grid;place-items:center;cursor:pointer;}
+.jc-view button[data-on="1"]{background:#fff;color:#101223;box-shadow:0 1px 3px rgba(16,18,35,.12);}
+.jc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:28px 20px;}
+.jc-card2{position:relative;min-width:0;}
+.jc-card2-art{display:block;width:100%;padding:0;border:none;background:none;cursor:pointer;border-radius:18px;overflow:hidden;}
+.jc-card2-art .jc-art{transition:transform .35s ease;}
+.jc-card2:hover .jc-card2-art .jc-art{transform:scale(1.03);}
+.jc-card2-ov{position:absolute;right:12px;top:12px;z-index:3;display:flex;gap:6px;opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .2s;}
+.jc-card2:hover .jc-card2-ov,.jc-card2:focus-within .jc-card2-ov{opacity:1;transform:none;}
+@media (hover:none){.jc-card2-ov{opacity:1;transform:none;}}
+.jc-card2-ov button{width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.92);color:#101223;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 14px rgba(0,0,0,.16);}
+.jc-card2-ov button[data-listen]{background:var(--lime,#C7F04A);color:#12292D;}
+.jc-card2-wish{position:absolute;left:12px;top:12px;z-index:3;width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.22);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}
+.jc-card2-wish[aria-pressed="true"] svg,.jc-card2-wish[data-on="1"] svg{fill:#fff;}
+.jc-card2-tx{display:flex;justify-content:space-between;gap:10px;width:100%;margin-top:10px;padding:0 2px;border:none;background:none;cursor:pointer;text-align:left;color:#101223;font-size:13px;}
+.jc-card2-tx span{color:#6C7085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jc-card2-tx b{font-weight:800;white-space:nowrap;}
+.jc-card2-bk{display:block;margin:3px 2px 0;font-size:12px;color:#A2A5B6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jc-list-rows{background:#fff;border:1px solid #E9E9F0;border-radius:24px;padding:10px 14px;}
+.jc-list-rows li{grid-template-columns:28px minmax(0,1fr) 80px 56px 70px 32px 34px;}
+.jc-list-rows .jc-tr-like{display:grid;}
+/* C안 목록 바 · 조건 칩을 둥글게 */
+.jm-page[data-skin="c"] .jm-snb button,.jm-page[data-skin="c"] .jm-fbt{border-radius:99px;}
+.jm-page[data-skin="c"] .jm-lbar{border-color:#E9E9F0;}
+@media (max-width:700px){
+  .jc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px;}
+  .jc-art-t b{font-size:15px;}
+  .jc-list-rows li{grid-template-columns:minmax(0,1fr) 64px 34px;}
+  .jc-list-rows .jc-tr-no,.jc-list-rows .jc-tr-v,.jc-list-rows .jc-tr-d,.jc-list-rows .jc-tr-like{display:none;}
+  .jc-cat{min-height:240px;}
+}
 /* ══ 홈 시안 전환 버튼 ══ */
 .jm-hsw{position:fixed;left:50%;bottom:18px;bottom:calc(18px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:4px;
   padding:5px 6px 5px 14px;background:rgba(18,22,30,.92);border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.25);
@@ -1990,6 +2136,21 @@ html,body{overflow-anchor:none;}
 .jm-pr{display:block;font-size:17px;font-weight:700;color:var(--tx);letter-spacing:-.5px;}
 .jm-bd{display:flex;gap:5px;margin-bottom:var(--s2);}
 .jm-dt-sku{margin:8px 0 0;font-size:12px;color:var(--tx3);}
+/* 악보번호 (12/20) — 제목이 비슷한 곡이 많아 번호로 부릅니다 */
+.jm-cd{display:inline-block;margin-right:6px;padding:1px 5px;border-radius:5px;background:rgba(15,40,50,.06);font:600 11px/1.5 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.02em;color:var(--tx2,#4A5A5C);vertical-align:1px;}
+.jm-code{display:inline-flex;align-items:center;gap:6px;margin:8px 0 2px;padding:4px 9px 4px 10px;border:1px solid var(--line,#E2E6E7);border-radius:8px;background:#fff;cursor:pointer;color:var(--tx2,#4A5A5C);font:inherit;}
+.jm-code em{font-style:normal;font-size:11.5px;color:var(--tx3,#8B9A9C);}
+.jm-code b{font:700 13px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.03em;color:var(--tx,#18262A);}
+.jm-code:hover{border-color:#9FB0B2;}
+.jm-code.is-glass{margin:6px 0 0;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:rgba(255,255,255,.85);}
+.jm-code.is-glass em{color:rgba(255,255,255,.7);}
+.jm-code.is-glass b{color:#fff;}
+.jc-dt-tracks .jm-cd,.jc-tracks .jm-cd{background:rgba(15,20,40,.06);}
+.jc-card2-bk .jm-cd{margin-right:5px;}
+.jm-song-a{border:none;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:rgba(0,0,0,.2);text-underline-offset:3px;}
+.jm-song-a:hover{color:var(--pt,#203BA1);text-decoration-color:currentColor;}
+.jm-song-me{font-weight:700;}
+.jm-song-me em{margin-left:6px;font-style:normal;font-size:11px;font-weight:600;padding:1px 6px;border-radius:99px;background:var(--pt,#203BA1);color:#fff;}
 .jm-bd i{font-style:normal;font-size:11px;letter-spacing:0;padding:4px 10px;line-height:1.5;
   font-weight:600;border-radius:var(--pill);}
 .jm-bd i[data-k="new"]{background:var(--red-tint);color:var(--red);}
@@ -4203,11 +4364,46 @@ function weeksUntil(date) {
 }
 
 /* ── 검색 ── */
-const SCOPES = ['통합검색', '곡명', '곡집', '편곡자'];
+const SCOPES = ['통합검색', '곡명', '곡집', '편곡자', '악보번호'];
+/* ── 검색 (12/20) ── 부분일치. 띄어쓰기 · 대소문자 · 하이픈은 따지지 않고, 낱말이 여럿이면 모두 들어간 곡만.
+   악보번호(관리자 화면의 상품코드, JA52001)로도 찾습니다 — 'ja52001', 'JA52-001', '52001', 'ja52'처럼 일부만 넣어도.
+   통합검색은 곡명 · 곡집 · 편곡자 · 작곡 · 작사 · 절기 · 편성 · 악보번호를 함께 봅니다.
+   기록: 12/20 전에는 곡명 · 곡집 · 편곡자 · 절기 · 편성만, 띄어쓰기까지 똑같아야 찾았습니다 */
+const normQ = (v) => String(v || '').toLowerCase().replace(/[\s\-_.·,()]/g, '');
+const SCOPE_FIELDS = {
+  '곡명': (p) => [p.title],
+  '곡집': (p) => [p.book],
+  '편곡자': (p) => [p.arr],
+  '악보번호': (p) => [p.code],
+  '통합검색': (p) => [p.title, p.book, p.arr, p.season, p.voice, p.code, p.cat, ...peopleOf(p).map((x) => x.name)],
+};
+function searchHit(p, q, scope = '통합검색') {
+  const raw = String(q || '').trim(); if (!raw) return false;
+  const hay = (SCOPE_FIELDS[scope] || SCOPE_FIELDS['통합검색'])(p).map(normQ).join('|');
+  const words = raw.split(/\s+/).map(normQ).filter(Boolean);
+  return hay.includes(normQ(raw)) || words.every((w) => hay.includes(w));
+}
+/* 악보번호가 그대로 맞는 곡을 맨 앞에 */
+const searchAll = (q, scope) => {
+  const hits = PRODUCTS.filter((p) => searchHit(p, q, scope));
+  const n = normQ(q); return [...hits.filter((p) => normQ(p.code) === n), ...hits.filter((p) => normQ(p.code) !== n)];
+};
+/* 악보번호 표시 — 제목이 비슷한 곡이 많아 번호로 이야기하는 일이 많습니다(12/20 대표님). 누르면 복사 */
+function CodeTag({ p, className = 'jm-code' }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <button type="button" className={className} title="악보번호 복사" onClick={(e) => { e.stopPropagation();
+      try { navigator.clipboard && navigator.clipboard.writeText(p.code); } catch (_) {}
+      setOk(true); setTimeout(() => setOk(false), 1400); }}>
+      <em>악보번호</em><b>{p.code}</b>{ok ? <Check size={12} /> : <Copy size={12} />}
+    </button>
+  );
+}
 const SCOPE_HINT = {
-  '통합검색': '곡명, 곡집, 편곡자로 검색해 보세요',
+  '통합검색': '곡명 · 곡집 · 편곡자 · 악보번호로 검색해 보세요',
   '곡명': '예) 사랑한다 말하시네',
   '곡집': '예) 중앙성가 52집',
+  '악보번호': '예) JA52001 · 52001 · ja52',
   '편곡자': '예) 진선미',
 };
 /* 추천 검색어 — 운영자가 관리자 > 홈 편성 > 검색어에서 직접 고릅니다.
@@ -6113,14 +6309,7 @@ function TopBar({ go, user, onLogin, onLogout, cartN, wishN = 0, cat, season, bo
   const [kw, setKw] = useState('');
   const [recent, setRecent] = useState(['부활절 칸타타', '무반주']);
 
-  const live = kw.trim() ? PRODUCTS.filter((p) => {
-    const t = kw.trim();
-    if (scope === '곡명') return p.title.includes(t);
-    if (scope === '곡집') return (p.book || '').includes(t);
-    if (scope === '편곡자') return p.arr.includes(t);
-    return p.title.includes(t) || (p.book || '').includes(t) || p.arr.includes(t)
-      || p.season.includes(t) || p.voice.toLowerCase().includes(t.toLowerCase());
-  }) : [];
+  const live = kw.trim() ? searchAll(kw, scope) : [];   /* 12/20 — 공통 검색(부분일치 · 악보번호) */
 
   function submit(word) {
     const t = (word || '').trim();
@@ -6268,13 +6457,13 @@ function TopBar({ go, user, onLogin, onLogout, cartN, wishN = 0, cat, season, bo
                         <span className="jm-sp-cv"><SongThumb p={p} w={26} mini /></span>
                         <span className="jm-sp-tx">
                           <b>{p.title}</b>
-                          <em>{bookName(p)} · {p.arr} · {p.voice}</em>
+                          <em><code className="jm-cd">{p.code}</code>{bookName(p)} · {p.arr} · {p.voice}</em>
                         </span>
                         <span className="jm-sp-pr">{won(p.price)}</span>
                       </button>
                     )) : (
                       <p className="jm-sp-none">
-                        일치하는 악보가 없습니다. 곡집 이름이나 편곡자로도 찾아보세요.
+                        일치하는 악보가 없습니다. 곡집 이름 · 편곡자 · 악보번호(JA52001)로도 찾아보세요.
                       </p>
                     )}
                     {live.length > 6 && (
@@ -7553,7 +7742,7 @@ function ProductCard({ p, onOpen, onPreview }) {
       </div>
       <button className="jm-card-tx" onClick={() => onOpen(p.id)}>
         <span className="jm-nm">{p.title}</span>
-        <span className="jm-sub">{bookName(p)}</span>
+        <span className="jm-sub"><code className="jm-cd">{p.code}</code>{bookName(p)}</span>
         <span className="jm-tags">
           <i>{p.voice}</i><i>{p.acc}</i><i>{LEVELS[p.level]}</i>
         </span>
@@ -7574,9 +7763,49 @@ const Badges = ({ list }) => !list.length ? null : (
   <span className="jm-bd">{list.map((b) => <i key={b} data-k={b}>{b}</i>)}</span>
 );
 
-function List({ cat, season, preset, onOpen, onPreview, go }) {
+/* ── C안 목록 조각 (12/20) ── 곡 그림 카드 · 분류 띠 */
+function JcCard({ p, onOpen, onPreview }) {
+  return (
+    <article className="jc-card2">
+      <button className="jc-card2-art" onClick={() => onOpen(p.id)} aria-label={`${p.title} 자세히`}>
+        <JcArt p={p} label={p.title} sub={p.arr} />
+      </button>
+      <span className="jc-card2-ov">
+        <button data-listen onClick={() => onPreview({ ...p, _play: true })} aria-label={`${p.title} 듣기`}><Play size={15} fill="currentColor" /></button>
+        <button onClick={() => onPreview(p)} aria-label={`${p.title} 악보 미리보기`}><Search size={15} /></button>
+      </span>
+      <WishButton p={p} className="jc-card2-wish" size={16} />
+      <button className="jc-card2-tx" onClick={() => onOpen(p.id)}>
+        <span>{[p.voice, p.acc, LEVELS[p.level]].filter(Boolean).join(' · ')}</span>
+        <b>{won(p.price)}</b>
+      </button>
+      <span className="jc-card2-bk"><code className="jm-cd">{p.code}</code>{bookName(p)}</span>
+    </article>
+  );
+}
+function JcCatHero({ cat, count, go }) {
+  const m = CAT_META[cat] || { en: 'DIGITAL SHEET', sub: '' };
+  const pool = PRODUCTS.filter((x) => x.cat === cat || x.season === cat);
+  const lead = pool[0] || PRODUCTS[0];
+  const [a, b, c] = jcTone(lead);
+  return (
+    <section className="jc-cat" style={{ '--a': a, '--b': b, '--c': c }}>
+      <JcArt p={lead} size="xl" clef={m.scene === 'orch' || m.scene === 'keys' ? 'bass' : 'treble'} />
+      <div className="jc-cat-in">
+        <nav className="jc-dt-crumb" aria-label="위치"><button onClick={() => go('home')}>홈</button><ChevronRight size={13} /><span>{cat}</span></nav>
+        <p className="jc-dt-k">{m.en}</p>
+        <h1>{cat}</h1>
+        <p className="jc-cat-sub">{m.sub}</p>
+        <p className="jc-cat-n">악보 <b>{count}</b>곡</p>
+      </div>
+    </section>
+  );
+}
+
+function List({ cat, season, preset, onOpen, onPreview, go, skin = 'a' }) {
   const [sort, setSort] = useState('신상품');
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState('grid');   /* C안 — grid 그림 카드 · rows 목록 */
   /* 조건 칩(무반주·SAB·쉬움)으로 들어오면 그 조건이 이미 걸린 채로 엽니다.
      걸린 조건은 아래 칩으로 보여서 바로 풀 수 있습니다. */
   const [f, setF] = useState(() => {
@@ -7616,9 +7845,10 @@ function List({ cat, season, preset, onOpen, onPreview, go }) {
 
   return (
     <>
-      <CatHero cat={season || (preset ? '조건으로 찾기' : cat)}
-        count={preset ? list.length : catAll.length} go={go} />
-      <div className="jm-w jm-page" style={{ paddingTop: 'var(--s5)' }}>
+      {skin === 'c'
+        ? <JcCatHero cat={season || (preset ? '조건으로 찾기' : cat)} count={preset ? list.length : catAll.length} go={go} />
+        : <CatHero cat={season || (preset ? '조건으로 찾기' : cat)} count={preset ? list.length : catAll.length} go={go} />}
+      <div className="jm-w jm-page" style={{ paddingTop: 'var(--s5)' }} data-skin={skin}>
         {snb.length > 0 && (
           <nav className="jm-snb" aria-label={`${cat} 하위 분류`}>
             <button data-on={!subIt ? '1' : '0'} onClick={() => setSub(null)}>전체 <i>{catAll.length}</i></button>
@@ -7648,6 +7878,13 @@ function List({ cat, season, preset, onOpen, onPreview, go }) {
           </div>
           <div className="jm-lbar-r">
             <span className="jm-lcount"><b>{list.length}</b>곡</span>
+            {/* C안 — 그림 카드 / 재생 목록 보기 전환 (12/20) */}
+            {skin === 'c' && (
+              <span className="jc-view" role="group" aria-label="보기 방식">
+                <button data-on={view === 'grid' ? '1' : '0'} onClick={() => setView('grid')} aria-label="그림 카드로 보기"><LayoutGrid size={15} /></button>
+                <button data-on={view === 'rows' ? '1' : '0'} onClick={() => setView('rows')} aria-label="목록으로 보기"><Menu size={15} /></button>
+              </span>
+            )}
             <span className="jm-lsort">
               {['신상품', '낮은가격', '쉬운순', '인기'].map((s, i) => (
                 <span key={s} style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -7684,11 +7921,27 @@ function List({ cat, season, preset, onOpen, onPreview, go }) {
           </div>
         ) : (
           <>
-            <div className="jm-grid">
-              {list.map((p) => (
-                <ProductCard key={p.id} p={p} onOpen={onOpen} onPreview={onPreview} />
-              ))}
+            {skin === 'c' && view === 'rows' ? (
+              <ol className="jc-tracks jc-list-rows">
+                {list.map((p, i) => (
+                  <li key={p.id}>
+                    <span className="jc-tr-no">{i + 1}</span>
+                    <button className="jc-tr-main" onClick={() => onOpen(p.id)}><JcArt p={p} size="s" /><span><b>{p.title}</b><em>{p.arr} · {bookName(p)}</em></span></button>
+                    <span className="jc-tr-v">{p.voice}</span>
+                    <span className="jc-tr-d">{LEVELS[p.level]}</span>
+                    <span className="jc-tr-p">{won(p.price)}</span>
+                    <WishButton p={p} className="jc-tr-like" size={16} />
+                    <button className="jc-tr-play" data-listen onClick={() => onPreview({ ...p, _play: true })} aria-label={`${p.title} 듣기`}><Play size={13} fill="currentColor" /></button>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+            <div className={skin === 'c' ? 'jc-grid' : 'jm-grid'}>
+              {list.map((p) => (skin === 'c'
+                ? <JcCard key={p.id} p={p} onOpen={onOpen} onPreview={onPreview} />
+                : <ProductCard key={p.id} p={p} onOpen={onOpen} onPreview={onPreview} />))}
             </div>
+            )}
             <div className="jm-pg">
               <button>«</button><button>‹</button><button data-on="1">1</button><button>›</button><button>»</button>
             </div>
@@ -7897,14 +8150,7 @@ function BookPage({ book, go, onOpen, onPreview, onAddMany, user }) {
 function SearchPage({ q, setQ, go, onOpen, onPreview }) {
   const [scope, setScope] = useState('통합검색');
   const t = q.trim();
-  const match = (p) => {
-    if (scope === '곡명') return p.title.includes(t);
-    if (scope === '곡집') return (p.book || '').includes(t);
-    if (scope === '편곡자') return p.arr.includes(t);
-    return p.title.includes(t) || (p.book || '').includes(t) || p.arr.includes(t)
-      || p.season.includes(t) || p.voice.toLowerCase().includes(t.toLowerCase());
-  };
-  const hits = !t ? [] : PRODUCTS.filter(match);
+  const hits = !t ? [] : searchAll(t, scope);   /* 12/20 — 공통 검색(부분일치 · 악보번호) */
 
   return (
     <div className="jm-w jm-page">
@@ -7915,19 +8161,13 @@ function SearchPage({ q, setQ, go, onOpen, onPreview }) {
         {SCOPES.map((x) => (
           <button key={x} data-on={scope === x ? '1' : '0'} onClick={() => setScope(x)}>
             {x}
-            {t && <em>{PRODUCTS.filter((p) => {
-              if (x === '곡명') return p.title.includes(t);
-              if (x === '곡집') return (p.book || '').includes(t);
-              if (x === '편곡자') return p.arr.includes(t);
-              return p.title.includes(t) || (p.book || '').includes(t) || p.arr.includes(t)
-                || p.season.includes(t) || p.voice.toLowerCase().includes(t.toLowerCase());
-            }).length}</em>}
+            {t && <em>{PRODUCTS.filter((p) => searchHit(p, t, x)).length}</em>}
           </button>
         ))}
       </div>
       <div className="jm-srchbig">
         <Search size={19} color="#8B9A9C" />
-        <input value={q} autoFocus placeholder="곡명 · 곡집 · 편곡자 · 절기로 찾아보세요"
+        <input value={q} autoFocus placeholder="곡명 · 곡집 · 편곡자 · 절기 · 악보번호(JA52001)로 찾아보세요"
           onChange={(e) => setQ(e.target.value)} />
         {q && <button onClick={() => setQ('')} aria-label="지우기"><X size={16} /></button>}
       </div>
@@ -7936,7 +8176,7 @@ function SearchPage({ q, setQ, go, onOpen, onPreview }) {
         <div className="jm-srch-sug">
           <span>이런 걸 찾아보세요</span>
           <div>
-            {['부활절', '고난주간', '무반주', 'SAB', '중앙성가 52집', '진선미'].map((k) => (
+            {['부활절', '고난주간', '무반주', 'SAB', '중앙성가 52집', '진선미', 'JA52001'].map((k) => (
               <button key={k} onClick={() => setQ(k)}>{k}</button>
             ))}
           </div>
@@ -7963,7 +8203,7 @@ function SearchPage({ q, setQ, go, onOpen, onPreview }) {
 function Guide({ go }) {
   const qs = [
     { q: '몇 부를 사야 하나요?', a: '악보를 받을 단원 수만큼 구매하시면 됩니다. 20명이면 20부이고, 그 부수만큼 인쇄하실 수 있습니다. 반주자와 지휘자 몫을 더해 두세 부 여유를 두시는 분이 많습니다.' },
-    { q: '악보에 찍히는 문구가 뭔가요?', a: '악보 맨 아래 한 줄에 주문번호와 구매자 성함, 구매 부수가 인쇄됩니다. 정식으로 구매한 악보라는 표시이며, 오선과 가사를 가리지 않습니다.' },
+    { q: '악보에 찍히는 문구가 뭔가요?', a: '악보 맨 위 여백에 작은 글씨 한 줄로 주문번호와 구매자 성함, 구매 부수가 인쇄됩니다. 정식으로 구매한 악보라는 표시이며, 오선과 가사를 가리지 않습니다.' },
     { q: '단원들에게 파일로 보내도 되나요?', a: 'PDF 파일 자체를 전달하시는 것은 안 됩니다. 구매하신 부수만큼 인쇄해서 종이로 나눠주세요. 단체 대화방에 파일을 올리면 구매하지 않은 분에게도 전달되어 저작권 침해가 됩니다.' },
     { q: '파일을 잃어버렸어요.', a: '내 악보함에서 다시 받으시면 됩니다. 다만 재발급받은 악보도 처음 구입하신 인쇄 부수 안에서 사용해 주세요.' },
     { q: '환불이 되나요?', a: '한 번도 다운로드하지 않으셨다면 결제일로부터 7일 이내에 전액 환불됩니다. 다운로드하신 이후에는 상품이 제공된 것으로 보아 환불이 어렵습니다.' },
@@ -7998,7 +8238,7 @@ function Guide({ go }) {
   );
 }
 
-function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, owned = false }) {
+function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, owned = false, skin = 'a', onOpen }) {
   const [lyOpen, setLyOpen] = useState(false);
   const [qty, setQty] = useState(20);
   const [added, setAdded] = useState(false);
@@ -8038,54 +8278,161 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
   const use = seasonUse(p);
   const inColl = COLLECTIONS.filter((c) => c.ids.includes(p.id));
 
-  return (
-    <div className="jm-w jm-page">
-      <div className="jm-crumb">
-        <button onClick={() => go('home')}>홈</button> <span>·</span>
-        <button onClick={() => go('list', p.cat)}>{p.cat}</button> <span>·</span>
-        {hasBook(p)
-          ? <button onClick={() => go('book', p.book)}>{p.book}</button>
-          : <span>낱곡</span>} <span>·</span> {p.title}
-      </div>
-
-      <div className="jm-dt">
-        <div>
-          {/* 12/19: 상세의 큰 그림도 목록과 같은 표지형 썸네일 — 실제 악보(관리자가 올린 공개 면)는 미리보기를 눌렀을 때 비로소 보입니다.
-              12/19 전: 여기에 공개 면 1면 PDF 이미지(ScorePage)를 바로 보여 줌 */}
-          <button className="jm-dt-img" onClick={() => onPreview(p)}>
-            <ScoreThumb p={p} />
-            <span className="jm-dt-imgov">누르면 실제 악보를 미리 볼 수 있습니다</span>
-          </button>
-          <div className="jm-dt-pvs">
-            <button className="jm-bt jm-dt-pv" onClick={() => onPreview(p)}>
-              <Search size={14} /> {openLabel(p)} 미리보기 · 전체 {p.pages}면
-            </button>
-            <button className="jm-bt jm-dt-pv jm-dt-listen" data-listen onClick={() => onPreview({ ...p, _play: true })}>
-              <Headphones size={15} /> 들어보기
-            </button>
+  /* ── C안 악보 상세 (12/20) ──
+     위: 곡 색으로 물든 띠 — 왼쪽 큰 곡 그림, 오른쪽 곡명 · 편곡자 · 한눈에 보는 정보 칩 · 들어보기(라임) · 미리보기.
+     아래: 왼쪽은 곡 이야기(음역 · 성경 · 가사 · 언제 · 메모 · 만든 사람 · 같은 곡집 · 같은 편곡자 · 이용 범위)를 카드로,
+     오른쪽은 따라 내려오는 구매 카드. 같은 곡집 · 편곡자 곡은 홈과 같은 재생 목록 모양 */
+  function renderDetailC() {
+    const [ta, tb, tc] = jcTone(p);
+    const arrSongs = PRODUCTS.filter((x) => x.arr === p.arr);
+    const Track = ({ x, i }) => (
+      <li data-on={x.id === p.id ? '1' : '0'}>
+        <span className="jc-tr-no">{i + 1}</span>
+        <button className="jc-tr-main" onClick={() => (x.id === p.id ? window.scrollTo?.({ top: 0, behavior: 'smooth' }) : onOpen && onOpen(x.id))}>
+          <JcArt p={x} size="s" /><span><b>{x.title}</b><em><code className="jm-cd">{x.code}</code>{x.arr} · {LEVELS[x.level]}</em></span>
+        </button>
+        <span className="jc-tr-v">{x.voice}</span>
+        <span className="jc-tr-p">{won(x.price)}</span>
+        <button className="jc-tr-play" data-listen onClick={() => onPreview({ ...x, _play: true })} aria-label={`${x.title} 미리듣기`}><Play size={13} fill="currentColor" /></button>
+      </li>
+    );
+    return (
+      <div className="jc-dt" style={{ '--a': ta, '--b': tb, '--c': tc }}>
+        <section className="jc-dt-band">
+          <div className="jc-dt-band-in">
+            <nav className="jc-dt-crumb" aria-label="위치">
+              <button onClick={() => go('home')}>홈</button><ChevronRight size={13} />
+              <button onClick={() => go('list', p.cat)}>{p.cat}</button><ChevronRight size={13} />
+              {hasBook(p) ? <button onClick={() => go('book', p.book)}>{p.book}</button> : <span>낱곡</span>}
+            </nav>
+            <div className="jc-dt-top">
+              <button className="jc-dt-art" onClick={() => onPreview(p)} aria-label={`${p.title} 악보 미리보기`}>
+                <JcArt p={p} size="l" />
+                <span className="jc-dt-art-ov"><Search size={15} /> 실제 악보 {openLabel(p)} 미리보기</span>
+              </button>
+              <div className="jc-dt-info">
+                <p className="jc-dt-k">{[use && use.t, p.cat, ...(p.badges || [])].filter(Boolean).join(' · ')}</p>
+                <h1>{p.title}</h1>
+                <CodeTag p={p} className="jm-code is-glass" />
+                <p className="jc-dt-by">
+                  {hasBook(p) ? <button onClick={() => go('book', p.book)}>{p.book}</button> : <span>낱곡</span>}
+                  <i>·</i><button onClick={() => onArranger(p.arr)}>{p.arr}</button>
+                </p>
+                <ul className="jc-dt-chips">
+                  {[['편성', p.voice], ['반주', p.acc], ['난이도', LEVELS[p.level]], ['조성', p.key], ['연주', p.dur], ['분량', `${p.pages}면`]].map(([k, v]) => (
+                    <li key={k}><em>{k}</em><b>{v}</b></li>
+                  ))}
+                </ul>
+                <div className="jc-dt-acts">
+                  <button className="jc-bt is-lime" data-listen onClick={() => onPreview({ ...p, _play: true })}><Play size={16} fill="currentColor" />들어보기</button>
+                  <button className="jc-bt is-glass" onClick={() => onPreview(p)}><Search size={15} />{openLabel(p)} 미리보기 · 전체 {p.pages}면</button>
+                  <WishButton p={p} className="jc-dt-ic" size={18} />
+                  <span className="jc-dt-share"><ShareButton p={p} /></span>
+                </div>
+              </div>
+            </div>
           </div>
+        </section>
+
+        <div className="jc-dt-body">
+          <main className="jc-dt-main">
+            <section className="jc-card jc-dt-sec">
+              <header className="jc-sec-h"><div><p className="jc-sec-k">ABOUT</p><h2>이 곡은</h2></div></header>
+              <p className="jc-dt-desc">{p.desc}</p>
+              {X_rng}
+              {X_bib}
+              {X_ly}
+            </section>
+
+            <div className="jc-dt-two">
+              <section className="jc-card jc-dt-sec">
+                <header className="jc-sec-h"><div><p className="jc-sec-k">WHEN</p><h2>언제 부르나</h2></div></header>
+                <p className="jc-dt-p">{use ? <><b className="jm-use" data-k={use.k}>{use.t}</b> </> : null}
+                  {use && use.k === 'lent' ? '사순절 · 종려주일 · 성금요일 예배에 맞습니다.'
+                    : use && use.k === 'easter' ? '부활주일 예배와 부활절 이후 주일에 맞습니다.'
+                    : '연중 주일 예배 어느 순서에나 쓰실 수 있습니다.'}</p>
+                {inColl.map((c) => (
+                  <button key={c.id} className="jc-dt-coll" onClick={() => go('collection', c.id)}>
+                    <JcArt p={songsOf(c.ids)[0]} size="s" /><span><b>{c.ko}</b><em>컬렉션 {c.ids.indexOf(p.id) + 1}번째 곡</em></span><ChevronRight size={15} />
+                  </button>
+                ))}
+              </section>
+              <section className="jc-card jc-dt-sec">
+                <header className="jc-sec-h"><div><p className="jc-sec-k">FROM THE DESK</p><h2>{p.tipBy || '지휘자'}의 메모</h2></div></header>
+                <p className="jc-dt-q">{p.tip}</p>
+                <p className="jc-dt-p">난이도 <b>{LEVELS[p.level]}</b> — {p.level === 1
+                  ? '악보를 처음 보는 단원도 한두 번 맞춰보면 따라옵니다.'
+                  : p.level === 2 ? '4부 합창 경험이 있다면 두세 번 연습으로 소화하실 수 있습니다.'
+                  : '음역과 화성 변화가 있어 충분한 연습 기간을 두시길 권합니다.'}</p>
+              </section>
+            </div>
+
+            {peopleOf(p).some((x) => x.note) && (
+              <section className="jc-card jc-dt-sec">
+                <header className="jc-sec-h"><div><p className="jc-sec-k">FROM THE WRITERS</p><h2>만든 사람의 말</h2></div></header>
+                <div className="jc-dt-says">
+                  {peopleOf(p).filter((x) => x.note).map((x) => (
+                    <figure key={x.role + x.name}><i>{x.name.slice(0, 1)}</i><figcaption><b>{x.name}<em>{x.role}</em></b><p>{x.note}</p></figcaption></figure>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {p.book && songs.length > 1 && (
+              <section className="jc-card jc-dt-sec">
+                <header className="jc-sec-h"><div><p className="jc-sec-k">IN THIS BOOK</p><h2>같은 곡집의 다른 곡</h2></div>
+                  <button className="jc-more" onClick={() => go('book', p.book)}>{p.book} 전체 <ChevronRight size={15} /></button></header>
+                <ol className="jc-tracks jc-dt-tracks">{songs.map((x, i) => <Track key={x.id} x={x} i={i} />)}</ol>
+              </section>
+            )}
+
+            {arrSongs.length > 1 && (
+              <section className="jc-card jc-dt-sec">
+                <header className="jc-sec-h"><div><p className="jc-sec-k">BY THE ARRANGER</p><h2>{p.arr}의 다른 악보</h2></div>
+                  <button className="jc-more" onClick={() => onArranger(p.arr)}>편곡자로 검색 <ChevronRight size={15} /></button></header>
+                <ol className="jc-tracks jc-dt-tracks">{arrSongs.map((x, i) => <Track key={x.id} x={x} i={i} />)}</ol>
+              </section>
+            )}
+
+            <section className="jc-card jc-dt-sec">
+              <header className="jc-sec-h"><div><p className="jc-sec-k">USAGE</p><h2>이용 범위</h2></div>
+                <button className="jc-more" onClick={() => go('guide')}>이용 안내 <ChevronRight size={15} /></button></header>
+              <dl className="jc-dt-faq">
+                <div><dt>몇 부를 사야 하나요?</dt><dd>인쇄해서 나눠줄 단원 수만큼 구매하시면 됩니다. 20명이면 20부이고, 그 부수만큼 인쇄하실 수 있습니다.</dd></div>
+                <div><dt>단원들에게 파일로 보내도 되나요?</dt><dd>PDF 파일 전달은 안 됩니다. 구매하신 부수만큼 인쇄해서 종이로 나눠주세요.</dd></div>
+                <div><dt>워터마크가 지저분하지 않나요?</dt><dd>악보 맨 위 여백에 작은 글씨 한 줄만 들어갑니다. 오선과 가사를 가리지 않습니다.</dd></div>
+              </dl>
+            </section>
+          </main>
+
+          <aside className="jc-dt-side">
+            <div className="jc-dt-buy">
+              <div className="jc-dt-price"><span>1부</span><b>{won(p.price)}</b><em>{p.code}</em></div>
+              {X_buy}
+              <div ref={buyRef} aria-hidden="true" />
+              {X_assure}
+            </div>
+            {X_prac}
+          </aside>
         </div>
+        {X_buybar}
+      </div>
+    );
+  }
 
-        <div>
-          <Badges list={[...(use ? [use.t] : []), ...p.badges, 'PDF']} />
-          <div className="jm-dt-hrow">
-            <h2 className="jm-dt-h">{p.title}</h2>
-            <ShareButton p={p} />
-          </div>
-          <p className="jm-dt-sub">
-            {hasBook(p)
-              ? <button className="jm-link" onClick={() => go('book', p.book)}>{p.book}</button>
-              : <span title="곡집에 묶이지 않은 단품 악보입니다">낱곡</span>}
-            <span> · </span>
-            <button className="jm-link" onClick={() => onArranger(p.arr)}>{p.arr}</button>
-          </p>
-
+  /* 12/20 — A안 · C안이 같은 조각을 다르게 배치합니다(C안: renderDetailC) */
+  const X_facts = (
+    <>
           <dl className="jm-facts">
             {[['편성', p.voice], ['반주', p.acc], ['난이도', LEVELS[p.level]],
               ['조성', p.key], ['연주시간', `약 ${p.dur}`], ['분량', `${p.pages}면`]].map(([k, v]) => (
               <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
             ))}
           </dl>
+    </>
+  );
+  const X_rng = (
+    <>
           {/* 음역 — 파트마다 가장 낮은 음 ~ 높은 음. 성가대가 ‘우리가 부를 수 있나’를 먼저 봅니다 (P-10) */}
           {(p.range || []).length > 0 && (
             <div className="jm-rng">
@@ -8110,6 +8457,10 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
               })}
             </div>
           )}
+    </>
+  );
+  const X_bib = (
+    <>
           {/* 성경 본문 — 관리자가 적어 둔 곡만. 설교 본문에 맞는 곡을 고르실 때 봅니다 (P-08) */}
           {(p.bible || []).length > 0 && (
             <div className="jm-bib">
@@ -8121,6 +8472,10 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
               </span>
             </div>
           )}
+    </>
+  );
+  const X_ly = (
+    <>
           {/* 가사 — 누구나 볼 수 있고, 산 분은 자막 프로그램용 TXT로 받습니다 (2026.11) */}
           {lyricsOf(p) && (
             <button className="jm-ly-open" onClick={() => setLyOpen(true)}>
@@ -8131,10 +8486,10 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
             onBuy={() => { setLyOpen(false); onBuy(p, Math.max(20, minQty(p))); }} />}
           <p className="jm-dt-sku">상품 코드 {p.code} · 형식 PDF(구매자 정보 표기){lyricsOf(p) ? ' · 가사 TXT' : ''}</p>
 
-          {/* 편성 · 반주 · 연주시간을 다시 늘어놓던 줄은 위 표와 겹쳐 뺐습니다(2026.11) */}
-
-          <p className="jm-dt-desc">{p.desc}</p>
-
+    </>
+  );
+  const X_buy = (
+    <>
           <div className="jm-buy">
             <div className="jm-buy-h">
               <span>몇 부가 필요하신가요?</span>
@@ -8186,14 +8541,20 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
             )}
           </div>
 
-          <div ref={buyRef} aria-hidden="true" />
-
+    </>
+  );
+  const X_assure = (
+    <>
           <ul className="jm-assure">
             <li><Check size={13} /> 결제 즉시 다운로드 — 배송 대기 없음</li>
             <li><Check size={13} /> <span>구입하신 부수만큼 <b>인쇄</b>해 사용하실 수 있습니다</span></li>
             <li><Check size={13} /> 다운로드 전이라면 7일 이내 전액 환불</li>
           </ul>
 
+    </>
+  );
+  const X_prac = (
+    <>
           {/* 파트연습실 — Pepper는 파트 연습음원을 따로 팔지만,
               중앙아트는 파트연습실을 이미 운영합니다. 산 곡에서 바로 넘어가게 합니다 (2026.11) */}
           {practiceUrl(p) && (
@@ -8206,9 +8567,10 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
               <span className="jm-prac-a" aria-hidden="true">↗</span>
             </a>
           )}
-        </div>
-      </div>
-
+    </>
+  );
+  const X_buybar = (
+    <>
       {/* 따라붙는 구매 띠 — 휴대폰에서만 보입니다(CSS) */}
       <div className="jm-buybar" data-on={bar ? '1' : '0'} aria-hidden={!bar}>
         <div className="jm-buybar-in">
@@ -8226,6 +8588,69 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
         </div>
       </div>
 
+    </>
+  );
+  if (skin === 'c') return renderDetailC();
+  return (
+    <div className="jm-w jm-page">
+      <div className="jm-crumb">
+        <button onClick={() => go('home')}>홈</button> <span>·</span>
+        <button onClick={() => go('list', p.cat)}>{p.cat}</button> <span>·</span>
+        {hasBook(p)
+          ? <button onClick={() => go('book', p.book)}>{p.book}</button>
+          : <span>낱곡</span>} <span>·</span> {p.title}
+      </div>
+
+      <div className="jm-dt">
+        <div>
+          {/* 12/19: 상세의 큰 그림도 목록과 같은 표지형 썸네일 — 실제 악보(관리자가 올린 공개 면)는 미리보기를 눌렀을 때 비로소 보입니다.
+              12/19 전: 여기에 공개 면 1면 PDF 이미지(ScorePage)를 바로 보여 줌 */}
+          <button className="jm-dt-img" onClick={() => onPreview(p)}>
+            <ScoreThumb p={p} />
+            <span className="jm-dt-imgov">누르면 실제 악보를 미리 볼 수 있습니다</span>
+          </button>
+          <div className="jm-dt-pvs">
+            <button className="jm-bt jm-dt-pv" onClick={() => onPreview(p)}>
+              <Search size={14} /> {openLabel(p)} 미리보기 · 전체 {p.pages}면
+            </button>
+            <button className="jm-bt jm-dt-pv jm-dt-listen" data-listen onClick={() => onPreview({ ...p, _play: true })}>
+              <Headphones size={15} /> 들어보기
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <Badges list={[...(use ? [use.t] : []), ...p.badges, 'PDF']} />
+          <div className="jm-dt-hrow">
+            <h2 className="jm-dt-h">{p.title}</h2>
+            <ShareButton p={p} />
+          </div>
+          <CodeTag p={p} />
+          <p className="jm-dt-sub">
+            {hasBook(p)
+              ? <button className="jm-link" onClick={() => go('book', p.book)}>{p.book}</button>
+              : <span title="곡집에 묶이지 않은 단품 악보입니다">낱곡</span>}
+            <span> · </span>
+            <button className="jm-link" onClick={() => onArranger(p.arr)}>{p.arr}</button>
+          </p>
+
+{X_facts}
+{X_rng}
+{X_bib}
+{X_ly}
+          {/* 편성 · 반주 · 연주시간을 다시 늘어놓던 줄은 위 표와 겹쳐 뺐습니다(2026.11) */}
+
+          <p className="jm-dt-desc">{p.desc}</p>
+
+{X_buy}
+          <div ref={buyRef} aria-hidden="true" />
+
+{X_assure}
+{X_prac}
+        </div>
+      </div>
+
+{X_buybar}
       <div className="jm-story">
         <section className="jm-st">
           <div className="jm-st-h"><span>WHEN</span><h3>언제 부르나</h3></div>
@@ -8281,12 +8706,15 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
           <div className="jm-st-h"><span>IN THIS BOOK</span><h3>같은 곡집의 다른 곡</h3></div>
           <div className="jm-st-b">
             <table className="jm-songs">
-              <thead><tr><th style={{ width: 52 }}>번호</th><th>곡목</th>
+              <thead><tr><th style={{ width: 52 }}>번호</th><th style={{ width: 92 }}>악보번호</th><th>곡목</th>
                 <th style={{ width: 90 }}>난이도</th><th style={{ width: 120 }}>편곡자</th></tr></thead>
               <tbody>
+                {/* 12/20 — 곡목을 누르면 그 곡 상세로. 지금 보고 있는 곡은 「보는 중」 */}
                 {songs.map((x, i2) => (
                   <tr key={x.id} data-me={x.id === p.id ? '1' : '0'}>
-                    <td>{String(i2 + 1).padStart(2, '0')}</td><td>{x.title}</td>
+                    <td>{String(i2 + 1).padStart(2, '0')}</td><td><code className="jm-cd">{x.code}</code></td>
+                    <td>{x.id === p.id ? <span className="jm-song-me">{x.title}<em>보는 중</em></span>
+                      : <button className="jm-song-a" onClick={() => onOpen && onOpen(x.id)}>{x.title}</button>}</td>
                     <td>{LEVELS[x.level]}</td><td>{x.arr}</td>
                   </tr>
                 ))}
@@ -8303,12 +8731,15 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
           <div className="jm-st-h"><span>BY THE ARRANGER</span><h3>{p.arr}의 다른 악보</h3></div>
           <div className="jm-st-b">
             <table className="jm-songs">
-              <thead><tr><th>곡목</th><th style={{ width: 150 }}>수록 곡집</th>
+              <thead><tr><th style={{ width: 92 }}>악보번호</th><th>곡목</th><th style={{ width: 150 }}>수록 곡집</th>
                 <th style={{ width: 90 }}>난이도</th><th className="jm-r" style={{ width: 90 }}>가격</th></tr></thead>
               <tbody>
                 {PRODUCTS.filter((x) => x.arr === p.arr).map((x) => (
                   <tr key={x.id} data-me={x.id === p.id ? '1' : '0'}>
-                    <td>{x.title}</td><td>{x.book}</td><td>{LEVELS[x.level]}</td>
+                    <td><code className="jm-cd">{x.code}</code></td>
+                    <td>{x.id === p.id ? <span className="jm-song-me">{x.title}<em>보는 중</em></span>
+                      : <button className="jm-song-a" onClick={() => onOpen && onOpen(x.id)}>{x.title}</button>}</td>
+                    <td>{x.book}</td><td>{LEVELS[x.level]}</td>
                     <td className="jm-r">{won(x.price)}</td>
                   </tr>
                 ))}
@@ -8331,7 +8762,7 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
                 <dd>PDF 파일 전달은 안 됩니다. 구매하신 부수만큼 인쇄해서 종이로 나눠주세요.
                   파일을 단체 대화방에 올리면 구매하지 않은 분에게도 전달되어 저작권 침해가 됩니다.</dd></div>
               <div><dt>인쇄하면 워터마크가 지저분하지 않나요?</dt>
-                <dd>악보 맨 아래 한 줄만 들어갑니다. 오선과 가사를 가리지 않습니다.</dd></div>
+                <dd>악보 맨 위 여백에 작은 글씨 한 줄만 들어갑니다. 오선과 가사를 가리지 않습니다.</dd></div>
             </dl>
             <button className="jm-st-more" onClick={() => go('guide')}>
               이용 안내 전체 보기 <span>→</span>
@@ -8374,7 +8805,7 @@ function Cart({ cart, setQty, remove, go, onOrder }) {
                       <span className="jm-mth"><SongThumb p={i.p} w={46} mini /></span>
                       <span>
                         <div className="jm-mnm">{i.p.title}</div>
-                        <div className="jm-msb">{i.p.book} · {i.p.voice} · {won(i.p.price)}/부</div>
+                        <div className="jm-msb"><code className="jm-cd">{i.p.code}</code>{i.p.book} · {i.p.voice} · {won(i.p.price)}/부</div>
                       </span>
                     </div>
                   </td>
@@ -8872,7 +9303,7 @@ function Library({ rows, go, onDown, user, onLogin, dlSeq = {} }) {
                   <td data-th="상품정보">
                     <div className="jm-mini">
                       <span className="jm-mth"><SongThumb p={r.p} w={46} mini /></span>
-                      <span><div className="jm-mnm">{r.p.title}</div><div className="jm-msb">{bookName(r.p)} · {r.p.voice}</div></span>
+                      <span><div className="jm-mnm">{r.p.title}</div><div className="jm-msb"><code className="jm-cd">{r.p.code}</code>{bookName(r.p)} · {r.p.voice}</div></span>
                     </div>
                   </td>
                   {/* 언제 산 것인지 · 몇 번 받았는지를 함께 둡니다 — 두 가지 모두 전화로 가장 많이 묻는 것입니다 */}
@@ -9549,13 +9980,13 @@ export default function JoongangArtDigitalSheet() {
 
   return (
     <WishCtx.Provider value={wishCtx}>
-    <div className="jm">
+    <div className="jm" data-skin={homeV === 'c' ? 'c' : 'a'}>   {/* C안을 고르면 모든 화면이 C 헤더 · C 모양 (12/20) */}
       <style>{CSS}</style>
       {/* 배지는 부수 합계가 아니라 곡 수입니다.
           20부를 담아도 '20'이 아니라 '1'이어야 지휘자가 이해합니다 */}
       <TopBar go={go} user={user} cartN={cart.length} wishN={wish.length}
         cat={cat} season={season} book={book} view={view} mega={mega} setMega={setMega}
-        slim={view === 'home' && homeV === 'c'}
+        slim={homeV === 'c'}
         onSearch={(t) => { setQ(t); go('search'); }}
         onOpenId={(id) => { setOpenId(id); go('detail'); }}
         onLogin={() => setLogin(() => () => { if (view === 'home') go('library'); })}
@@ -9571,7 +10002,7 @@ export default function JoongangArtDigitalSheet() {
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
       {view === 'home' && <HomeSwitch v={homeV} set={pickHome} />}
       {view === 'list' && <List key={`${cat}|${season}|${preset}`}
-        cat={cat} season={season} preset={preset} onPreview={setPreview} go={go}
+        cat={cat} season={season} preset={preset} onPreview={setPreview} go={go} skin={homeV === 'c' ? 'c' : 'a'}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
       {view === 'book' && <BookPage book={book} go={go} onPreview={setPreview}
         onAddMany={addMany} user={user}
@@ -9583,6 +10014,7 @@ export default function JoongangArtDigitalSheet() {
       {view === 'guide' && <Guide go={go} />}
       {view === 'detail' && (
         <Detail p={p} go={go} onAdd={add} onBuy={buyNow} onPreview={setPreview} user={user} onToast={setToast}
+          skin={homeV === 'c' ? 'c' : 'a'} onOpen={(id) => { setOpenId(id); go('detail'); }}
           owned={!!user && rows.some((r) => r.p.id === p.id)}
           onArranger={(name) => { setQ(name.replace('arr. ', '')); go('search'); }} />
       )}

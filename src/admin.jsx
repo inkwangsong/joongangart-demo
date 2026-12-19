@@ -119,7 +119,7 @@ function zipBlob(files) {
   const d = adNow(); const dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF;
   const dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
   files.forEach((f) => {
-    const nm = enc.encode(f.name); const data = enc.encode('﻿' + f.text); const crc = crc32(data);
+    const nm = enc.encode(f.name); const data = f.bytes ? f.bytes : enc.encode('﻿' + f.text); const crc = crc32(data);   /* 12/20 — PDF 같은 이진 파일은 bytes로 */
     const h = new DataView(new ArrayBuffer(30));
     [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, dt, 2], [12, dd, 2], [14, crc, 4],
       [18, data.length, 4], [22, data.length, 4], [26, nm.length, 2], [28, 0, 2]]
@@ -146,6 +146,49 @@ const csvCell = (c) => {
   return '"' + v.replace(/"/g, '""') + '"';
 };
 const csvText = (rows) => rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
+/* ── 명세서를 진짜 PDF 파일로 (12/20) ──
+   전에는 명세서를 HTML 파일로 저장해, 열어서 「인쇄 · PDF로 저장」을 눌러야 했습니다.
+   이제 같은 명세서 화면을 그림으로 옮겨 A4 PDF로 바로 만듭니다(html2canvas + jsPDF, 누를 때만 불러옴).
+   사람별 명세서는 실서비스처럼 여는 암호(권리자 생년월일 6자리)를 겁니다 — 시안 권리자는 생년월일을 갖고 있지 않아 시연 암호 700101.
+   실서비스는 서버가 직접 PDF를 만듭니다(server/src/pdf.mjs statementPdf · 같은 암호 규칙) */
+const AD_LIBS = {
+  jspdf: ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', () => window.jspdf],
+  h2c: ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', () => window.html2canvas],
+};
+const adLibP = {};
+function adLib(k) {
+  const [a, b, get] = AD_LIBS[k];
+  if (get()) return Promise.resolve(get());
+  if (adLibP[k]) return adLibP[k];
+  const one = (src) => new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.async = true;
+    el.onload = () => (get() ? ok(get()) : no(new Error('load'))); el.onerror = () => { el.remove(); no(new Error('load')); }; document.head.appendChild(el); });
+  adLibP[k] = one(a).catch(() => one(b)).catch(() => { adLibP[k] = null; throw new Error('PDF 도구를 불러오지 못했습니다 — 인터넷 연결을 확인해 주세요'); });
+  return adLibP[k];
+}
+const AD_DEMO_BIRTH = '700101';
+/** 명세서 HTML(.pg 한 장씩) → A4 PDF 바이트. password가 있으면 여는 암호 + 인쇄만 허용 */
+async function stmtPdfBytes(html, password) {
+  const [{ jsPDF }, h2c] = await Promise.all([adLib('jspdf'), adLib('h2c')]);
+  const fr = document.createElement('iframe');
+  Object.assign(fr.style, { position: 'fixed', left: '-10000px', top: '0', width: '840px', height: '1200px', border: '0' });
+  document.body.appendChild(fr);
+  try {
+    await new Promise((ok) => { fr.onload = ok; fr.srcdoc = html; });
+    const d = fr.contentDocument; const bar = d.querySelector('.bar'); if (bar) bar.remove();
+    if (d.fonts && d.fonts.ready) await d.fonts.ready;
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true,
+      ...(password ? { encryption: { userPassword: password, ownerPassword: `${password}-JA-owner`, userPermissions: ['print'] } } : {}) });
+    const pages = [...d.querySelectorAll('.pg')];
+    for (const [i, pg] of pages.entries()) {
+      const c = await h2c(pg, { scale: 2, backgroundColor: '#ffffff', windowWidth: 840 });
+      if (i) doc.addPage();
+      const w = 210; const h = (c.height / c.width) * w; const fit = h > 297 ? 297 / h : 1;   /* 한 장보다 길면 한 장에 맞춰 줄임 */
+      doc.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', (210 - w * fit) / 2, 0, w * fit, h * fit, undefined, 'FAST');
+    }
+    return new Uint8Array(doc.output('arraybuffer'));
+  } finally { fr.remove(); }
+}
+
 function blobSave(blob, filename, msg) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); adToast(msg);
@@ -3160,7 +3203,7 @@ function GuideEditor() {
   ]);
   const [faqs, setFaqs] = useState([
     { q: '몇 부를 사야 하나요?', a: '성가대 단원 수만큼 구매하시면 됩니다. 반주자와 지휘자 몫을 더해 두세 부 여유를 두시는 분이 많습니다.' },
-    { q: '악보에 찍히는 문구가 뭔가요?', a: '악보 맨 아래 한 줄에 주문번호와 구매자 성함, 구매 부수가 인쇄됩니다.' },
+    { q: '악보에 찍히는 문구가 뭔가요?', a: '악보 맨 위 여백에 작은 글씨 한 줄로 주문번호와 구매자 성함, 구매 부수가 인쇄됩니다.' },
     { q: '단원들에게 파일로 보내도 되나요?', a: '구매하신 부수 범위 안에서 나눠주시면 됩니다.' },
     { q: '환불이 되나요?', a: '한 번도 다운로드하지 않으셨다면 결제일로부터 7일 이내에 전액 환불됩니다.' },
   ]);
@@ -6989,10 +7032,15 @@ ${list.map(page).join('\n')}
 </body></html>`;
     return html;
   };
+  /* 12/20 — HTML 대신 PDF 파일. 여러 사람을 한 파일로 묶은 것은 회사 보관용이라 암호 없이.
+     기록: 전에는 .html로 저장해 열어서 인쇄 · PDF로 저장 */
+  const [pdfBusy, setPdfBusy] = useState('');
   const statement = () => {
-    const html = stmtHtml(rows);
-    fileSave(html, `중앙아트_지급명세서_${month.slice(0, 4)}년${String(Number(month.slice(5))).padStart(2, '0')}월.html`,
-      'text/html', `${mLabel} 지급 명세서 ${rows.length}장을 만들었습니다 — 파일을 열어 인쇄하거나 PDF로 저장하세요`);
+    setPdfBusy('all');
+    stmtPdfBytes(stmtHtml(rows), null)
+      .then((b) => blobSave(new Blob([b], { type: 'application/pdf' }), `중앙아트_지급명세서_${month.slice(0, 4)}년${String(Number(month.slice(5))).padStart(2, '0')}월.pdf`,
+        `${mLabel} 지급 명세서 ${rows.length}장을 PDF로 만들었습니다(회사 보관용 · 암호 없음)`), (e) => adToast(e.message))
+      .finally(() => setPdfBusy(''));
   };
 
   /* ── 사람별 파일 ── 메일에 한 사람씩 붙이려면 파일도 사람마다 따로여야 합니다 */
@@ -7010,16 +7058,26 @@ ${list.map(page).join('\n')}
   };
   const onePerson = (r, kind) => {
     if (kind === 'xls') { adCsvRows(personCsv(r), fnXls(r.n), `${r.n} 님 정산 내역을 다운로드했습니다`); return; }
-    fileSave(stmtHtml([r]), `${fnStmt(r.n)}.html`, 'text/html', `${r.n} 님 지급 명세서를 만들었습니다 — 열어서 PDF로 저장하세요`);
+    const pw = (payees[r.n] || {}).biz ? null : AD_DEMO_BIRTH;   /* 법인 · 단체는 암호 없이 (12/19) */
+    setPdfBusy(r.n);
+    stmtPdfBytes(stmtHtml([r]), pw)
+      .then((b) => blobSave(new Blob([b], { type: 'application/pdf' }), `${fnStmt(r.n)}.pdf`,
+        pw ? `${r.n} 님 명세서 PDF를 만들었습니다 — 여는 암호는 생년월일 6자리(시연: ${pw})` : `${r.n} 님 명세서 PDF를 만들었습니다(법인 · 암호 없음)`), (e) => adToast(e.message))
+      .finally(() => setPdfBusy(''));
   };
-  const zipAll = () => {
-    const files = [];
-    rows.forEach((r) => {
-      files.push({ name: `${fnStmt(r.n)}.html`, text: stmtHtml([r]) });
-      files.push({ name: `${fnXls(r.n)}.csv`, text: csvText(personCsv(r)) });
-    });
-    blobSave(zipBlob(files), `중앙아트_저작권료_${ym}_사람별.zip`,
-      `${rows.length}명의 명세서 · 정산 내역 ${files.length}개를 ZIP 하나로 묶었습니다`);
+  const zipAll = async () => {
+    setPdfBusy('zip');
+    try {
+      const files = [];
+      for (const r of rows) {
+        const pw = (payees[r.n] || {}).biz ? null : AD_DEMO_BIRTH;
+        files.push({ name: `${fnStmt(r.n)}.pdf`, bytes: await stmtPdfBytes(stmtHtml([r]), pw) });   /* 12/20 — .html → .pdf */
+        files.push({ name: `${fnXls(r.n)}.csv`, text: csvText(personCsv(r)) });
+      }
+      blobSave(zipBlob(files), `중앙아트_저작권료_${ym}_사람별.zip`,
+        `${rows.length}명의 명세서 PDF · 정산 내역 ${files.length}개를 ZIP 하나로 묶었습니다`);
+    } catch (e) { adToast(e.message); }
+    setPdfBusy('');
   };
   /* ── 메일 ── 보내기 전에 받는 사람 · 주소 · 첨부를 한 번에 보여 주고, 보낸 뒤에는 기록을 남깁니다 */
   const monthSent = sent[month] || {};
@@ -7168,11 +7226,11 @@ ${list.map(page).join('\n')}
           <button className="ad-bt" onClick={csv}>
             <Download size={13} /> 엑셀 다운로드
           </button>
-          <button className="ad-bt" onClick={statement}>
-            <FileText size={13} /> 지급 명세서 만들기
+          <button className="ad-bt" onClick={statement} disabled={!!pdfBusy}>
+            <FileText size={13} /> {pdfBusy === 'all' ? 'PDF 만드는 중…' : '지급 명세서 PDF'}
           </button>
-          <button className="ad-bt" onClick={zipAll} title="사람마다 명세서와 정산 내역을 따로 만들어 ZIP 하나로 묶습니다">
-            <Archive size={13} /> 사람별 파일 (ZIP)
+          <button className="ad-bt" onClick={zipAll} disabled={!!pdfBusy} title="사람마다 명세서 PDF와 정산 내역을 따로 만들어 ZIP 하나로 묶습니다">
+            <Archive size={13} /> {pdfBusy === 'zip' ? 'ZIP 만드는 중…' : '사람별 파일 (ZIP)'}
           </button>
           <button className="ad-bt ad-bt-p" onClick={() => openSend('all')}>
             <Mail size={13} /> 메일로 보내기
@@ -7265,7 +7323,7 @@ ${list.map(page).join('\n')}
               <span>{mLabel} · 모두 {buyerCount}건 가운데 <b>{buyerOk}건</b>의 이름 · 이메일이 나갑니다
                 {buyerCount - buyerOk > 0 && ` · 동의하지 않은 ${buyerCount - buyerOk}건은 비워서 나갑니다`}</span></div>
             <button className="ad-bt" onClick={csv}><Download size={13} /> 엑셀 다운로드</button>
-            <button className="ad-bt" onClick={statement}><FileText size={13} /> 지급 명세서</button>
+            <button className="ad-bt" onClick={statement} disabled={!!pdfBusy}><FileText size={13} /> {pdfBusy === 'all' ? 'PDF 만드는 중…' : '지급 명세서 PDF'}</button>
           </div>
           <table className="ad-tbl">
             <thead><tr>
@@ -7361,7 +7419,7 @@ ${list.map(page).join('\n')}
                     <td colSpan={7}>
                       <div className="ad-roy-one">
                         <span><b>{r.n}</b> 님 파일 · {payees[r.n] && payees[r.n].mail ? payees[r.n].mail : '이메일 없음'}</span>
-                        <button className="ad-bt ad-bt-sm" onClick={() => onePerson(r, 'stmt')}><FileText size={12} /> 명세서</button>
+                        <button className="ad-bt ad-bt-sm" onClick={() => onePerson(r, 'stmt')} disabled={!!pdfBusy}><FileText size={12} /> {pdfBusy === r.n ? '만드는 중…' : '명세서 PDF'}</button>
                         <button className="ad-bt ad-bt-sm" onClick={() => onePerson(r, 'xls')}><Download size={12} /> 엑셀</button>
                         <button className="ad-bt ad-bt-sm" disabled={!!why(r.n)} title={why(r.n) || ''} onClick={() => openSend(r.n)}>
                           <Mail size={12} /> {monthSent[r.n] ? '이 분께 다시 보내기' : '이 분께만 보내기'}</button>
