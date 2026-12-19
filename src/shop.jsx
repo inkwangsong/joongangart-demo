@@ -1927,6 +1927,19 @@ html,body{overflow-anchor:none;}
   font-size:var(--t-sm);color:var(--tx2);line-height:1.85;margin:0 0 var(--s4);}
 .jm-pv-tip b{display:block;color:var(--ink);font-size:var(--t-xs);letter-spacing:.6px;margin-bottom:5px;}
 .jm-pv-side .jm-bt{margin-top:auto;flex:none;width:100%;}
+/* 12/19 아이패드 점검 — 악보 한 면이 늘 통째로(A4 비율 그대로) 보이게.
+   창 높이를 정해 두고, 악보는 그 높이에 맞춰 줄입니다. 기록: 전에는 1100px 아래에서 설명을 아래로 내려
+   아이패드 세로(1032px)에서 악보가 가로로 꽉 차 위아래가 잘렸음 */
+.jm-veil{overscroll-behavior:contain;overflow-y:auto;-webkit-overflow-scrolling:touch;align-items:flex-start;}
+/* 창이 화면보다 길면 위가 잘리지 않고 덮개 안에서 내려 봅니다. 짧으면 margin:auto로 가운데 */
+.jm-veil > *{margin:auto 0;flex:none;}
+.jm-md-stage svg.jm-scorepage{max-height:52vh;max-height:52dvh;width:auto;max-width:100%;}
+.jm-pv{height:min(90vh,1000px);height:min(90dvh,1000px);max-height:none;max-width:980px;}
+.jm-pv-body{grid-template-columns:minmax(0,1fr) 280px;}
+.jm-pv-stage{padding:20px;overflow:hidden;min-height:0;}
+.jm-pv-stage svg.jm-scorepage{width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:420/594;}
+.jm-pv-side{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+.jm-pv-h,.jm-pv-play{flex:none;}
 
 /* ── detail ── */
 .jm-dt{display:grid;grid-template-columns:390px 1fr;gap:var(--s6);align-items:start;}
@@ -2090,6 +2103,8 @@ html,body{overflow-anchor:none;}
   white-space:nowrap;}
 .c2-back:hover{border-color:var(--pt);color:var(--pt);}
 .c2-body{max-width:390px;margin:0 auto;padding:var(--s7) var(--pad) var(--s8);}
+/* 12/19 아이패드 점검 — 좌우 여백(--pad)이 넓은 폭에서는 글 폭이 286px까지 줄어 글이 잘게 꺾였습니다. 글 폭을 400px로 */
+@media (min-width:600px){ .c2-body{max-width:calc(400px + var(--pad) * 2);} }
 .c2-from{background:var(--pt-tint);color:var(--pt);border-radius:var(--r2);
   padding:13px 16px;font-size:13px;line-height:1.75;margin-bottom:var(--s5);}
 .c2-h{font-size:30px;font-weight:700;letter-spacing:-1.2px;color:var(--tx);margin:0 0 var(--s2);}
@@ -2190,12 +2205,19 @@ html,body{overflow-anchor:none;}
 .jm-md-opt input{width:16px;height:16px;margin-top:1px;flex-shrink:0;accent-color:var(--pt);}
 .jm-md-opt b{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:3px;}
 .jm-md-opt em{display:block;font-style:normal;font-size:11.5px;color:var(--tx3);line-height:1.75;}
-.jm-md-pw{display:flex;gap:11px;align-items:flex-start;background:var(--paper);
-  border-radius:var(--r2);padding:12px 14px;margin:0 0 14px;}
+.jm-md-pw{background:var(--paper);border-radius:var(--r2);padding:14px 16px;margin:var(--s3) var(--s4) 0;}
+.jm-md-pw-h{display:flex;align-items:center;gap:7px;font-size:var(--t-sm);font-weight:600;color:var(--ink);}
+.jm-md-pw-h svg{color:var(--tx3);}
+.jm-md-pw-row{display:flex;align-items:center;gap:10px;margin-top:10px;}
+.jm-md-pw-k{font-size:12.5px;color:var(--tx2);}
+.jm-md-pw .jm-md-pw-row code{font-size:17px;font-weight:700;padding:4px 10px;letter-spacing:2px;color:var(--ink);}
+.jm-md-pw-n{margin:8px 0 0;font-size:12px;color:var(--tx3);line-height:1.65;}
+.jm-md-pw .jm-md-inapp{margin-top:10px;}
+@media (min-width:600px){ .jm-md{max-width:460px;} }
 .jm-md-pw>svg{flex:none;margin-top:2px;color:var(--tx3);}
 .jm-md-copy{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px;border:1px solid var(--ln);border-radius:var(--r1);background:#fff;font:inherit;font-size:12.5px;font-weight:600;color:var(--pt);cursor:pointer;white-space:nowrap;}
 .jm-md-copy:hover{border-color:var(--pt);}
-.jm-md-inapp{display:flex;gap:6px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:var(--r2);background:var(--danger-tint);color:var(--danger);font-size:12.5px;line-height:1.6;}
+.jm-md-inapp{display:flex;gap:6px;align-items:flex-start;margin:10px var(--s4) 0;padding:10px 12px;border-radius:var(--r2);background:var(--danger-tint);color:var(--danger);font-size:12.5px;line-height:1.6;}
 .jm-md-inapp svg{flex:none;margin-top:3px;}
 .jm-md-pw>div>b{display:block;font-size:var(--t-sm);font-weight:600;color:var(--ink);margin-bottom:3px;}
 .jm-md-pw span b{display:inline;font-weight:600;color:var(--tx);}
@@ -2232,8 +2254,13 @@ html,body{overflow-anchor:none;}
 .jm-share-a{display:flex;gap:6px;}
 .jm-share-a .jm-bt{flex:1;min-height:42px;}
 .jm-share-n{font-size:11.5px;color:var(--tx3);line-height:1.7;margin:10px 0 0;}
+/* 12/19 아이패드 점검 — 설명이 아래로 내려가는 폭(1100px 이하)에서는 공유 창이 화면 밖 · 아래 구매 막대 밑으로 숨었습니다.
+   그 폭부터는 화면 아래 가운데, 구매 막대 위에 띄웁니다 */
+@media (max-width:1100px) and (min-width:521px){
+  .jm-share-pop{position:fixed;left:50%;right:auto;top:auto;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:380px;z-index:65;box-shadow:0 18px 50px rgba(18,41,45,.22);}
+}
 @media (max-width:520px){
-  .jm-share-pop{position:fixed;left:12px;right:12px;top:auto;bottom:12px;width:auto;z-index:75;}   /* 하단 구매 바(60) 위로 (12/19 UX 검토 — 전: 40이라 바에 가려 눌리지 않음) */
+  .jm-share-pop{position:fixed;left:12px;right:12px;top:auto;bottom:12px;width:auto;z-index:65;}   /* 12/19 — 75 → 65: 구매 막대(60) 위, 로그인 화면(70) 아래 */   /* 하단 구매 바(60) 위로 (12/19 UX 검토 — 전: 40이라 바에 가려 눌리지 않음) */
 }
 
 /* 파트연습실 */
@@ -3392,8 +3419,7 @@ html,body{overflow-anchor:none;}
   .jm-books{grid-template-columns:repeat(3,1fr);}
   .jm-colls{grid-template-columns:repeat(2,1fr);}
   .jm-mega-cols{grid-template-columns:repeat(3,1fr);gap:16px;}
-  /* 미리보기 모달 — 옆에 붙던 설명을 아래로 */
-  .jm-pv-body{grid-template-columns:1fr;}
+  /* 미리보기 모달 — 12/19부터 760px 아래에서만 설명을 아래로 (기록: 전에는 1100px 아래) */
 
   /* 푸터 4칸은 1100px부터 이미 좁습니다. 2칸씩 두 줄로. */
   .jm-ft-in{grid-template-columns:repeat(2,1fr);row-gap:0;}
@@ -3402,6 +3428,13 @@ html,body{overflow-anchor:none;}
   .jm-ft-col:nth-child(n+3){padding-top:24px;}
 }
 
+@media (max-width:760px){
+  .jm-pv{height:auto;max-height:92vh;max-height:92dvh;}
+  .jm-pv-body{grid-template-columns:1fr;overflow-y:auto;overscroll-behavior:contain;}
+  .jm-pv-stage{overflow:visible;padding:16px;min-height:auto;display:block;}
+  .jm-pv-stage svg.jm-scorepage{width:100%;height:auto;max-width:420px;max-height:none;margin:0 auto;}
+  .jm-pv-side{border-left:none;border-top:1px solid var(--ln);overflow:visible;}
+}
 @media (max-width:860px){
   .jm-grid{grid-template-columns:repeat(2,1fr);gap:var(--s4) var(--s3);}
   .jm-books{grid-template-columns:repeat(2,1fr);}
@@ -5926,6 +5959,7 @@ function TopBar({ go, user, onLogin, onLogout, cartN, wishN = 0, cat, season, bo
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(() => {
+        if (window.__jmLock) { ticking = false; return; }   /* 모달로 뒤 페이지를 고정한 동안엔 헤더를 그대로 둡니다 */
         const y = window.scrollY;
         setShrink((cur) => (cur ? y > 16 : y > 160));
         ticking = false;
@@ -7122,8 +7156,18 @@ function ShareButton({ p }) {
     try { await navigator.share({ title: `${p.title} — 중앙아트 디지털 악보`, text: desc, url: here }); }
     catch (e) { /* 닫았거나 지원하지 않음 */ }
   };
+  /* Esc · 바깥 누르기 · 화면 이동이면 닫습니다 (12/19 아이패드 점검 — 로그인 화면으로 넘어가도 떠 있었음) */
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const esc = (e) => e.key === 'Escape' && setOpen(false);
+    const out = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
+    const nav = () => setOpen(false);
+    window.addEventListener('keydown', esc); document.addEventListener('pointerdown', out); window.addEventListener('hashchange', nav);
+    return () => { window.removeEventListener('keydown', esc); document.removeEventListener('pointerdown', out); window.removeEventListener('hashchange', nav); };
+  }, [open]);
   return (
-    <div className="jm-share">
+    <div className="jm-share" ref={box}>
       <button className="jm-share-b" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="이 곡 공유하기">
         <Share2 size={15} /> 공유
       </button>
@@ -8785,17 +8829,18 @@ function DownModal({ r, onClose, onIssued, onError }) {
           </label>
         )}
         {/* 파일 암호 — 받은 파일이 밖으로 새도 열리지 않게 합니다 (관리자 기본 설정 > PDF 보호) */}
+        {/* 12/19 아이패드 점검 — 암호를 문장 속에서 꺼내 한 줄로 크게, 복사 버튼은 그 옆에. 상자도 다른 칸과 같은 좌우 여백 */}
         <div className="jm-md-pw">
-          <Lock size={14} />
-          <div>
-            <b>이 파일에는 암호가 걸려 있습니다</b>
-            <span>이 주문의 여는 암호는 <code>{pdfPwOf(r.no)}</code> 입니다 — 주문마다 다릅니다.
-              내 악보함 · 주문 내역 · 주문 메일에서 언제든 다시 볼 수 있습니다.</span>
+          <b className="jm-md-pw-h"><Lock size={14} /> 이 파일에는 암호가 걸려 있습니다</b>
+          <div className="jm-md-pw-row">
+            <span className="jm-md-pw-k">여는 암호</span>
+            <code>{pdfPwOf(r.no)}</code>
+            <button type="button" className="jm-md-copy" onClick={() => {
+              const pw = pdfPwOf(r.no);
+              (navigator.clipboard?.writeText(pw) || Promise.reject()).then(() => setPwCopied(true), () => setPwCopied(false));
+            }}>{pwCopied ? <><Check size={13} /> 복사했습니다</> : <><Copy size={13} /> 암호 복사</>}</button>
           </div>
-          <button type="button" className="jm-md-copy" onClick={() => {
-            const pw = pdfPwOf(r.no);
-            (navigator.clipboard?.writeText(pw) || Promise.reject()).then(() => setPwCopied(true), () => setPwCopied(false));
-          }}>{pwCopied ? <><Check size={13} /> 복사했습니다</> : <><Copy size={13} /> 암호 복사</>}</button>
+          <p className="jm-md-pw-n">주문마다 다릅니다. 내 악보함 · 주문 내역 · 주문 메일에서 언제든 다시 볼 수 있습니다.</p>
         </div>
         {/* 카카오톡 · 앱 안 브라우저는 암호 PDF 저장 · 인쇄가 자주 안 됩니다 — 바깥 브라우저로 안내 (12/19 UX 검토) */}
         {/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV/i.test(typeof navigator !== 'undefined' ? navigator.userAgent : '') && (
@@ -9051,7 +9096,34 @@ function parseRoute(hash) {
 const SHARE_HOST = 'https://sheet.joongangart.co.kr';
 const shareUrlOf = (p) => `${SHARE_HOST}/score/${p.code}`;
 
+/* 모달이 열려 있는 동안 뒤 페이지를 고정합니다 (12/19 아이패드 점검).
+   iPad · iPhone Safari는 body overflow:hidden만으로는 뒤 페이지가 같이 밀려서, body를 제자리에 position:fixed로 붙이고
+   닫을 때 원래 스크롤 위치로 돌려놓습니다. 모달 종류가 많아 화면에 덮개가 있는지로 판단합니다 */
+const LOCK_SEL = '.jm-veil, .c2, .c2-doc-veil, .jm-pwveil';
+function useScrollLock() {
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
+    let y = 0; let on = false;
+    const B = document.body.style;
+    const sync = () => {
+      const open = !!document.querySelector(LOCK_SEL);
+      if (open && !on) {
+        y = window.scrollY; on = true; window.__jmLock = true;
+        Object.assign(B, { position: 'fixed', top: `-${y}px`, left: '0', right: '0', width: '100%', overflow: 'hidden' });
+      } else if (!open && on) {
+        Object.assign(B, { position: '', top: '', left: '', right: '', width: '', overflow: '' });
+        window.scrollTo(0, y); on = false; requestAnimationFrame(() => { window.__jmLock = false; });
+      }
+    };
+    const mo = new MutationObserver(sync);
+    mo.observe(document.body, { childList: true, subtree: true });
+    sync();
+    return () => { mo.disconnect(); if (on) { Object.assign(B, { position: '', top: '', left: '', right: '', width: '', overflow: '' }); window.scrollTo(0, y); window.__jmLock = false; } };
+  }, []);
+}
+
 export default function JoongangArtDigitalSheet() {
+  useScrollLock();
   const [view, setView] = useState('home');
   const [cat, setCat] = useState('찬양곡');
   const [mega, setMega] = useState(false);
