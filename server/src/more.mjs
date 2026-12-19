@@ -225,7 +225,7 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
   });
   /** 고객 환불 요청 거절 — 사유를 남기고 고객에게 메일(개발 때 메일 연결). 할 일 T-03에서 빠집니다 */
   app.post(`${P}/refund-requests/:id{[0-9]+:reject}`, async (c) => {
-    const a = await h.admin(c, 'manager'); const rid = parseInt(c.req.param('id'), 10); const reason = String((await h.body(c)).reason || '').trim();
+    const a = await h.admin(c, 'owner'); const rid = parseInt(c.req.param('id'), 10); const reason = String((await h.body(c)).reason || '').trim();   // 환불과 같은 권한 (12/19)
     if (reason.length < 2) throw E.validation('거절 사유를 적어 주세요', 'reason');
     const [r] = await db.query("update refund_request set status='rejected' where id=$1 and status='requested' returning id, order_no", [rid]);
     if (!r) throw E.notFound('처리할 환불 요청이 없습니다');
@@ -238,7 +238,8 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
   const TODO = {
     'T-01': { short: '카페24 연결', urgent: true, see: ['owner', 'manager'], act: ['owner'], go: { screen: 'D-16', path: '/admin/settings', tab: 'link' } },
     'T-02': { short: '결제 확인 지연', urgent: true, see: ['owner', 'manager'], act: ['owner', 'manager'], go: { screen: 'D-02', path: '/admin/orders', filter: { status: 'checking' } } },
-    'T-03': { short: '환불 요청', see: ['owner', 'manager'], act: ['owner', 'manager'], go: { screen: 'D-02', path: '/admin/orders', filter: { refundRequest: 'requested' } } },
+    'T-03': { short: '환불 요청', see: ['owner', 'manager'], act: ['owner'],   // 환불 · 거절은 전체 권한만 — 환불 API와 맞춤 (12/19 UX 검토. 전: manager도 처리 가능으로 표시)
+      go: { screen: 'D-02', path: '/admin/orders', filter: { refundRequest: 'requested' } } },
     'T-04': { short: '주의 주문', see: ['owner', 'manager'], act: ['owner', 'manager'], go: { screen: 'D-12', path: '/admin/downloads', tab: 'check' } },
     'T-05': { short: '연락처 없는 권리자', see: ['owner'], act: ['owner'], go: { screen: 'D-17', path: '/admin/royalty', tab: 'payees', filter: { contact: 'missing' } } },
     'T-06': { short: '오래 멈춘 작성 중 악보', see: ['owner', 'manager'], act: ['owner', 'manager'], go: { screen: 'D-08', path: '/admin/scores', filter: { status: 'draft' } } },
@@ -291,7 +292,10 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
   });
   app.get(`${P}/members`, async (c) => {
     await h.admin(c, 'manager');
-    const rows = await db.query('select m.id, m.name, m.email, m.consent_at "consentAt", m.created_at "linkedAt", (select count(*)::int from orders o where o.member_id=m.id and o.paid_at is not null) orders, (select coalesce(sum(amount),0)::int from orders o where o.member_id=m.id and o.paid_at is not null) amount from member m order by m.id desc limit 300');
+    // 찾기 (12/19 UX 검토) — q: 이메일 · 이름은 정확히 같을 때, 숫자 4자리는 휴대폰 뒤 4자리. 결과도 가려서 내려줍니다
+    const q = String(c.req.query('q') || '').trim(); const { size, offset } = h.page(c);
+    const w = q ? (/^\d{4}$/.test(q) ? 'where m.phone like $1' : 'where lower(m.email)=lower($1) or m.name=$1') : ''; const p = q ? [/^\d{4}$/.test(q) ? `%${q}` : q] : [];
+    const rows = await db.query(`select m.id, m.name, m.email, m.consent_at "consentAt", m.created_at "linkedAt", (select count(*)::int from orders o where o.member_id=m.id and o.paid_at is not null) orders, (select coalesce(sum(amount),0)::int from orders o where o.member_id=m.id and o.paid_at is not null) amount from member m ${w} order by m.id desc limit ${size} offset ${offset}`, p);
     return h.ok(c, rows.map((m) => ({ ...m, name: maskName(m.name), email: m.email ? maskEmail(m.email) : '' })));
   });
   app.post(`${P}/members/:id{[0-9]+:reveal}`, async (c) => {     // 사유를 남기고 펼칩니다 — 누가 언제 왜 봤는지 기록 (M-08)

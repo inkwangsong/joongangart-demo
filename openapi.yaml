@@ -1327,6 +1327,28 @@ paths:
   /api/admin/v1/orders:
     get:
       summary: 주문 목록
+      description: 'q — 주문번호(앞부분) · 이메일 · 이름(정확히) · 휴대폰 뒤 4자리, status — 주문 상태. page · size(최대 100). 결과는 가려서 내려주고 meta.total에 전체 건수 (12/19 UX 검토)'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
       tags:
       - 관리자 · 주문
       responses:
@@ -1861,7 +1883,7 @@ paths:
           $ref: '#/components/responses/E403'
         '409':
           $ref: '#/components/responses/E409'
-      description: 한 통에 받는 사람 한 명 · 그 사람 명세서만 · 첨부 PDF는 생년월일 6자리. 연락처 없음 · 중지는 skipped
+      description: 한 통에 받는 사람 한 명 · 그 사람 명세서만 · 첨부 PDF는 생년월일 6자리. 연락처 없음 · 중지는 skipped 12/19 — 확정 전 달은 본문 confirmMonth true가 있어야 확정하고 보냄(없으면 422 MONTH_NOT_CONFIRMED). 지급액 0원 이하 · 이미 보낸 사람은 건너뜀(NON_POSITIVE_PAY · ALREADY_SENT).
       security:
       - admin: []
       parameters:
@@ -2118,6 +2140,23 @@ paths:
   /api/admin/v1/members:
     get:
       summary: 회원(가려서)
+      description: 'q — 이메일 · 이름(정확히) · 휴대폰 뒤 4자리. page · size. 결과는 가려서 (12/19 UX 검토)'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
       tags:
       - 관리자 · 회원
       responses:

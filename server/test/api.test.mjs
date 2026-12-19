@@ -285,9 +285,10 @@ test('명세서 — 한 통에 한 사람 · 첨부는 생년월일로 잠금 ·
   await ow.patch(`/api/admin/v1/payees/${sunmi.id}`, { json: { birth: '800101' } });
   await ow.patch(`/api/admin/v1/payees/${sangwoo.id}`, { json: { birth: '750505', email: 'sangwoo@example.con' } });   // 주소 오타
   const before = adapters.mail.outbox.length; const h = idem();
-  let r = await ow.post(`/api/admin/v1/royalty/${month}/sends`, { json: { payeeIds: [sunmi.id, sangwoo.id, 99999] }, headers: h });
+  if (d.status !== 'confirmed') assert.equal(code(await ow.post(`/api/admin/v1/royalty/${month}/sends`, { json: { payeeIds: [sunmi.id] }, headers: idem() })), 'MONTH_NOT_CONFIRMED', '확정 동의 없이는 보내지 않는다');
+  let r = await ow.post(`/api/admin/v1/royalty/${month}/sends`, { json: { payeeIds: [sunmi.id, sangwoo.id, 99999], confirmMonth: true }, headers: h });
   assert.equal(r.status, 202); assert.deepEqual({ sent: r.json.data.sent, failed: r.json.data.failed, skipped: r.json.data.skipped.length }, { sent: 1, failed: 1, skipped: 1 });
-  await ow.post(`/api/admin/v1/royalty/${month}/sends`, { json: { payeeIds: [sunmi.id, sangwoo.id] }, headers: h });
+  await ow.post(`/api/admin/v1/royalty/${month}/sends`, { json: { payeeIds: [sunmi.id, sangwoo.id], confirmMonth: true }, headers: h });
   assert.equal(adapters.mail.outbox.length, before + 1, '같은 요청으로 두 번 보내지 않는다');
   const m = adapters.mail.outbox.at(-1); assert.equal(typeof m.to, 'string'); assert.ok(!m.to.includes(','));
   assert.equal(m.attachments.length, 1); assert.equal(m.attachments[0].name, `지급명세서_${month.slice(0, 4)}년${month.slice(5)}월_진선미.pdf`);
@@ -417,8 +418,9 @@ test('할 일 · 소식 · 확인함 · 환불 요청 거절 (D-07 할 일 규�
   // T-03 거절하면 빠집니다
   await db.query("update refund_request set status='done' where status='requested' and order_no<>$1", [po.orderNo]);   // 다른 테스트가 남긴 요청은 정리
   const [rq] = await db.query("select id from refund_request where status='requested' and order_no=$1", [po.orderNo]);
-  assert.equal(code(await mg.post(`/api/admin/v1/refund-requests/${rq.id}:reject`, { json: {} })), 'VALIDATION');
-  assert.equal((await mg.post(`/api/admin/v1/refund-requests/${rq.id}:reject`, { json: { reason: '이미 사용하신 것으로 확인됨' } })).status, 200);
+  assert.equal((await mg.post(`/api/admin/v1/refund-requests/${rq.id}:reject`, { json: { reason: '이미 사용하신 것으로 확인됨' } })).status, 403, '거절도 환불과 같은 전체 권한 (12/19)');
+  assert.equal(code(await ow.post(`/api/admin/v1/refund-requests/${rq.id}:reject`, { json: {} })), 'VALIDATION');
+  assert.equal((await ow.post(`/api/admin/v1/refund-requests/${rq.id}:reject`, { json: { reason: '이미 사용하신 것으로 확인됨' } })).status, 200);
   assert.ok(!(await ids(mg)).includes('T-03'));
   // 소식 — 사람마다 읽음
   await db.query("insert into admin_news(kind,title,body,go) values('N-01','10월 정산금이 지급되었습니다','5,636,040원','settle')");
@@ -542,4 +544,14 @@ test('검토 반영 — 회전된 면에도 하단 워터마크 · 명세서 여
   assert.ok(Number(execFileSync('qpdf', ['--show-npages', sf]).toString()) >= 2, '곡이 많으면 다음 면으로');
   assert.ok(pdfText(st).includes('곡 79'), '마지막 곡까지 들어간다');
   assert.deepEqual(parseCsv('이름,이메일,생년월일,메모\r\n"홍, 길동",a@b.com,800101,"메모 ""1"""\r\n'), [['이름', '이메일', '생년월일', '메모'], ['홍, 길동', 'a@b.com', '800101', '메모 "1"']]);
+});
+
+test('UX 검토 반영 — 주문 · 회원 찾기(가려서) · 쪽 나누기', async () => {
+  const c = await member(6); const o = await paidOrder(c, [{ code: 'JA52001', copies: 1 }]); const ow = await admin('owner'); const mg = await admin('manager');
+  let r = await ow.get(`/api/admin/v1/orders?q=${o.orderNo}`); assert.equal(r.json.data.length, 1); assert.equal(r.json.data[0].orderNo, o.orderNo); assert.equal(r.json.meta.total, 1);
+  r = await ow.get(`/api/admin/v1/orders?q=member6@example.com`); assert.ok(r.json.data.every((x) => x.email.startsWith('me') && x.email.includes('*')), '찾아도 가려서');
+  r = await ow.get('/api/admin/v1/orders?status=paid&size=2'); assert.ok(r.json.data.length <= 2 && r.json.meta.total >= 1);
+  assert.equal(code(await ow.post('/api/admin/v1/royalty/2099-01/sends', { json: { payeeIds: [] }, headers: idem() })), 'MONTH_NOT_CONFIRMED', '확정 동의 없이 보내면 확정되지 않는다');
+  assert.equal((await ow.get('/api/admin/v1/royalty/2099-01')).json.data.status, 'draft');
+  r = await mg.get('/api/admin/v1/members?q=member6@example.com'); assert.equal(r.json.data.length, 1); assert.ok(r.json.data[0].email.includes('*'));
 });

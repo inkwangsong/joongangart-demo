@@ -14,13 +14,13 @@ await p.screenshot({path:'roy1.jpg',type:'jpeg',quality:70});
 // zip
 const [dl]=await Promise.all([p.waitForEvent('download'),btn('사람별 파일')]);await dl.saveAs(E.OUT+'/roy.zip');
 await btn('메일로 보내기');await W(400);await p.screenshot({path:'roy2.jpg',type:'jpeg',quality:70});
-await p.evaluate(()=>{const e=[...document.querySelectorAll('.ad-drw-f button')].pop();e.click()});await W(1500);
+await p.evaluate(()=>{const g=document.querySelector('.ad-roy-gate input');if(g&&!g.checked)g.click()});await W(200);/* 12/19 확정 동의 */await p.evaluate(()=>{const e=[...document.querySelectorAll('.ad-drw-f button')].pop();e.click()});await W(1500);
 await sub('발송 기록');
 await p.screenshot({path:'roy3.jpg',type:'jpeg',quality:70});
 // fix address and resend
 await sub('발송 기록');await btn('주소 고치기');await p.fill('.ad-drw input[inputmode=email]','jiyeol.hong@example.com');await p.click('.ad-drw-f .ad-bt-p');await W(400);
 await p.evaluate(()=>{const tr=[...document.querySelectorAll('tr')].find(x=>x.innerText.includes('홍지열')&&x.innerText.includes('다시 보내기'));[...tr.querySelectorAll('button')].pop().click()});await W(500);
-await p.evaluate(()=>{const e=[...document.querySelectorAll('.ad-drw-f button')].pop();e.click()});await W(1500);
+await p.evaluate(()=>{const g=document.querySelector('.ad-roy-gate input');if(g&&!g.checked)g.click()});await W(200);/* 12/19 확정 동의 */await p.evaluate(()=>{const e=[...document.querySelectorAll('.ad-drw-f button')].pop();e.click()});await W(1500);
 await sub('발송 기록');
 await p.screenshot({path:'roy4.jpg',type:'jpeg',quality:70,fullPage:false});
 // one person row expand

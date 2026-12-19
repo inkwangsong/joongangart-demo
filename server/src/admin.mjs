@@ -130,8 +130,14 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
   // ── 주문 · 환불 ──
   app.get(`${P}/orders`, async (c) => {
     await h.admin(c);   // 이름 · 이메일은 서버가 가려서 내려줍니다 (M-08)
-    const rows = await db.query('select o.order_no, o.status, o.amount, o.paid_at, coalesce(o.buyer_name, m.name) as name, coalesce(o.buyer_email, m.email) as email from orders o join member m on m.id=o.member_id order by o.created_at desc limit 200');
-    return h.ok(c, rows.map((o) => ({ orderNo: o.order_no, status: o.status, amount: o.amount, paidAt: o.paid_at, buyer: maskName(o.name), email: maskEmail(o.email) })));
+    // 찾기 · 쪽 나누기 (12/19 UX 검토) — q: 주문번호(일부) · 이메일 · 이름(정확히) · 휴대폰 뒤 4자리, status: 주문 상태. 결과는 가려서
+    const q = String(c.req.query('q') || '').trim(); const st = c.req.query('status'); const { page, size, offset } = h.page(c); const w = []; const p = [];
+    if (q) { p.push(q); const i = p.length; w.push(/^\d{4}$/.test(q) ? `m.phone like '%' || $${i}` : /^\d{8}-?\d*$/.test(q) ? `o.order_no like $${i} || '%'` : `(lower(coalesce(o.buyer_email, m.email))=lower($${i}) or coalesce(o.buyer_name, m.name)=$${i})`); }
+    if (st) { p.push(st); w.push(`o.status=$${p.length}`); }
+    const where = w.length ? `where ${w.join(' and ')}` : '';
+    const [{ n }] = await db.query(`select count(*)::int n from orders o join member m on m.id=o.member_id ${where}`, p);
+    const rows = await db.query(`select o.order_no, o.status, o.amount, o.paid_at, coalesce(o.buyer_name, m.name) as name, coalesce(o.buyer_email, m.email) as email from orders o join member m on m.id=o.member_id ${where} order by o.created_at desc limit ${size} offset ${offset}`, p);
+    return h.ok(c, rows.map((o) => ({ orderNo: o.order_no, status: o.status, amount: o.amount, paidAt: o.paid_at, buyer: maskName(o.name), email: maskEmail(o.email) })), 200, { total: n, page, size });
   });
   /** 환불 (owner) — 순서를 지킵니다 (F-05): ① PG 취소 → ② 성공 확인 → ③ 주문 상태 → ④ 악보함 권한 회수 → ⑤ 사본 폐기 */
   app.post(`${P}/orders/:orderNo/refunds`, async (c) => {
@@ -346,7 +352,11 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
     const key = c.req.header('idempotency-key'); if (!key) throw E.validation('Idempotency-Key 헤더가 필요합니다');
     const [dup] = await db.query('select response from idempotency where scope=$1 and key=$2', [`send:${month}`, key]); if (dup) return h.ok(c, dup.response, 202);
     let d = await royaltyMonth(month);
-    if (d.status !== 'confirmed') { await db.tx((q) => confirmMonth(q, a, month, d)); d = await royaltyMonth(month); }   // 보내는 순간 그 달은 확정
+    // 확정 전 달은 confirmMonth: true를 함께 보내야 보냅니다 — 버튼 한 번에 모르고 확정되는 일을 막습니다 (12/19 UX 검토. 전: 보내는 순간 말없이 확정)
+    if (d.status !== 'confirmed') {
+      if (b.confirmMonth !== true) throw E.rule('MONTH_NOT_CONFIRMED', '아직 확정하지 않은 달입니다 — 금액을 확인하고 「이 달 확정」에 동의한 뒤 보내 주세요');
+      await db.tx((q) => confirmMonth(q, a, month, d)); d = await royaltyMonth(month);
+    }
     const res = await sendStatements(a, month, d, b.payeeIds || []);
     await db.query('insert into idempotency(scope,key,response) values($1,$2,$3)', [`send:${month}`, key, JSON.stringify(res)]);
     return h.ok(c, res, 202);

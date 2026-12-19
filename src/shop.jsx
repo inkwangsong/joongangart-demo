@@ -4,7 +4,7 @@ import {
   X, Check, Download, Printer, Play, Pause, Headphones, FolderOpen,
   Lock, Minus, Plus, Mic, HelpCircle, Camera, Receipt,
   User, LogOut, Volume2, Share2, Link2,
-  BookOpen, FileText,
+  BookOpen, FileText, Copy,
 } from 'lucide-react';
 
 /* ── 오늘 날짜 ──
@@ -749,6 +749,10 @@ const CSS = `
   --lime:#C7F04A;--lime-soft:#F3FAE0;
   /* 카민 버건디 — 깊은 자주. 밝은 면 위 글자 · 짙은 면으로도 사용 */
   --red:#8A1F3D;--red2:#6E1730;--red-tint:#FAEDF1;--rd:#8A1F3D;
+  /* 오류 · 위험 전용 — 버건디(브랜드 · 고난주간 전례색)와 나눕니다 (12/19 UX 검토) */
+  --danger:#C62828;--danger-tint:#FDECEC;
+  /* 선택 · 강조 바탕과 구분선 — 쓰는 곳은 있었는데 선언이 빠져 있었습니다 (12/19 UX 검토) */
+  --tint:var(--pt-tint);--rule:var(--ln2);
   --paper:#F9FBFB;--paper2:#FCFDFD;--card:#F1F4F4;
   /* ── radius ── */
   --r1:6px;--r2:10px;--r3:14px;--r4:20px;--pill:999px;
@@ -1569,7 +1573,7 @@ html,body{overflow-anchor:none;}
   transition:transform .45s cubic-bezier(.2,.7,.2,1);margin:0 auto;}
 .jm-card:hover .jm-thumb svg{transform:scale(1.05);}
 .jm-thumb-wrap{position:relative;}
-.jm-pv-pnote[data-warn="1"]{color:#B42318;font-weight:600;}
+.jm-pv-pnote[data-warn="1"]{color:var(--danger);font-weight:600;}
 /* 낱곡 썸네일: 악보 1면이 주인공. 스티커 없이 종이만, 메타는 카드 왼쪽 위 글자로 */
 .jm-sth{position:relative;display:block;margin:0 auto;}
 .jm-sth .jm-scorepage{display:block;width:100%;height:auto;max-width:none;}
@@ -1877,7 +1881,7 @@ html,body{overflow-anchor:none;}
 .jm-mth svg{filter:drop-shadow(2px 3px 5px rgba(0,0,0,.14));}
 .jm-mnm{font-size:13px;color:#333;margin-bottom:3px;}
 .jm-msb{font-size:11px;color:var(--tx3);}
-.jm-x{background:none;border:1px solid #DDD;color:#999;font-size:11px;padding:4px 9px;}
+.jm-x{background:none;border:1px solid #DDD;color:var(--tx3);font-size:12px;padding:4px 9px;}
 .jm-x:hover{border-color:#AAA;color:#666;}
 .jm-sum{border-top:1px solid #333;background:#FAFAFA;padding:20px 18px;display:flex;
   align-items:baseline;justify-content:flex-end;gap:14px;}
@@ -1908,7 +1912,7 @@ html,body{overflow-anchor:none;}
 .jm-agree{border:1px solid var(--ln);background:#FCFCFC;padding:15px 16px;margin-top:24px;
   display:flex;gap:9px;align-items:flex-start;font-size:12px;color:#555;line-height:1.85;
   width:100%;text-align:left;}
-.jm-ck{width:14px;height:14px;border:1px solid #BBB;flex-shrink:0;margin-top:2px;background:#fff;
+.jm-ck{width:18px;height:18px;border:1px solid #BBB;flex-shrink:0;margin-top:2px;background:#fff;
   display:flex;align-items:center;justify-content:center;color:#fff;}
 .jm-agree[data-on="1"] .jm-ck{background:var(--pt);border-color:var(--pt);}
 .jm-hint{font-size:11px;color:var(--tx3);margin-top:9px;line-height:1.8;}
@@ -2025,7 +2029,7 @@ html,body{overflow-anchor:none;}
 .jm-mergebar .jm-bt{flex:none;}
 .jm-otb tr[data-pick="1"]{background:var(--tint);}
 /* 악보함 — 주문번호 아래 구입일, 다운로드 아래 받은 횟수 */
-.jm-lb-no{font-size:11px;color:#999;font-variant-numeric:tabular-nums;}
+.jm-lb-no{font-size:12px;color:var(--tx3);font-variant-numeric:tabular-nums;}   /* 12/19 — 전: 11px #999(대비 2.8:1) */
 .jm-lb-at{font-size:11px;color:var(--tx3);margin-top:3px;}
 .jm-lb-seq{font-size:11px;color:var(--tx3);margin-top:6px;white-space:nowrap;}
 @media(max-width:720px){.jm-mergebar .jm-bt{width:100%;}}
@@ -2039,6 +2043,10 @@ html,body{overflow-anchor:none;}
 .jm-md-pw{display:flex;gap:11px;align-items:flex-start;background:var(--paper);
   border-radius:var(--r2);padding:12px 14px;margin:0 0 14px;}
 .jm-md-pw>svg{flex:none;margin-top:2px;color:var(--tx3);}
+.jm-md-copy{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px;border:1px solid var(--ln);border-radius:var(--r1);background:#fff;font:inherit;font-size:12.5px;font-weight:600;color:var(--pt);cursor:pointer;white-space:nowrap;}
+.jm-md-copy:hover{border-color:var(--pt);}
+.jm-md-inapp{display:flex;gap:6px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:var(--r2);background:var(--danger-tint);color:var(--danger);font-size:12.5px;line-height:1.6;}
+.jm-md-inapp svg{flex:none;margin-top:3px;}
 .jm-md-pw>div>b{display:block;font-size:var(--t-sm);font-weight:600;color:var(--ink);margin-bottom:3px;}
 .jm-md-pw span b{display:inline;font-weight:600;color:var(--tx);}
 .jm-md-pw span{font-size:var(--t-xs);color:var(--tx2);line-height:1.8;}
@@ -2069,13 +2077,13 @@ html,body{overflow-anchor:none;}
 .jm-og-tx{padding:10px 12px 11px;background:#fff;}
 .jm-og-tx b{display:block;font-size:13.5px;font-weight:700;color:#111;}
 .jm-og-tx span{display:block;font-size:12px;color:#555;margin-top:2px;line-height:1.5;}
-.jm-og-tx em{display:block;font-style:normal;font-size:11px;color:#999;margin-top:4px;}
+.jm-og-tx em{display:block;font-style:normal;font-size:12px;color:var(--tx3);margin-top:4px;}
 .jm-share-cap{font-size:11.5px;color:var(--tx3);margin:7px 0 12px;}
 .jm-share-a{display:flex;gap:6px;}
 .jm-share-a .jm-bt{flex:1;min-height:42px;}
 .jm-share-n{font-size:11.5px;color:var(--tx3);line-height:1.7;margin:10px 0 0;}
 @media (max-width:520px){
-  .jm-share-pop{position:fixed;left:12px;right:12px;top:auto;bottom:12px;width:auto;}
+  .jm-share-pop{position:fixed;left:12px;right:12px;top:auto;bottom:12px;width:auto;z-index:75;}   /* 하단 구매 바(60) 위로 (12/19 UX 검토 — 전: 40이라 바에 가려 눌리지 않음) */
 }
 
 /* 파트연습실 */
@@ -2084,16 +2092,16 @@ html,body{overflow-anchor:none;}
 .jm-rng-h b{font-size:12.5px;font-weight:700;color:var(--ink);}
 .jm-rng-h span{font-size:11.5px;color:var(--tx3);display:inline-flex;align-items:center;gap:5px;}
 .jm-rng-c{display:inline-block;width:1px;height:10px;background:#9AA4AE;margin-left:2px;}
-.jm-rng-key{margin-left:8px;display:inline-block;width:14px;height:6px;border-radius:3px;background:#D9534F;}
+.jm-rng-key{margin-left:8px;display:inline-block;width:14px;height:6px;border-radius:3px;background:var(--danger);}
 .jm-rng-r{display:grid;grid-template-columns:64px 1fr 92px;align-items:center;gap:10px;padding:3px 0;}
 .jm-rng-p{font-size:12.5px;color:var(--tx2);}
 .jm-rng-bar{position:relative;height:8px;border-radius:4px;background:#EEF1F4;}
 .jm-rng-bar i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--pt);opacity:.85;}
-.jm-rng-bar i[data-high="1"]{background:linear-gradient(90deg,var(--pt) 70%,#D9534F);}
+.jm-rng-bar i[data-high="1"]{background:linear-gradient(90deg,var(--pt) 70%,var(--danger));}
 .jm-rng-bar u{position:absolute;top:-3px;bottom:-3px;width:1px;background:#9AA4AE;}
 .jm-rng-v{font-size:12.5px;color:var(--tx2);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;}
 .jm-rng-v b{color:var(--ink);font-weight:700;}
-.jm-rng-v b[data-high="1"]{color:#C2362F;}
+.jm-rng-v b[data-high="1"]{color:var(--danger);}
 .jm-bib{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin:var(--s3) 0 0;
   padding:11px 14px;background:#F2F5FC;border:1px solid #DCE3F5;border-radius:var(--r2);font-size:14px;}
 .jm-bib-k{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;color:var(--pt);
@@ -2823,7 +2831,8 @@ html,body{overflow-anchor:none;}
   border-left:1px solid var(--ln);color:var(--tx3);font-size:12px;}
 /* 곡집 다중 선택 — 곡별 부수 */
 .jm-qty-sm{height:32px;padding:0 3px;}
-.jm-qty-sm button{width:26px;height:26px;}
+.jm-qty-sm button{width:30px;height:30px;}
+@media (max-width:720px){.jm-qty-sm{height:40px;}.jm-qty-sm button{width:40px;height:40px;}.jm-wish-q button{width:40px;height:40px;}}   /* 손가락으로 누르기 — 40px (12/19 UX 검토) */
 .jm-qty-sm input{width:34px;font-size:13px;}
 .jm-qty-add{background:none;border:1px dashed var(--ln);border-radius:var(--pill);
   padding:7px 16px;font-size:12px;color:var(--tx3);}
@@ -8344,6 +8353,7 @@ function DownModal({ r, onClose, onIssued, onError }) {
   })));
   const totalPages = sheets.length;
   const [making, setMaking] = useState(false);   /* 다운로드 — 서버가 사본을 만드는 동안 */
+  const [pwCopied, setPwCopied] = useState(false);   /* 암호 복사 버튼 (12/19) */
   /* 수록 곡 목록 한 장은 보관용입니다. 25부를 인쇄하면 이 장도 25장이 나오므로,
      단원에게 나눠 줄 때는 빼실 수 있게 합니다 (2026.11). */
   const [cover, setCover] = useState(true);
@@ -8425,7 +8435,15 @@ function DownModal({ r, onClose, onIssued, onError }) {
             <span>여는 암호는 <b>주문번호 뒤 6자리</b> — <code>{String(r.no).slice(-6)}</code> 입니다.
               주문 내역과 발급 안내 메일에도 같이 적혀 있습니다.</span>
           </div>
+          <button type="button" className="jm-md-copy" onClick={() => {
+            const pw = String(r.no).slice(-6);
+            (navigator.clipboard?.writeText(pw) || Promise.reject()).then(() => setPwCopied(true), () => setPwCopied(false));
+          }}>{pwCopied ? <><Check size={13} /> 복사했습니다</> : <><Copy size={13} /> 암호 복사</>}</button>
         </div>
+        {/* 카카오톡 · 앱 안 브라우저는 암호 PDF 저장 · 인쇄가 자주 안 됩니다 — 바깥 브라우저로 안내 (12/19 UX 검토) */}
+        {/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV/i.test(typeof navigator !== 'undefined' ? navigator.userAgent : '') && (
+          <p className="jm-md-inapp"><AlertTriangle size={13} /> 카카오톡 · 앱 안에서는 파일 저장과 인쇄가 잘 안 될 수 있습니다. 오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>(Chrome · Safari)를 눌러 주세요.</p>
+        )}
         {/* 닫기는 오른쪽 위 ×로 — 받는 것은 ‘파일’이라 다운로드를 주 버튼으로 둡니다.
             실제 서비스에서 두 버튼은 다릅니다 —
             다운로드: 서버가 워터마크를 찍은 PDF를 만들어 '파일로' 내려보냅니다(저장됨).
@@ -8514,17 +8532,8 @@ function Footer({ go }) {
           <div className="jm-cs">{SITE_INFO.fax}</div>
           <div className="jm-hr" />
           <div className="jm-ft-sm">{SITE_INFO.hours}</div>
-          <h4 style={{ marginTop: 30 }}>BANK</h4>
-          <div className="jm-bank">{BANKS.map((b) => <div key={b}>{b}</div>)}</div>
-          {/* 기존 쇼핑몰과 같은 은행 목록 — 고르면 새 창으로 엽니다 */}
-          <div className="jm-ibank">
-            <select aria-label="인터넷뱅킹 바로가기" value=""
-              onChange={(e) => { if (e.target.value) window.open(e.target.value, '_blank', 'noopener'); e.target.value = ''; }}>
-              <option value="">인터넷뱅킹 바로가기</option>
-              {IBANKS.map(([n, u]) => <option key={n} value={u}>{n}</option>)}
-            </select>
-            <ChevronDown size={13} />
-          </div>
+          {/* 입금 계좌 · 인터넷뱅킹 바로가기는 뺐습니다(12/19 UX 검토) — 디지털 악보몰은 무통장 입금을 받지 않아 오입금이 생길 수 있고,
+              목록에 없어진 은행(조흥 · 한미 · 외환)도 있었습니다. 실물 곡집 쇼핑몰(카페24) 푸터에는 그대로 둡니다. 전: BANK 계좌 4개 + 은행 17곳 */}
         </div>
 
         <div className="jm-ft-col">

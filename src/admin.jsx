@@ -472,7 +472,8 @@ function useTodoTick() {
 const TODO_DEFS = [
   { id: 'T-01', short: '카페24 연결', urgent: true, see: ['owner', 'manager'], act: ['owner'], go: ['settings', 'link'], btn: '다시 연결' },
   { id: 'T-02', short: '결제 확인 지연', urgent: true, see: ['owner', 'manager'], act: ['owner', 'manager'], go: ['orders', null, 'checking'], btn: '주문 보기' },
-  { id: 'T-03', short: '환불 요청', see: ['owner', 'manager'], act: ['owner', 'manager'], go: ['orders', null, 'refund'] },
+  { id: 'T-03', short: '환불 요청', see: ['owner', 'manager'], act: ['owner'],   // 환불 · 거절은 전체 권한만 (12/19 UX 검토)
+    go: ['orders', null, 'refund'] },
   { id: 'T-04', short: '주의 주문', see: ['owner', 'manager'], act: ['owner', 'manager'], go: ['downloads', '확인 필요'] },
   { id: 'T-05', short: '연락처 없는 권리자', see: ['owner'], act: ['owner'], go: ['royalty', 'payees', 'need'] },
   { id: 'T-06', short: '오래 멈춘 작성 중 악보', see: ['owner', 'manager'], act: ['owner', 'manager'], go: ['scores', '작성중'] },
@@ -788,8 +789,14 @@ const CSS = `
 .ad-al-d[data-g="할 일"]{background:var(--pt);}
 .ad-al-d[data-g="읽음"]{background:#E0E0E0;}
 .ad-al-f button[disabled]{opacity:.45;}
+.ad-roy-gate{border:1px solid var(--ln);border-radius:var(--r2);padding:10px 12px;margin-bottom:14px;background:#FAFBFD;font-size:13px;}
+.ad-roy-gate p{margin:0 0 6px;}
+.ad-roy-gate label{display:flex;gap:8px;align-items:flex-start;line-height:1.5;}
+.ad-roy-gate label input{margin-top:3px;width:16px;height:16px;}
+.ad-roy-gate em{font-style:normal;color:var(--tx3);font-size:12.5px;}
 .ad-reqbox{border:1px solid #F1D9A8;background:#FFF8EA;border-radius:var(--r2);padding:12px 14px;margin-bottom:14px;}
 .ad-reqbox b{font-size:13px;}
+.ad-reqbox-n{margin:0;font-size:12.5px;color:var(--tx2);}
 .ad-reqbox p{margin:6px 0 10px;font-size:13px;color:var(--tx2);}
 .ad-reqbox-a{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
 .ad-reqbox-a select{max-width:260px;}
@@ -6249,6 +6256,7 @@ function Orders({ q0 = '', onClearQ }) {
   const [view, setView] = useState(null);    // 주문 상세 서랍
   const [rejWhy, setRejWhy] = useState('이미 다운로드해 사용하신 것으로 확인됨');
   const refundTry = (o) => {
+    if (AD_ROLE !== 'owner') { adToast('환불은 전체 권한 담당자가 처리합니다'); return; }   // 서버도 owner만 (12/19)
     if (o.st === '환불') { adToast('이미 환불한 주문입니다'); return; }
     if (o.dl > 0) { adToast(`이미 ${o.dl}회 다운로드한 주문이라 환불할 수 없습니다 — 파일이 이미 고객에게 넘어갔습니다`); return; }
     setView(null); open('refund', o);
@@ -6349,7 +6357,7 @@ function Orders({ q0 = '', onClearQ }) {
         return (
           <AdDrawer title={`주문 ${o.no}`} sub={`${day} · ${who(o.who)}님 · 이름은 ‘이름 펼치기’를 켰을 때만 보입니다`} onClose={() => setView(null)}
             foot={<>
-              <button className="ad-bt ad-bt-d ad-del" data-lock={o.dl > 0 || o.st === '환불' ? '1' : '0'} onClick={() => refundTry(o)}>환불</button>
+              <button className="ad-bt ad-bt-d ad-del" data-lock={o.dl > 0 || o.st === '환불' || AD_ROLE !== 'owner' ? '1' : '0'} title={AD_ROLE !== 'owner' ? '환불은 전체 권한 담당자가 처리합니다' : ''} onClick={() => refundTry(o)}>환불</button>
               <span style={{ flex: 1 }} />
               <button className="ad-bt" disabled={o.st === '환불'} onClick={() => { setView(null); open('reissue', o); }}>재발급</button>
               <button className="ad-bt ad-bt-p" onClick={() => setView(null)}>닫기</button>
@@ -6358,6 +6366,7 @@ function Orders({ q0 = '', onClearQ }) {
               <div className="ad-reqbox">
                 <b>고객 환불 요청 · {o.req.at}</b>
                 <p>“{o.req.why}”</p>
+                {AD_ROLE !== 'owner' ? <p className="ad-reqbox-n">환불 처리 · 거절은 <b>전체 권한 담당자</b>가 합니다 — 전체 권한 담당자에게 알려 주세요.</p> : (
                 <div className="ad-reqbox-a">
                   <button className="ad-bt ad-bt-sm ad-bt-d" onClick={() => refundTry(o)}>환불 처리</button>
                   <select className="ad-in ad-in-sm" value={rejWhy} onChange={(e) => setRejWhy(e.target.value)} aria-label="거절 사유">
@@ -6367,7 +6376,7 @@ function Orders({ q0 = '', onClearQ }) {
                     o.req = null; todoBump(); setView(null);
                     setDone(`${o.no} 환불 요청을 거절했습니다 — 고객에게 사유(“${rejWhy}”) 메일이 갑니다.`);
                   }}>요청 거절</button>
-                </div>
+                </div>)}
               </div>
             )}
             <dl className="ad-mspec">
@@ -6979,10 +6988,13 @@ ${list.map(page).join('\n')}
     if (pp.st === 'stop') return '보내기 중지';
     if (!pp.mail) return '이메일 없음';
     if (!pp.birth) return '생년월일 없음 — 암호를 걸 수 없음';
+    const r = rows.find((x) => x.n === n); if (r && r.pay <= 0) return '이번 달 지급액 0원 이하 — 보내지 않음';   // 서버도 건너뜀 (12/19)
     return '';
   };
+  const monthLocked = Object.keys(monthSent).length > 0;   // 한 번이라도 보낸 달 = 이미 확정
+  const [sendConfirm, setSendConfirm] = useState(false);
   const openSend = (who) => {
-    const pick = {};
+    setSendConfirm(false); const pick = {};
     rows.forEach((r) => { pick[r.n] = !why(r.n) && (who === 'all' ? !(monthSent[r.n] && monthSent[r.n].st === 'ok') : r.n === who); });
     setSendPick(pick); setSendOpen(who);
   };
@@ -7526,9 +7538,17 @@ ${list.map(page).join('\n')}
           foot={<>
             <span className="ad-roy-cnt">{picked.length}명 · 보낸 메일은 되돌릴 수 없습니다</span>
             <button className="ad-bt" onClick={() => setSendOpen(null)} disabled={sending}>취소</button>
-            <button className="ad-bt ad-bt-p" disabled={!picked.length || sending} onClick={doSend}>
+            <button className="ad-bt ad-bt-p" disabled={!picked.length || sending || (!monthLocked && !sendConfirm)} title={!monthLocked && !sendConfirm ? '위에서 이 달 확정에 동의해 주세요' : ''} onClick={doSend}>
               {sending ? <><Loader2 size={13} className="ad-spin" /> 보내는 중…</> : <><Mail size={13} /> {picked.length}명에게 보내기</>}</button>
           </>}>
+          {/* 보내기 전 요약과 확정 동의 (12/19 UX 검토) — 버튼 한 번에 모르고 그 달이 확정되지 않게 */}
+          <div className="ad-roy-gate">
+            <p><b>받는 사람 {picked.length}명</b> · 빠지는 사람 {rows.filter((r) => why(r.n)).length}명{rows.some((r) => r.pay <= 0) ? ` (0원 이하 ${rows.filter((r) => r.pay <= 0).length}명 포함)` : ''} · 지급액 합계 {won(picked.reduce((s, r) => s + r.pay, 0))}</p>
+            {monthLocked
+              ? <em>{mLabel}은 이미 확정된 달입니다 — 금액은 다시 계산하지 않습니다.</em>
+              : <label><input type="checkbox" checked={sendConfirm} onChange={(e) => setSendConfirm(e.target.checked)} />
+                  <span>금액을 확인했습니다. 보내면 <b>{mLabel} 정산이 확정</b>되고, 이후 환불은 다음 달에서 뺍니다.</span></label>}
+          </div>
           <span className="ad-drw-sh">첨부</span>
           <div className="ad-roy-att">
             <label><input type="checkbox" checked readOnly disabled /> 지급 명세서 PDF <em>· 생년월일 6자리로 열림</em></label>
