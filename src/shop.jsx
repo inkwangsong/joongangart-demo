@@ -1240,17 +1240,41 @@ html,body{overflow-anchor:none;}
    3차(저녁): 분류(GNB)를 왼쪽 메뉴로 옮기고 헤더는 한 줄. 강조색은 CI 파랑(메뉴 · 숫자)과 라임(듣기)만.
    기록: 2차 — 왼쪽 메뉴 없음 · 먹색 강조 / 1차 — 왼쪽 메뉴 + 분홍·보라 그라데이션 */
 .jc{--jc-ink:#101223;--jc-sub:#6C7085;--jc-ln:#E9E9F0;--jc-bg:#F6F6F9;position:relative;
-  background:var(--jc-bg);color:var(--jc-ink);padding:0 0 140px;font-family:var(--sans,'Pretendard Variable',Pretendard,sans-serif);}
+  background:var(--jc-bg);color:var(--jc-ink);padding:0 0 72px;   /* 12/20 — 아래 재생 바를 빼서 140 → 72 */font-family:var(--sans,'Pretendard Variable',Pretendard,sans-serif);}
 .jc-shell{display:block;}
+/* C 컬렉션 (12/20) */
+.jc-coll .jc-main{padding-top:22px;gap:36px;}
+.jc-coll-hero{grid-template-columns:minmax(0,1fr);min-height:320px;}
+.jc-coll-hero .jc-hero-tx{max-width:640px;}
+.jc-coll-h{margin:0;font-size:clamp(36px,4.4vw,58px);font-weight:900;line-height:1.02;letter-spacing:-.05em;}
+.jc-coll-st{display:flex;gap:28px;margin:0 0 24px;}
+.jc-coll-st dt{font-size:12px;color:rgba(255,255,255,.72);}
+.jc-coll-st dd{margin:3px 0 0;font-size:20px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;}
+.jc-coll-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px;align-items:start;}
+.jc-coll-why{font-size:15px;line-height:1.8;}
+.jc-coll-sum{font-size:13px;color:var(--jc-sub);}
+.jc-coll-more{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;}
+.jc-coll-card{position:relative;display:block;padding:0;border:none;background:none;cursor:pointer;border-radius:20px;overflow:hidden;text-align:left;}
+.jc-coll-card .jc-art{transition:transform .35s ease;}
+.jc-coll-card:hover .jc-art{transform:scale(1.03);}
+.jc-coll-card > span{position:absolute;left:16px;top:14px;z-index:3;font-size:11px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.85);}
+@media (max-width:1000px){ .jc-coll-body{grid-template-columns:minmax(0,1fr);} .jc-coll-more{grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media (max-width:760px){ .jc-coll-st{gap:18px;} .jc-coll-st dd{font-size:17px;} }
 
 /* 본문 */
 .jc-main{min-width:0;max-width:1200px;margin:0 auto;padding:36px 24px 0;display:flex;flex-direction:column;gap:44px;}   /* 12/20 다시 가운데 */
 .jc-chips{display:none;}
-.jc-greet{margin-bottom:-18px;}
+.jc-greet{margin-bottom:-18px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;}
+.jc-greet-go{flex:none;display:flex;align-items:center;gap:12px;padding:9px 12px 9px 9px;border:1px solid var(--jc-ln,#E6E6EE);border-radius:16px;background:#fff;cursor:pointer;color:inherit;font:inherit;text-align:left;transition:border-color .15s,box-shadow .15s;}
+.jc-greet-go:hover{border-color:var(--pt,#203BA1);box-shadow:0 6px 18px rgba(32,59,161,.10);}
+.jc-greet-d{display:grid;place-items:center;min-width:58px;height:40px;padding:0 10px;border-radius:11px;background:var(--pt,#203BA1);color:#fff;font-weight:900;font-size:16px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;}
+.jc-greet-go b{display:block;font-size:14.5px;font-weight:800;}
+.jc-greet-go em{display:block;margin-top:2px;font-style:normal;font-size:12px;color:var(--jc-sub);}
+@media (max-width:760px){ .jc-greet{flex-direction:column;align-items:stretch;gap:12px;} .jc-greet-go{align-self:flex-start;} }
 .jc-greet p{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--jc-sub);}
 .jc-greet h1{margin:0;font-size:clamp(24px,2.4vw,32px);font-weight:800;letter-spacing:-.035em;line-height:1.3;}
 .jc-greet h1 b{color:var(--pt,#203BA1);}
-.jc-top-row{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:20px;}
+.jc-top-row{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;}   /* 12/20 — 절기 카드를 빼서 배너 한 칸. 기록: minmax(0,1fr) 288px */
 .jc-mid-row{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:20px;align-items:start;}
 .jc-card{background:#fff;border-radius:24px;padding:24px;border:1px solid var(--jc-ln);}
 .jc-card-h{margin:0 0 14px;font-size:13px;font-weight:600;color:var(--jc-sub);}
@@ -1284,7 +1308,7 @@ html,body{overflow-anchor:none;}
 .jc-art.is-s::after{display:none;}
 
 /* ① 배너 */
-.jc-hero{position:relative;overflow:hidden;min-height:360px;border-radius:28px;color:#fff;display:grid;grid-template-columns:minmax(0,1fr) 290px;align-items:end;gap:20px;padding:36px;}
+.jc-hero{position:relative;overflow:hidden;min-height:360px;border-radius:28px;color:#fff;display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:end;gap:20px;padding:36px;}
 .jc-hero > .jc-art{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;}
 .jc-hero::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(10,10,25,.74) 0,rgba(10,10,25,.38) 50%,rgba(10,10,25,.12) 100%);}
 .jc-hero-tx{position:relative;z-index:2;max-width:520px;}
@@ -1385,7 +1409,16 @@ html,body{overflow-anchor:none;}
 .jc-pl-go{min-height:42px;}
 .jm-hsw.is-up{bottom:100px;bottom:calc(100px + env(safe-area-inset-bottom,0px));}
 
-/* C안 헤더 — 한 줄: 로고 · 분류 · 검색 · 장바구니 · 로그인 (12/20). 파란 서비스 띠와 둘째 줄은 숨김.
+/* C안 헤더 (12/20 6차) — A와 같은 세 줄 구조를 쓰고, 검색창 · 분류 버튼 모양만 C 카드 느낌으로 둥글게.
+   인광님: 한 줄 + 아래 검색은 영역이 어색하고 A 헤더가 안정적. 아래 slim 규칙은 지금 쓰지 않음(기록으로 둠) */
+.jm[data-skin="c"] .jm-hd{border-bottom:1px solid #E9E9F0;}
+.jm[data-skin="c"] .jm-srch-box{border:1.5px solid #DADDE6;border-radius:24px;background:#F6F6F9;}
+.jm[data-skin="c"] .jm-srch-box:hover{border-color:#C3C7D3;}
+.jm[data-skin="c"] .jm-srchwrap[data-open="1"] .jm-srch-box{border-color:var(--pt);background:#fff;}
+.jm[data-skin="c"] .jm-hd-r2{border-top-color:#EFEFF4;}
+.jm[data-skin="c"] .jm-gnb button[data-on="1"]{background:#EEF0FB;}
+@media (min-width:901px){ .jm[data-skin="c"] .jm-svc-in,.jm[data-skin="c"] .jm-hd-in,.jm[data-skin="c"] .jm-gnb{padding-left:24px;padding-right:24px;} } .jm[data-skin="c"] .jm-hd-ac{margin-left:auto;}   /* C 본문(1200 · 좌우 24)과 양쪽 끝을 맞춤 */
+/* 기록 — C안 헤더 한 줄: 로고 · 분류 · 검색 · 장바구니 · 로그인 (12/20 오전). 파란 서비스 띠와 둘째 줄은 숨김.
    기록: 12/19 저녁 3차 = 로고 · 검색 · 장바구니 · 로그인 + 분류는 왼쪽 메뉴 */
 .jm-hd[data-slim="1"]{border-bottom:1px solid #E9E9F0;box-shadow:none;}
 .jm-hd[data-slim="1"] .jm-svc,.jm-hd[data-slim="1"] .jm-hd-r2{display:none;}
@@ -1437,7 +1470,7 @@ html,body{overflow-anchor:none;}
 }
 @media (max-width:900px){
   .jc-main{padding:18px 16px 0;gap:32px;}
-  .jc-chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px -12px;padding:0 16px 2px;scrollbar-width:none;}
+  .jc-chips{display:none;}   /* 12/20 6차 — 헤더 분류 줄이 돌아와 겹침. 기록: 좁은 화면에서 가로로 넘기는 분류 칩 */
   .jc-chips::-webkit-scrollbar{display:none;}
   .jc-chips button{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--jc-ln);background:#fff;font-size:13.5px;font-weight:600;color:var(--jc-ink);cursor:pointer;}
   .jc-greet{margin-bottom:-12px;}
@@ -1489,6 +1522,47 @@ html,body{overflow-anchor:none;}
 .jc-dt-share .jm-share-bt{height:48px;padding:0 18px;border-radius:99px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;}
 
 .jc-dt-body{max-width:1200px;margin:0 auto;padding:28px 24px 0;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start;}
+.jc-dt2{padding-top:0;}
+.jc-dt2-in{max-width:1200px;margin:0 auto;padding:22px 24px 8px;}
+.jc-dt2-crumb{display:flex;align-items:center;gap:6px;margin-bottom:22px;font-size:13px;color:var(--jc-sub);}
+.jc-dt2-crumb button{border:none;background:none;padding:0;color:inherit;cursor:pointer;font:inherit;}
+.jc-dt2-crumb button:hover{color:var(--jc-ink);}
+.jc-dt2-top{display:grid;grid-template-columns:420px minmax(0,1fr);gap:48px;align-items:start;}
+.jc-dt2-l{position:sticky;top:96px;}
+.jc-dt2-l .jc-dt-art{width:100%;box-shadow:0 24px 48px rgba(16,18,35,.16);}
+.jc-dt2-pv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:14px;}
+.jc-dt2-pv .jc-bt{min-height:48px;white-space:nowrap;}
+.jc-dt2-pv .jc-bt.is-soft{background:#fff;border:1px solid var(--jc-ln);}
+.jc-dt2-pv .jc-bt.is-soft:hover{border-color:#C9CCD8;}
+.jc-dt2-k{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px;}
+.jc-dt2-k span{padding:4px 10px;border-radius:99px;background:#fff;border:1px solid var(--jc-ln);font-size:12px;font-weight:700;color:var(--jc-sub);}
+.jc-dt2-k span:first-child{background:var(--a);border-color:transparent;color:#fff;}
+.jc-dt2-hrow{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;}
+.jc-dt2-hrow h1{margin:0;font-size:clamp(30px,3.4vw,44px);font-weight:900;line-height:1.12;letter-spacing:-.04em;word-break:keep-all;}
+.jc-dt2-ic{flex:none;display:flex;align-items:center;gap:6px;margin-top:6px;}
+.jc-dt2-ic .jc-dt-ic{position:static;width:40px;height:40px;border-radius:50%;border:1px solid var(--jc-ln);background:#fff;color:var(--jc-ink);}
+.jc-dt2-by{display:flex;align-items:center;gap:8px;margin:12px 0 2px;font-size:15px;color:var(--jc-sub);}
+.jc-dt2-by button{border:none;background:none;padding:0;font:inherit;font-weight:700;color:var(--jc-ink);cursor:pointer;text-decoration:underline;text-decoration-color:rgba(16,18,35,.2);text-underline-offset:3px;}
+.jc-dt2-by i{font-style:normal;opacity:.5;}
+.jc-dt2-chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;list-style:none;margin:18px 0 20px;padding:0;}
+.jc-dt2-chips li{display:flex;flex-direction:column;gap:2px;padding:11px 12px;border-radius:14px;background:#fff;border:1px solid var(--jc-ln);}
+.jc-dt2-chips em{font-style:normal;font-size:11.5px;color:var(--jc-sub);}
+.jc-dt2-chips b{font-size:15px;font-weight:800;white-space:nowrap;}
+.jc-dt2-r > .jc-dt-desc{margin:0 0 16px;font-size:15.5px;line-height:1.75;}
+.jc-dt2-r .jc-dt-buy{margin-top:20px;padding:22px;border-radius:22px;background:#fff;border:1px solid var(--jc-ln);}
+.jc-dt2-r > .jm-prac,.jc-dt2-r > * + .jm-prac{margin-top:14px;}
+.jc-dt2-body{display:block;padding-top:36px;}
+.jc-dt2-body .jc-dt-main{display:flex;flex-direction:column;gap:20px;}
+@media (max-width:1100px){ .jc-dt2-top{grid-template-columns:340px minmax(0,1fr);gap:32px;} .jc-dt2-chips{grid-template-columns:repeat(3,minmax(0,1fr));} }
+@media (max-width:760px){
+  .jc-dt2-in{padding:14px 16px 0;}
+  .jc-dt2-top{grid-template-columns:minmax(0,1fr);gap:20px;}
+  .jc-dt2-l{position:static;}
+  .jc-dt2-l .jc-dt-art{max-width:240px;margin:0 auto;}
+  .jc-dt2-pv{grid-template-columns:1fr;}
+  .jc-dt2-hrow h1{font-size:30px;}
+  .jc-dt2-chips{grid-template-columns:repeat(3,minmax(0,1fr));}
+}
 .jc-dt-main{display:flex;flex-direction:column;gap:20px;min-width:0;}
 .jc-dt-two{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
 .jc-dt-sec .jc-sec-h{margin-bottom:14px;}
@@ -3504,7 +3578,7 @@ html,body{overflow-anchor:none;}
    ══════════════════════════════════════════════════════════ */
 
 /* 어느 폭에서도 가로로 삐져나가지 않게 하는 안전장치 */
-.jm{overflow-x:hidden;}
+.jm{overflow-x:hidden;overflow-x:clip;}   /* 12/20 — hidden은 머리(sticky)를 붙잡지 못해 머리가 같이 스크롤됐습니다. clip은 가로 넘침만 자르고 sticky를 살립니다 */
 .jm img,.jm svg{max-width:100%;}
 
 
@@ -5277,12 +5351,13 @@ function CollArt({ tone }) {
 /* ── 홈: 컬렉션 배너 ── */
 
 /* ── 컬렉션 상세 ── */
-function CollectionPage({ id, go, onOpen, onPreview, mag = false }) {
+function CollectionPage({ id, go, onOpen, onPreview, mag = false, skin = 'a' }) {
   const c = COLLECTIONS.find((x) => x.id === id) || COLLECTIONS[0];
   const sInfo = SEASON_INFO.find((x) => x.k === c.season);
   const sDays = sInfo && sInfo.date ? daysUntil(sInfo.date) : null;
   const items = c.ids.map((i) => PRODUCTS.find((p) => p.id === i)).filter(Boolean);
   const total = items.reduce((s2, p) => s2 + p.price, 0);
+  if (skin === 'c') return <JcCollection c={c} items={items} total={total} sDays={sDays} go={go} onOpen={onOpen} onPreview={onPreview} />;
 
   return (
     <>
@@ -6146,12 +6221,24 @@ function HomeD({ go, onOpen, onPreview, user, onMega }) {
             ))}
           </nav>
 
+          {/* 12/20 — 절기 카드를 빼고 절기는 인사말 줄에만. 절기를 끄면(또는 다가오는 절기가 없으면) 이 줄은 인사말만 남고
+             배너는 처음부터 전체 폭이라 빈 자리가 생기지 않습니다(인광님 의견).
+             기록: 12/19~12/20 오전 = 배너 오른쪽에 「다가오는 절기」 카드(D-98 · 남은 주 · 절기 악보 · 모두 보기) */}
           <header className="jc-greet">
-            <p>{user ? `${user.name}님, ${hello}` : hello}</p>
-            <h1>{next ? <>{next.k}까지 <b>{next.days}일</b>, 이번 주에 무엇을 연습할까요?</> : '이번 주에 무엇을 연습할까요?'}</h1>
+            <div>
+              <p>{user ? `${user.name}님, ${hello}` : hello}</p>
+              <h1>{next ? <>{next.k}까지 <b>{next.days}일</b>, 이번 주에 무엇을 연습할까요?</> : '이번 주에 무엇을 연습할까요?'}</h1>
+            </div>
+            {next && seasonN > 0 && (
+              <button className="jc-greet-go" onClick={() => go('season', next.k)}>
+                <span className="jc-greet-d">D-{next.days}</span>
+                <span><b>{next.k} 악보 {seasonN}곡</b><em>{next.d} · {next.w}주 남음</em></span>
+                <ChevronRight size={16} />
+              </button>
+            )}
           </header>
 
-          {/* ① 배너 + 절기 카드 */}
+          {/* ① 배너 — 전체 폭 */}
           <div className="jc-top-row">
             <section className="jc-hero">
               <JcArt p={picks[0]} size="xl" clef="treble" />
@@ -6173,19 +6260,6 @@ function HomeD({ go, onOpen, onPreview, user, onMega }) {
                   </li>
                 ))}
               </ol>
-            </section>
-            <section className="jc-card jc-count">
-              <p className="jc-card-h">{next ? '다가오는 절기' : '연중 예배'}</p>
-              {next ? (
-                <>
-                  <div className="jc-count-n"><b>D-{next.days}</b><span>{next.k}<em>{next.d}</em></span></div>
-                  {/* 12/19 — 진행 막대는 뺌(인광님 의견). 숫자 두 개만 나란히 */}
-                  <dl className="jc-count-s"><div><dt>남은 주</dt><dd>{next.w}주</dd></div><div><dt>절기 악보</dt><dd>{seasonN}곡</dd></div></dl>
-                  <button className="jc-bt is-soft" onClick={() => go('season', next.k)}>{next.k} 악보 모두 보기 <ChevronRight size={15} /></button>
-                </>
-              ) : (
-                <button className="jc-bt is-soft" onClick={() => go('list', '찬양곡')}>주일 예배 찬양 보기</button>
-              )}
             </section>
           </div>
 
@@ -6267,21 +6341,8 @@ function HomeD({ go, onOpen, onPreview, user, onMega }) {
         </main>
       </div>
 
-      {/* ⑤ 아래 미리듣기 바 — 지금 고른 곡 */}
-      {now && (
-        <div className="jc-player" role="region" aria-label="지금 고른 곡">
-          <button className="jc-pl-song" onClick={() => onOpen(now.id)}>
-            <JcArt p={now} size="s" /><span><b>{now.title}</b><em>{now.arr} · {now.voice}</em></span>
-          </button>
-          <div className="jc-pl-ctl">
-            <button aria-label="이전 곡" onClick={() => step(-1)}><SkipBack size={17} /></button>
-            <button className="is-main" data-listen aria-label={`${now.title} 미리듣기`} onClick={() => listen(now)}><Play size={17} fill="currentColor" /></button>
-            <button aria-label="다음 곡" onClick={() => step(1)}><SkipForward size={17} /></button>
-          </div>
-          <div className="jc-pl-bar"><span>0:00</span><i /><span>{now.dur}</span></div>
-          <button className="jc-bt is-ink jc-pl-go" onClick={() => onOpen(now.id)}>악보 보기 · {won(now.price)}</button>
-        </div>
-      )}
+      {/* 12/20 — 아래 미리듣기 바는 뺐습니다(인광님). 듣기는 곡마다의 ▶ 버튼 → 미리보기 창에서.
+         기록: 12/19~12/20 오전 = 화면 아래 가운데 고정 바(지금 고른 곡 · 이전/재생/다음 · 악보 보기) */}
     </div>
   );
 }
@@ -6290,7 +6351,7 @@ function HomeD({ go, onOpen, onPreview, user, onMega }) {
 /* 홈 시안 전환 — 회의에서 A · B · C를 바꿔 보기 위한 시안 전용 버튼입니다(실제 서비스에는 없음) */
 function HomeSwitch({ v, set }) {
   return (
-    <div className={`jm-hsw${v === 'c' ? ' is-up' : ''}`} role="group" aria-label="홈 시안 전환">
+    <div className="jm-hsw" role="group" aria-label="홈 시안 전환">
       <span>홈 시안</span>
       {/* 서점형(옛 B)은 분위기가 맞지 않아 뺐고, 매거진형(옛 C)을 B로 부릅니다(2026.11). 서점형은 ?home=store 로만 */}
       {[['a', 'A 카탈로그형'], ['b', 'B 매거진형'], ['c', 'C 플레이어형']].map(([k, n]) => (
@@ -7763,6 +7824,81 @@ const Badges = ({ list }) => !list.length ? null : (
   <span className="jm-bd">{list.map((b) => <i key={b} data-k={b}>{b}</i>)}</span>
 );
 
+/* C안 곡 한 줄 — 상세(같은 곡집 · 편곡자) · 컬렉션 수록곡이 같이 씀 (12/20) */
+function JcTrack({ x, i, on = false, onOpen, onPreview }) {
+  return (
+    <li data-on={on ? '1' : '0'}>
+      <span className="jc-tr-no">{i + 1}</span>
+      <button className="jc-tr-main" onClick={() => (on ? window.scrollTo?.({ top: 0, behavior: 'smooth' }) : onOpen && onOpen(x.id))}>
+        <JcArt p={x} size="s" /><span><b>{x.title}</b><em><code className="jm-cd">{x.code}</code>{x.arr} · {LEVELS[x.level]}</em></span>
+      </button>
+      <span className="jc-tr-v">{x.voice}</span>
+      <span className="jc-tr-p">{won(x.price)}</span>
+      <button className="jc-tr-play" data-listen onClick={() => onPreview({ ...x, _play: true })} aria-label={`${x.title} 미리듣기`}><Play size={13} fill="currentColor" /></button>
+    </li>
+  );
+}
+
+/* ── C안 컬렉션 (12/20 6차) ── 홈 배너와 같은 둥근 곡 색 배너(왼쪽 글 · 오른쪽 수록곡 재생 목록) + 고른 이유 카드 + 수록곡 줄 목록 + 다른 컬렉션 그림 카드.
+   상세에서 띠를 뺐으므로, 위 배너는 「모아 보는 화면」(분류 · 컬렉션)에만 남습니다 */
+function JcCollection({ c, items, total, sDays, go, onOpen, onPreview }) {
+  return (
+    <div className="jc jc-coll">
+      <main className="jc-main">
+        <nav className="jc-dt2-crumb" aria-label="위치" style={{ marginBottom: -28 }}>
+          <button onClick={() => go('home')}>홈</button><ChevronRight size={13} /><span>컬렉션</span><ChevronRight size={13} /><span>{c.ko}</span>
+        </nav>
+        <section className="jc-hero jc-coll-hero">
+          {items[0] && <JcArt p={items[0]} size="xl" clef="treble" />}
+          <div className="jc-hero-tx">
+            <p className="jc-eyebrow">COLLECTION · {c.en}</p>
+            <h1 className="jc-coll-h">{c.ko}</h1>
+            <p className="jc-hero-lead">{c.lead}</p>
+            <dl className="jc-coll-st">
+              <div><dt>수록곡</dt><dd>{items.length}곡</dd></div>
+              <div><dt>모두 담으면</dt><dd>{won(total)}</dd></div>
+              {sDays !== null && sDays >= 0 ? <div><dt>{c.season}까지</dt><dd>D-{sDays}</dd></div> : <div><dt>절기</dt><dd>{c.season}</dd></div>}
+            </dl>
+            {items[0] && (
+              <div className="jc-hero-acts">
+                <button className="jc-bt is-lime" data-listen onClick={() => onPreview({ ...items[0], _play: true })}><Play size={16} fill="currentColor" />첫 곡부터 듣기</button>
+              </div>
+            )}
+          </div>
+          {/* 수록곡 목록은 바로 아래 「담긴 N곡」 카드에 있어 배너 안에는 두지 않습니다(홈 배너와 다른 점) */}
+        </section>
+
+        <div className="jc-coll-body">
+          <section className="jc-card">
+            <header className="jc-sec-h"><div><p className="jc-sec-k">ABOUT</p><h2>이렇게 골랐습니다</h2></div></header>
+            <p className="jc-dt-p jc-coll-why">{c.body}</p>
+          </section>
+          <section className="jc-card">
+            <header className="jc-sec-h"><div><p className="jc-sec-k">TRACKS</p><h2>담긴 {items.length}곡</h2></div>
+              <span className="jc-coll-sum">낱곡으로 필요한 것만 고르셔도 됩니다</span></header>
+            <ol className="jc-tracks jc-dt-tracks">{items.map((x, i) => <JcTrack key={x.id} x={x} i={i} onOpen={onOpen} onPreview={onPreview} />)}</ol>
+          </section>
+        </div>
+
+        <section className="jc-sec">
+          <header className="jc-sec-h"><div><p className="jc-sec-k">MORE</p><h2>다른 컬렉션</h2></div></header>
+          <div className="jc-coll-more">
+            {COLLECTIONS.filter((x) => x.id !== c.id).map((x) => {
+              const first = songsOf(x.ids)[0];
+              return (
+                <button key={x.id} className="jc-coll-card" onClick={() => go('collection', x.id)}>
+                  {first && <JcArt p={first} label={x.ko} sub={`${x.ids.length}곡 · ${x.season}`} />}
+                  <span>{x.en}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
 /* ── C안 목록 조각 (12/20) ── 곡 그림 카드 · 분류 띠 */
 function JcCard({ p, onOpen, onPreview }) {
   return (
@@ -8285,64 +8421,63 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
   function renderDetailC() {
     const [ta, tb, tc] = jcTone(p);
     const arrSongs = PRODUCTS.filter((x) => x.arr === p.arr);
-    const Track = ({ x, i }) => (
-      <li data-on={x.id === p.id ? '1' : '0'}>
-        <span className="jc-tr-no">{i + 1}</span>
-        <button className="jc-tr-main" onClick={() => (x.id === p.id ? window.scrollTo?.({ top: 0, behavior: 'smooth' }) : onOpen && onOpen(x.id))}>
-          <JcArt p={x} size="s" /><span><b>{x.title}</b><em><code className="jm-cd">{x.code}</code>{x.arr} · {LEVELS[x.level]}</em></span>
-        </button>
-        <span className="jc-tr-v">{x.voice}</span>
-        <span className="jc-tr-p">{won(x.price)}</span>
-        <button className="jc-tr-play" data-listen onClick={() => onPreview({ ...x, _play: true })} aria-label={`${x.title} 미리듣기`}><Play size={13} fill="currentColor" /></button>
-      </li>
-    );
+    const Track = ({ x, i }) => <JcTrack x={x} i={i} on={x.id === p.id} onOpen={onOpen} onPreview={onPreview} />;
     return (
-      <div className="jc-dt" style={{ '--a': ta, '--b': tb, '--c': tc }}>
-        <section className="jc-dt-band">
-          <div className="jc-dt-band-in">
-            <nav className="jc-dt-crumb" aria-label="위치">
-              <button onClick={() => go('home')}>홈</button><ChevronRight size={13} />
-              <button onClick={() => go('list', p.cat)}>{p.cat}</button><ChevronRight size={13} />
-              {hasBook(p) ? <button onClick={() => go('book', p.book)}>{p.book}</button> : <span>낱곡</span>}
-            </nav>
-            <div className="jc-dt-top">
+      <div className="jc-dt jc-dt2" style={{ '--a': ta, '--b': tb, '--c': tc }}>
+        {/* 12/20 6차 — 위의 곡 색 띠(배너)를 없애고 A 상세처럼 「왼쪽 그림 · 오른쪽 정보와 구매」 두 칸으로.
+           인광님: 분류 화면(목록) 위 배너와 상세 위 배너가 비슷해 보임. 곡 색은 왼쪽 그림에만 남깁니다.
+           기록: 12/20 오전 = 화면 폭 전체의 곡 색 띠(그림 · 흰 큰 제목 · 유리 칩) + 아래 카드 본문 + 오른쪽 따라오는 구매 카드 */}
+        <div className="jc-dt2-in">
+          <nav className="jc-dt2-crumb" aria-label="위치">
+            <button onClick={() => go('home')}>홈</button><ChevronRight size={13} />
+            <button onClick={() => go('list', p.cat)}>{p.cat}</button><ChevronRight size={13} />
+            {hasBook(p) ? <button onClick={() => go('book', p.book)}>{p.book}</button> : <span>낱곡</span>}
+          </nav>
+          <div className="jc-dt2-top">
+            <div className="jc-dt2-l">
               <button className="jc-dt-art" onClick={() => onPreview(p)} aria-label={`${p.title} 악보 미리보기`}>
                 <JcArt p={p} size="l" />
                 <span className="jc-dt-art-ov"><Search size={15} /> 실제 악보 {openLabel(p)} 미리보기</span>
               </button>
-              <div className="jc-dt-info">
-                <p className="jc-dt-k">{[use && use.t, p.cat, ...(p.badges || [])].filter(Boolean).join(' · ')}</p>
-                <h1>{p.title}</h1>
-                <CodeTag p={p} className="jm-code is-glass" />
-                <p className="jc-dt-by">
-                  {hasBook(p) ? <button onClick={() => go('book', p.book)}>{p.book}</button> : <span>낱곡</span>}
-                  <i>·</i><button onClick={() => onArranger(p.arr)}>{p.arr}</button>
-                </p>
-                <ul className="jc-dt-chips">
-                  {[['편성', p.voice], ['반주', p.acc], ['난이도', LEVELS[p.level]], ['조성', p.key], ['연주', p.dur], ['분량', `${p.pages}면`]].map(([k, v]) => (
-                    <li key={k}><em>{k}</em><b>{v}</b></li>
-                  ))}
-                </ul>
-                <div className="jc-dt-acts">
-                  <button className="jc-bt is-lime" data-listen onClick={() => onPreview({ ...p, _play: true })}><Play size={16} fill="currentColor" />들어보기</button>
-                  <button className="jc-bt is-glass" onClick={() => onPreview(p)}><Search size={15} />{openLabel(p)} 미리보기 · 전체 {p.pages}면</button>
-                  <WishButton p={p} className="jc-dt-ic" size={18} />
-                  <span className="jc-dt-share"><ShareButton p={p} /></span>
-                </div>
+              <div className="jc-dt2-pv">
+                <button className="jc-bt is-ink" data-listen onClick={() => onPreview({ ...p, _play: true })}><Play size={15} fill="currentColor" />들어보기</button>
+                <button className="jc-bt is-soft" onClick={() => onPreview(p)}><Search size={15} />{openLabel(p)} 미리보기 · 전체 {p.pages}면</button>
               </div>
             </div>
-          </div>
-        </section>
-
-        <div className="jc-dt-body">
-          <main className="jc-dt-main">
-            <section className="jc-card jc-dt-sec">
-              <header className="jc-sec-h"><div><p className="jc-sec-k">ABOUT</p><h2>이 곡은</h2></div></header>
+            <div className="jc-dt2-r">
+              <p className="jc-dt2-k">{[use && use.t, p.cat, ...(p.badges || [])].filter(Boolean).map((t) => <span key={t}>{t}</span>)}</p>
+              <div className="jc-dt2-hrow">
+                <h1>{p.title}</h1>
+                <div className="jc-dt2-ic"><ShareButton p={p} /></div>   {/* 관심 담기는 구매 카드 안에 이미 있어 위에는 공유만 */}
+              </div>
+              <p className="jc-dt2-by">
+                {hasBook(p) ? <button onClick={() => go('book', p.book)}>{p.book}</button> : <span>낱곡</span>}
+                <i>·</i><button onClick={() => onArranger(p.arr)}>{p.arr}</button>
+              </p>
+              <CodeTag p={p} />
+              <ul className="jc-dt2-chips">
+                {[['편성', p.voice], ['반주', p.acc], ['난이도', LEVELS[p.level]], ['조성', p.key], ['연주', p.dur], ['분량', `${p.pages}면`]].map(([k, v]) => (
+                  <li key={k}><em>{k}</em><b>{v}</b></li>
+                ))}
+              </ul>
               <p className="jc-dt-desc">{p.desc}</p>
               {X_rng}
               {X_bib}
               {X_ly}
-            </section>
+              <div className="jc-dt-buy">
+                <div className="jc-dt-price"><span>1부</span><b>{won(p.price)}</b></div>
+                {X_buy}
+                <div ref={buyRef} aria-hidden="true" />
+                {X_assure}
+              </div>
+              {X_prac}
+            </div>
+          </div>
+        </div>
+
+        <div className="jc-dt-body jc-dt2-body">
+          <main className="jc-dt-main">
+            {/* 12/20 6차 — 곡 설명 · 음역 · 성경 · 가사는 위 오른쪽 칸으로 옮김(A 상세와 같은 자리) */}
 
             <div className="jc-dt-two">
               <section className="jc-card jc-dt-sec">
@@ -8405,15 +8540,6 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
             </section>
           </main>
 
-          <aside className="jc-dt-side">
-            <div className="jc-dt-buy">
-              <div className="jc-dt-price"><span>1부</span><b>{won(p.price)}</b><em>{p.code}</em></div>
-              {X_buy}
-              <div ref={buyRef} aria-hidden="true" />
-              {X_assure}
-            </div>
-            {X_prac}
-          </aside>
         </div>
         {X_buybar}
       </div>
@@ -9986,7 +10112,7 @@ export default function JoongangArtDigitalSheet() {
           20부를 담아도 '20'이 아니라 '1'이어야 지휘자가 이해합니다 */}
       <TopBar go={go} user={user} cartN={cart.length} wishN={wish.length}
         cat={cat} season={season} book={book} view={view} mega={mega} setMega={setMega}
-        slim={homeV === 'c'}
+        slim={false}   /* 12/20 — C도 A와 같은 헤더 구조(서비스 띠 · 로고+검색 · 분류 줄). 기록: 12/20 오전까지 C는 slim(한 줄 + 아래 검색) */
         onSearch={(t) => { setQ(t); go('search'); }}
         onOpenId={(id) => { setOpenId(id); go('detail'); }}
         onLogin={() => setLogin(() => () => { if (view === 'home') go('library'); })}
@@ -10007,7 +10133,7 @@ export default function JoongangArtDigitalSheet() {
       {view === 'book' && <BookPage book={book} go={go} onPreview={setPreview}
         onAddMany={addMany} user={user}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
-      {view === 'collection' && <CollectionPage id={coll} go={go} onPreview={setPreview} mag={homeV === 'b'}
+      {view === 'collection' && <CollectionPage id={coll} go={go} onPreview={setPreview} mag={homeV === 'b'} skin={homeV === 'c' ? 'c' : 'a'}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
       {view === 'search' && <SearchPage q={q} setQ={setQ} go={go} onPreview={setPreview}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
