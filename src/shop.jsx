@@ -429,6 +429,71 @@ async function api(method, path, body, headers = {}) {
 }
 const idemKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 /* 서버가 준 주소로 파일 받기 — 화면은 그대로 두고 저장만 됩니다(주소는 10분 뒤 만료) */
+/* ── 서버 없는 시안에서도 진짜 PDF 파일을 (12/20) ──
+   전에는 서버가 없으면 「PDF 다운로드」가 인쇄 창(HTML 화면)을 열었습니다. 이제 인쇄용으로 그려 둔 악보 면을 그림으로 옮겨
+   여는 암호를 건 PDF로 만들어 다운로드합니다. jsPDF는 누를 때만 불러옵니다(첫 화면 무게 그대로).
+   ※ 시안 PDF의 암호는 jsPDF가 지원하는 옛 방식(RC4)이라 시연용입니다. 실서비스는 서버가 qpdf로 AES-256 암호를 겁니다(server/src/pdf.mjs) */
+const JSPDF_SRC = ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'];
+let jsPdfP = null;
+function loadJsPdf() {
+  if (typeof window !== 'undefined' && window.jspdf) return Promise.resolve(window.jspdf);
+  if (jsPdfP) return jsPdfP;
+  const one = (src) => new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.async = true;
+    el.onload = () => (window.jspdf ? ok(window.jspdf) : no(new Error('load'))); el.onerror = () => { el.remove(); no(new Error('load')); }; document.head.appendChild(el); });
+  jsPdfP = JSPDF_SRC.reduce((pr, src) => pr.catch(() => one(src)), Promise.reject(new Error('start')))
+    .catch(() => { jsPdfP = null; throw new Error('PDF를 만드는 도구를 불러오지 못했습니다 — 인터넷 연결을 확인하고 다시 눌러 주세요'); });
+  return jsPdfP;
+}
+/** 악보 면(SVG) → 흰 바탕 캔버스. scale 3 ≈ 인쇄용 해상도 */
+function svgToCanvas(svg, scale = 3) {
+  return new Promise((ok, no) => {
+    const vb = svg.viewBox.baseVal; const w = vb.width || 420; const h = vb.height || 594;
+    const c0 = svg.cloneNode(true); c0.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c0.setAttribute('width', w); c0.setAttribute('height', h);
+    c0.removeAttribute('class'); c0.removeAttribute('style');
+    const img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'); c.width = w * scale; c.height = h * scale; const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); ok(c); };
+    img.onerror = () => no(new Error('악보 면을 그리지 못했습니다'));
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(c0))}`;
+  });
+}
+/** 묶음 표지 한 장 — 화면의 표지(HTML)를 캔버스에 같은 내용으로 */
+function coverCanvas({ title, sub, rows, foot }) {
+  const c = document.createElement('canvas'); c.width = 1260; c.height = 1782; const g = c.getContext('2d');
+  const F = (w, px) => `${w} ${px}px "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#203BA1'; g.font = F(700, 22); g.fillText('JOONGANG ART · DIGITAL SHEET MUSIC', 120, 190);
+  g.fillStyle = '#12292D'; g.font = F(800, 72); g.fillText(title, 120, 300);
+  g.fillStyle = '#5B6B6E'; g.font = F(500, 28); g.fillText(sub, 120, 360);
+  g.strokeStyle = '#E3E7E8'; g.lineWidth = 2;
+  rows.forEach((r, i) => { const y = 470 + i * 78; g.beginPath(); g.moveTo(120, y - 48); g.lineTo(1140, y - 48); g.stroke();
+    g.fillStyle = '#9AA7A9'; g.font = F(700, 26); g.fillText(String(i + 1).padStart(2, '0'), 120, y);
+    g.fillStyle = '#12292D'; g.font = F(700, 32); g.fillText(r[0], 190, y);
+    g.fillStyle = '#5B6B6E'; g.font = F(500, 26); g.textAlign = 'right'; g.fillText(r[1], 1140, y); g.textAlign = 'left'; });
+  g.fillStyle = '#5B6B6E'; g.font = F(500, 24); foot.forEach((t, i) => g.fillText(t, 120, 1560 + i * 40));
+  return c;
+}
+/** 인쇄 레이어(.jm-print)의 면을 순서대로 A4 PDF로 — 여는 암호를 걸고, 인쇄만 허용 */
+async function saveScorePdf({ root, password, filename, cover }) {
+  const { jsPDF } = await loadJsPdf();
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true,
+    encryption: { userPassword: password, ownerPassword: `${password}-JA-owner`, userPermissions: ['print'] } });
+  let first = true;
+  for (const pg of root.querySelectorAll('.jm-print-pg')) {
+    const svg = pg.querySelector('svg.jm-scorepage');
+    const c = svg ? await svgToCanvas(svg) : cover ? coverCanvas(cover) : null;
+    if (!c) continue;
+    if (!first) doc.addPage(); first = false;
+    doc.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+  }
+  doc.setProperties({ title: filename.replace(/\.pdf$/, ''), author: '중앙아트 J&A MUSIC', creator: '중앙아트 디지털 악보 (시안)' });
+  /* 파일 이름을 확실히 붙이려고 직접 내려받습니다(아이패드 Safari 포함) */
+  const url = URL.createObjectURL(doc.output('blob'));
+  const a = document.createElement('a'); a.href = url; a.download = filename; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 function fetchFile(url, newTab) { if (newTab) { window.open(url, '_blank', 'noopener'); return; } const a = document.createElement('a'); a.href = url; document.body.appendChild(a); a.click(); a.remove(); }
 /* 서버 주문 → 화면이 쓰는 모양 */
 function ordersFromApi(list, buyer) {
@@ -8904,6 +8969,7 @@ function DownModal({ r, onClose, onIssued, onError }) {
   /* 수록 곡 목록 한 장은 보관용입니다. 25부를 인쇄하면 이 장도 25장이 나오므로,
      단원에게 나눠 줄 때는 빼실 수 있게 합니다 (2026.11). */
   const [cover, setCover] = useState(true);
+  const printRef = useRef(null);   /* PDF로 옮길 인쇄용 면 */
   /* 칸타타 연주 때 자막을 같은 순서로 — 가사가 있는 곡만 한 TXT로 이어 줍니다 (2026.11) */
   const lyList = (list || []).map((x) => x.p).filter((x) => lyricsOf(x));
   const [withLy, setWithLy] = useState(true);
@@ -8996,15 +9062,23 @@ function DownModal({ r, onClose, onIssued, onError }) {
             실제 서비스에서 두 버튼은 다릅니다 —
             다운로드: 서버가 워터마크를 찍은 PDF를 만들어 '파일로' 내려보냅니다(저장됨).
             바로 인쇄: 같은 사본을 만들어 '인쇄 창'으로 바로 보냅니다(저장 안 됨).
-            시안은 서버가 없어 둘 다 인쇄 창이 열리므로, 다운로드에는 만드는 단계를 보여 줍니다. */}
+            12/20부터 시안도 다운로드는 진짜 PDF 파일(여는 암호 걸림)을 내려받습니다. 바로 인쇄만 인쇄 창. */}
         <div className="jm-md-acts">
           <button className="jm-bt" disabled={making} onClick={() => { if (live) { issue('print'); return; } saveLy(); window.print(); }}>
             <Printer size={15} /> 바로 인쇄
           </button>
           <button className="jm-bt jm-bt-main" disabled={making} onClick={() => {
             if (live) { issue('pdf'); return; }
+            /* 12/20 — 서버 없는 시안도 진짜 PDF 파일(여는 암호 걸림)을 내려받습니다. 기록: 전에는 인쇄 창(window.print)을 열었음 */
             setMaking(true); saveLy();
-            setTimeout(() => { setMaking(false); window.print(); }, 1100);
+            const safe = (t) => String(t).replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim();
+            const name = list ? `중앙아트_묶음악보_${list.length}곡_${r.no}.pdf` : `중앙아트_${safe(r.p.title)}_${r.no}.pdf`;
+            const coverInfo = list && cover ? { title: `묶음 악보 ${list.length}곡`, sub: `${r.buyer}님 · 주문 ${[...new Set(list.map((x) => x.no))].join(' · ')}`,
+              rows: list.map((x) => [x.p.title, `${x.p.pages}면 · ${x.qty}부`]),
+              foot: ['쪽번호는 곡마다 1면부터 다시 시작합니다. 곡마다 구입하신 부수가 각 면 하단에 인쇄됩니다.', '구입하신 부수만큼 인쇄해 사용하시고, 파일 자체는 전달하지 말아 주세요.'] } : null;
+            saveScorePdf({ root: printRef.current, password: pdfPwOf(r.no), filename: name, cover: coverInfo })
+              .then(() => onIssued?.({ offline: true }), (e) => onError?.(e.message))
+              .finally(() => setMaking(false));
           }}>
             {making ? <>악보를 만들고 있습니다…</> : <><Download size={15} /> PDF 다운로드</>}
           </button>
@@ -9013,16 +9087,15 @@ function DownModal({ r, onClose, onIssued, onError }) {
           <b>실제 서비스에서 두 버튼은 다릅니다.</b> <b>PDF 다운로드</b>는 워터마크를 찍은 파일이
           다운로드 폴더에 <b>저장</b>되고, <b>바로 인쇄</b>는 저장하지 않고 인쇄 창만 엽니다.
           발급 기록과 회차는 <b>둘 다 똑같이</b> 남습니다.<br />
-          시안은 서버가 없어 두 버튼 모두 인쇄 창이 열립니다 —
-          그 창에서 <b>‘PDF로 저장’</b>을 고르시면 실제로 받으실 파일과 같은 모양입니다.<br />
-          <b>인쇄 창에서 ‘머리글 및 바닥글’은 꺼 주세요.</b> 켜져 있으면 악보 위아래에
-          날짜와 인터넷 주소가 같이 찍힙니다. (실제 서비스에서 받으시는 PDF 파일에는 찍히지 않습니다.)
+          시안에서도 <b>PDF 다운로드</b>를 누르면 여는 암호가 걸린 <b>PDF 파일</b>이 내려받아집니다 — 파일을 열면 위의 암호를 묻습니다.
+          (시안 파일은 악보를 그림으로 담아 글자 선택이 안 되고, 암호도 시연용 방식입니다. 실제 서비스는 서버가 더 강한 암호(AES-256)를 겁니다.)<br />
+          <b>바로 인쇄</b>의 인쇄 창에서는 <b>‘머리글 및 바닥글’을 꺼 주세요.</b> 켜져 있으면 악보 위아래에 날짜와 인터넷 주소가 같이 찍힙니다.
         </p>
       </div>
 
       {/* 인쇄 전용 레이어 — 화면에는 나오지 않고 인쇄할 때만 나타납니다.
           워터마크는 1면이 아니라 모든 면에 찍힙니다. */}
-      <div className="jm-print" aria-hidden="true">
+      <div className="jm-print" aria-hidden="true" ref={printRef}>
         {/* 묶음 표지 — 맨 앞 한 장. 관리자 기본 설정 > 묶어 받기에서 끌 수 있습니다 */}
         {list && cover && (
           <div className="jm-print-pg">
@@ -9592,7 +9665,7 @@ export default function JoongangArtDigitalSheet() {
         <PreviewModal p={preview} onClose={() => setPreview(null)}
           onBuy={(prod) => { setOpenId(prod.id); go('detail'); }} />
       )}
-      {down && <DownModal r={down} onClose={() => setDown(null)} onIssued={() => { setToast({ msg: `파일을 만들었습니다 — 여는 암호는 ${pdfPwOf(down.no)}입니다.` }); reloadOrders(); }} onError={(m) => setToast({ msg: m })} />}
+      {down && <DownModal r={down} onClose={() => setDown(null)} onIssued={(d) => { setToast({ msg: `파일을 만들었습니다 — 여는 암호는 ${pdfPwOf(down.no)}입니다.` }); if (!d?.offline) reloadOrders(); }} onError={(m) => setToast({ msg: m })} />}
     </div>
     </WishCtx.Provider>
   );
