@@ -1186,22 +1186,21 @@ html,body{overflow-anchor:none;}
 .jc-bt.is-soft{width:100%;background:#F4F1FB;color:var(--jc-ink);border-color:#E6E1F4;}
 .jc-bt.is-soft:hover{background:#ECE6FB;}
 
-/* 추상 그림 — 곡마다 색 · 모양이 다릅니다 */
-.jc-art{position:relative;overflow:hidden;aspect-ratio:1;border-radius:20px;background:color-mix(in srgb,var(--c) 45%,#fff);isolation:isolate;}
-.jc-blob{position:absolute;inset:10%;border-radius:42% 58% 63% 37% / 45% 38% 62% 55%;
-  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.85) 0,rgba(255,255,255,0) 26%),conic-gradient(from var(--r),var(--a),var(--b),var(--c),var(--a));
-  animation:jcMorph var(--d) ease-in-out infinite alternate;}
-.jc-staff{position:absolute;inset:0;width:100%;height:100%;z-index:1;}
-.jc-staff path{fill:none;stroke:#fff;stroke-width:.9;opacity:.55;vector-effect:non-scaling-stroke;}
-.jc-art-t{position:absolute;left:16px;right:16px;top:14px;z-index:2;color:#fff;font-size:17px;font-weight:800;line-height:1.2;letter-spacing:-.02em;text-shadow:0 2px 12px rgba(0,0,0,.35);word-break:keep-all;}
+/* 입체 음자리표 그림 — 곡마다 색 · 기울기가 다릅니다 */
+.jc-art{position:relative;overflow:hidden;aspect-ratio:1;border-radius:20px;isolation:isolate;
+  background:radial-gradient(circle at 62% 58%,rgba(255,255,255,.85) 0,rgba(255,255,255,0) 46%),linear-gradient(150deg,color-mix(in srgb,var(--c) 55%,#fff),color-mix(in srgb,var(--a) 30%,#fff));}
+.jc-clef{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
+.jc-floor{fill:color-mix(in srgb,var(--b) 70%,#000);opacity:.35;}
+.jc-float{transform-box:fill-box;transform-origin:50% 60%;transform:rotate(var(--tilt));animation:jcFloat var(--d) ease-in-out infinite alternate;}
+@keyframes jcFloat{0%{transform:translateY(0) rotate(var(--tilt));}100%{transform:translateY(-5px) rotate(calc(var(--tilt) * -1));}}
+@media (prefers-reduced-motion:reduce){.jc-float{animation:none;}}
+/* 그림 위 곡명 — 짙은 윤곽 + 그림자로 밝은 그림 위에서도 읽힙니다 (12/19 인광님 의견) */
+.jc-art-t{position:absolute;left:14px;right:14px;top:12px;z-index:2;color:#fff;font-size:17px;font-weight:900;line-height:1.2;letter-spacing:-.02em;word-break:keep-all;
+  --o:color-mix(in srgb,var(--b) 85%,#000);
+  text-shadow:-1.5px -1.5px 0 var(--o),1.5px -1.5px 0 var(--o),-1.5px 1.5px 0 var(--o),1.5px 1.5px 0 var(--o),0 -1.5px 0 var(--o),0 1.5px 0 var(--o),-1.5px 0 0 var(--o),1.5px 0 0 var(--o),0 4px 14px rgba(0,0,0,.35);}
 .jc-art.is-s{width:44px;flex:none;border-radius:12px;}
-.jc-art.is-s .jc-staff{display:none;}
-.jc-art.is-xl{border-radius:44% 56% 52% 48% / 50% 44% 56% 50%;background:transparent;}
-.jc-art.is-xl .jc-blob{inset:0;}
-@keyframes jcMorph{
-  0%{border-radius:42% 58% 63% 37% / 45% 38% 62% 55%;transform:rotate(0deg) scale(1);}
-  100%{border-radius:61% 39% 44% 56% / 58% 52% 48% 42%;transform:rotate(24deg) scale(1.04);}}
-@media (prefers-reduced-motion:reduce){.jc-blob{animation:none;}}
+.jc-art.is-xl{background:none;overflow:visible;aspect-ratio:1;}
+.jc-art.is-xl .jc-floor{opacity:.55;}
 
 /* ① 배너 */
 .jc-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1.1fr .9fr;align-items:center;min-height:300px;padding:36px 40px;border-radius:30px;
@@ -5694,16 +5693,54 @@ const JC_TONES = {
 };
 const jcTone = (p) => JC_TONES[p && p.cover] || JC_TONES.green;
 
-function JcArt({ p, label, size = 'm' }) {
+/* 음자리표 모양 — Noto Music(SIL Open Font License 1.1, © The Noto Project Authors)의 글리프 윤곽을 그대로 옮겼습니다.
+   글꼴 좌표(위가 +)라 그릴 때 위아래를 뒤집습니다 */
+const JC_CLEF = {
+  treble: { d: 'M314 801Q300 854 291.0 906.0Q282 958 282 1012Q282 1059 288.5 1100.5Q295 1142 307 1177Q320 1217 341.0 1252.5Q362 1288 385.5 1311.0Q409 1334 427 1334Q451 1334 493 1249Q514 1206 524.0 1156.0Q534 1106 534 1049Q534 978 515.0 907.5Q496 837 459.5 775.0Q423 713 372 666L407 498Q422 500 432.0 501.0Q442 502 447 502Q508 502 556.0 467.5Q604 433 632.5 377.0Q661 321 661 254Q661 177 621.5 115.5Q582 54 503 25Q508 8 532 -117Q538 -147 541.0 -164.5Q544 -182 545.0 -195.0Q546 -208 546 -225Q546 -275 521.5 -314.5Q497 -354 455.5 -376.0Q414 -398 363 -398Q311 -398 271.0 -378.5Q231 -359 208.0 -324.5Q185 -290 185 -245Q185 -197 211.5 -165.0Q238 -133 287 -133Q329 -133 355.5 -163.5Q382 -194 382 -236Q382 -272 357.0 -299.0Q332 -326 292 -326H282Q308 -365 364 -365Q433 -365 472.0 -320.0Q511 -275 511 -205Q511 -188 507.0 -159.5Q503 -131 493.0 -91.0Q483 -51 477.5 -25.0Q472 1 470 12Q436 2 390 2Q304 2 222 52Q142 102 96.0 184.0Q50 266 50 361Q50 451 91.0 530.0Q132 609 192.5 675.0Q253 741 314 801ZM341 826Q364 838 390.0 870.5Q416 903 440.0 945.0Q464 987 479.0 1029.5Q494 1072 494 1106Q494 1142 483.0 1163.0Q472 1184 445 1184Q421 1184 398.5 1162.0Q376 1140 358.5 1103.5Q341 1067 331.0 1022.0Q321 977 321 930Q321 898 327.5 872.0Q334 846 341 826ZM495 55Q593 97 593 227Q593 270 571.0 305.5Q549 341 512.0 362.0Q475 383 429 383ZM398 379Q371 373 347.0 353.5Q323 334 308.5 306.5Q294 279 294 248Q294 223 307.0 196.5Q320 170 339 154Q352 142 365 136Q380 129 380 123Q380 120 370 117Q332 126 301.5 151.0Q271 176 253.5 211.5Q236 247 236 287Q236 330 253.5 370.0Q271 410 302.5 442.0Q334 474 374 490L345 641Q229 547 174.5 456.5Q120 366 120 277Q120 212 154.0 156.0Q188 100 247.0 65.5Q306 31 380 31Q400 31 420.5 35.0Q441 39 464 45Z', k: 0.088, cx: 355, cy: 468 },
+  bass: { d: 'M50 123Q216 231 288 301Q336 348 373.0 408.5Q410 469 431.5 536.0Q453 603 453 669Q453 728 435.0 773.5Q417 819 383.0 845.0Q349 871 302 871Q284 871 264.5 867.0Q245 863 224 855Q181 839 158.0 813.5Q135 788 135 765Q135 756 143.0 752.0Q151 748 158 748Q168 748 183 752Q190 754 196.5 755.0Q203 756 210 756Q248 756 272.0 733.5Q296 711 296 674Q296 638 266.0 612.0Q236 586 195 586Q146 586 111.0 617.0Q76 648 76 697Q76 756 109.0 802.0Q142 848 198.5 874.0Q255 900 324 900Q400 900 460.0 867.0Q520 834 555.5 776.5Q591 719 591 646Q591 551 538 464Q511 419 476.5 379.0Q442 339 389.0 297.5Q336 256 256.0 208.0Q176 160 57 101ZM687.0 809.0Q710 809 726.0 793.0Q742 777 742.0 754.0Q742 731 726.0 715.5Q710 700 687.0 700.0Q664 700 648.0 715.5Q632 731 632.0 754.0Q632 777 648.0 793.0Q664 809 687.0 809.0ZM687.0 589.0Q710 589 726.0 573.0Q742 557 742.0 534.0Q742 511 726.0 495.5Q710 480 687.0 480.0Q664 480 648.0 495.5Q632 511 632.0 534.0Q632 557 648.0 573.0Q664 589 687.0 589.0Z', k: 0.125, cx: 396, cy: 500 },
+};
+/* 곡마다 높은음자리표 · 낮은음자리표 — 총보 · 피아노 · 기악은 낮은음, 합창은 번호로 섞습니다 */
+const jcClef = (p) => (p && (p.cat === '오케스트레이션' || p.cat === '피아노' || p.id % 3 === 0) ? 'bass' : 'treble');
+
+/* 입체 음자리표 — 뒤로 겹친 두께 · 앞면 그라데이션 · 빛 받는 윗면 · 가장자리 빛 · 바닥 그림자 */
+function JcArt({ p, label, size = 'm', clef }) {
   const [a, b, c] = jcTone(p);
+  const uid = useId().replace(/:/g, '');
+  const kind = clef || jcClef(p); const g = JC_CLEF[kind];
   const seed = ((p && p.id) || 1) * 47;
+  const depth = size === 's' ? 5 : 11;
+  const X = size === 'xl' ? 100 : 112; const Y = size === 'xl' ? 102 : 116;
+  const k = g.k * (size === 'xl' ? 1.22 : 1);
+  const tr = `translate(${X - g.cx * k} ${Y + g.cy * k}) scale(${k} ${-k})`;
+  const shape = <path d={g.d} />;
   return (
-    <div className={`jc-art is-${size}`} style={{ '--a': a, '--b': b, '--c': c, '--r': `${seed % 360}deg`, '--d': `${12 + (seed % 7)}s` }} aria-hidden="true">
-      <i className="jc-blob" />
-      <svg className="jc-staff" viewBox="0 0 200 200" preserveAspectRatio="none">
-        {[0, 1, 2, 3, 4].map((k) => (
-          <path key={k} d={`M-10 ${92 + k * 7} C 50 ${62 + k * 7 + (seed % 30)}, 120 ${132 + k * 7 - (seed % 40)}, 210 ${96 + k * 7}`} />
-        ))}
+    <div className={`jc-art is-${size}`} style={{ '--a': a, '--b': b, '--c': c, '--d': `${6 + (seed % 4)}s`, '--tilt': `${(seed % 11) - 5}deg` }} aria-hidden="true">
+      <svg className="jc-clef" viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id={`${uid}f`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#fff" stopOpacity=".95" /><stop offset=".22" style={{ stopColor: 'var(--c)' }} />
+            <stop offset=".62" style={{ stopColor: 'var(--a)' }} /><stop offset="1" style={{ stopColor: 'var(--b)' }} />
+          </linearGradient>
+          <linearGradient id={`${uid}s`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style={{ stopColor: 'var(--a)' }} /><stop offset="1" style={{ stopColor: 'var(--b)' }} />
+          </linearGradient>
+          <radialGradient id={`${uid}h`} cx=".3" cy=".22" r=".55">
+            <stop offset="0" stopColor="#fff" stopOpacity=".9" /><stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </radialGradient>
+          <filter id={`${uid}b`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" /></filter>
+        </defs>
+        <ellipse className="jc-floor" cx={X + 10} cy={size === 'xl' ? 186 : 184} rx={size === 'xl' ? 60 : 46} ry="7" filter={`url(#${uid}b)`} />
+        <g className="jc-float">
+          <g transform="translate(9 12)" opacity=".28" filter={`url(#${uid}b)`}><g transform={tr} fill="#1a1030">{shape}</g></g>
+          {Array.from({ length: depth }, (_, i) => depth - i).map((i) => (
+            <g key={i} transform={`translate(${i * 0.75} ${i * 0.95})`}><g transform={tr} fill={`url(#${uid}s)`} opacity={0.55 + 0.45 * (1 - i / depth)}>{shape}</g></g>
+          ))}
+          <g transform={tr}>
+            <path d={g.d} fill={`url(#${uid}f)`} />
+            <path d={g.d} fill={`url(#${uid}h)`} />
+            <path d={g.d} fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth={size === 's' ? 10 : 7} />
+          </g>
+        </g>
       </svg>
       {label && <b className="jc-art-t">{label}</b>}
     </div>
@@ -5784,7 +5821,7 @@ function HomeD({ go, onOpen, onPreview, user }) {
                 <button className="jc-bt is-line" onClick={() => go('collection', lead.id)}>컬렉션 {picks.length}곡 보기</button>
               </div>
             </div>
-            <div className="jc-hero-art"><JcArt p={picks[0]} size="xl" /></div>
+            <div className="jc-hero-art"><JcArt p={picks[0]} size="xl" clef="treble" /></div>
           </section>
 
           {/* ② 오른쪽 위 — 절기 준비 카드 */}
