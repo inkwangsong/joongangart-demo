@@ -40,7 +40,7 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
 
   // ── 담당자 (A-06, 12/19) — 가입 화면 없음. 전체 권한(owner)이 초대하고, 받은 사람이 1회용 링크에서 비밀번호를 정합니다 ──
   const ROLES = ['owner', 'manager', 'viewer'];
-  const ROLE_KO = { owner: '전체 권한', manager: '악보 등록 · 주문 조회', viewer: '보기만' };
+  const ROLE_KO = { owner: '전체 권한', manager: '악보 등록 · 주문 조회', viewer: '조회만' };
   const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const tokenHash = (t) => createHash('sha256').update(String(t)).digest('hex');
   const adminOut = (u, me) => ({ id: u.id, name: u.name, email: u.email, role: u.role, status: u.status, isMe: u.id === me,

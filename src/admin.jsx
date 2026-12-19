@@ -1482,7 +1482,33 @@ textarea.ad-in{resize:vertical;min-height:80px;line-height:1.8;}
   font-family:'Pretendard Variable',Pretendard,'Malgun Gothic',-apple-system,sans-serif;
   color:var(--tx);letter-spacing:-.2px;line-height:1.6;}
 .al *{box-sizing:border-box;}
-.al button{font-family:inherit;cursor:pointer;}
+.al button{font-family:inherit;cursor:pointer;}.ad-st[data-s="쓰는 중"]{background:#EAF6EF;color:#1E7A4A;}
+.ad-st[data-s="초대함"]{background:#FFF1DC;color:#A15C00;}
+.ad-st[data-s="사용 중지"]{background:#F1F1F3;color:var(--tx2);}
+.ad-inv{margin:0 20px 16px;padding:18px;border:1px solid var(--ln);border-radius:14px;background:var(--tint);}
+.ad-inv-f{display:grid;grid-template-columns:1fr 1.4fr;gap:12px;margin-bottom:12px;}
+.ad-inv-f label span{display:block;font-size:12px;font-weight:600;color:var(--tx2);margin-bottom:5px;}
+.ad-inv-r{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.ad-inv-r button{display:flex;flex-direction:column;gap:3px;text-align:left;padding:11px 13px;border:1px solid var(--ln);border-radius:10px;background:#fff;cursor:pointer;}
+.ad-inv-r button b{font-size:13px;}
+.ad-inv-r button em{font-style:normal;font-size:12px;color:var(--tx3);line-height:1.45;}
+.ad-inv-r button[data-on="1"]{border-color:var(--pt);box-shadow:inset 0 0 0 1px var(--pt);}
+.ad-inv-r button[data-on="1"] b{color:var(--pt);}
+.ad-inv-e{margin:10px 0 0;font-size:12.5px;color:var(--rd);}
+.ad-inv-b{display:flex;align-items:center;gap:8px;margin-top:14px;}
+.ad-inv-b p{flex:1;margin:0;font-size:12.5px;color:var(--tx2);line-height:1.6;}
+.ad-me{display:inline-block;width:auto;vertical-align:1px;line-height:16px;margin-left:6px;font-style:normal;font-size:11px;font-weight:700;color:var(--pt);background:#fff;border:1px solid var(--pt);border-radius:99px;padding:0 6px;}
+.ad-st-inv{display:flex;flex-direction:column;align-items:flex-start;gap:3px;}
+.ad-st-inv em{font-style:normal;font-size:11.5px;color:var(--tx3);}
+.ad-staff-acts{white-space:nowrap;}
+.ad-staff-acts .ad-bt + .ad-bt{margin-left:4px;}
+.ad-staff-acts .ad-hint{white-space:normal;font-size:11.5px;}
+tr[data-st="disabled"] td{color:var(--tx3);}
+.al-rules{list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;margin:-8px 0 18px;padding:0;font-size:12px;color:var(--tx3);}
+.al-rules li{display:flex;align-items:center;gap:4px;}
+.al-rules li svg{opacity:.35;}
+.al-rules li[data-ok="1"]{color:#1E7A4A;font-weight:600;}
+.al-rules li[data-ok="1"] svg{opacity:1;}
 .al-box{background:#fff;border-radius:22px;padding:36px 34px 30px;width:100%;
   max-width:420px;box-shadow:0 4px 30px rgba(0,0,0,.08);margin:auto;flex-shrink:0;}
 
@@ -7614,12 +7640,17 @@ function SettingsPage() {
     { k: 'site', n: '사업자 · 고객센터' }, { k: 'pay', n: '결제 수단' },
     { k: 'wm', n: '워터마크' }, { k: 'pdf', n: 'PDF 보호 · 묶어 받기' }, { k: 'file', n: '파일 규격' },
     { k: 'watch', n: '이상 감지 기준' }, { k: 'share', n: '공유 미리보기' }, { k: 'link', n: '연동 상태' },
-    { k: 'staff', n: '담당자 권한' },
+    { k: 'staff', n: '담당자' },
   ];
+  /* 담당자 (A-06, 12/19) — 가입 화면 없음. 전체 권한이 초대 → 받은 분이 메일 링크에서 비밀번호를 정함.
+     st: active 쓰는 중 · invited 초대함(비밀번호 아직) · disabled 사용 중지. role은 서버와 같은 owner · manager · viewer
+     기록: 12/19 전 — 이름 · 이메일을 표에 바로 적는 줄 추가 방식(계정을 누가 어떻게 만드는지 정해져 있지 않았음) */
   const [staff, setStaff] = useState([
-    { n: '안진영', id: 'finance@joongangart.com', role: '전체 권한', last: '11월 14일 09:12', me: true },
-    { n: '담당 직원', id: 'cs@joongangart.com', role: '악보 등록 · 주문 조회', last: '11월 13일 17:44' },
+    { n: '안진영', id: 'finance@joongangart.com', role: 'owner', st: 'active', last: '11월 14일 09:12', me: true },
+    { n: '담당 직원', id: 'cs@joongangart.com', role: 'manager', st: 'active', last: '11월 13일 17:44' },
+    { n: '김성가', id: 'choir@joongangart.com', role: 'viewer', st: 'invited', last: '접속 전', exp: '12월 22일 10:30까지' },
   ]);
+  const [inv, setInv] = useState(null);   /* 초대 창 { n, id, role } */
   /* 기본 정책서 L-09 형식과 같아야 합니다 (예전 형식이 남아 있었습니다) */
   const [wm, setWm] = useState('중앙아트 J&A MUSIC · 주문 {주문번호} · {회차}회차 발급\n{구매자명}님 {부수}부 인쇄 허용 · 파일 재배포 및 초과 인쇄 금지');
   const [pv, setPv] = useState('1면');
@@ -8085,40 +8116,77 @@ function SettingsPage() {
           {t === 'staff' && (
             <div className="ad-panel" style={{ margin: 0 }}>
               <div className="ad-ph">
-                <div><b>담당자 권한</b><span>{staff.length}명</span></div>
-                <button className="ad-bt ad-bt-p" onClick={() => { setStaff((p) => [...p, { n: '', id: '', role: '악보 등록 · 주문 조회', last: '접속 전', ed: true }]); adToast('담당자 줄을 추가했습니다 — 이름과 계정을 입력하세요'); }}><Plus size={13} /> 담당자 추가</button>
+                <div><b>담당자</b><span>쓰는 중 {staff.filter((x) => x.st === 'active').length}명{staff.some((x) => x.st === 'invited') ? ` · 초대함 ${staff.filter((x) => x.st === 'invited').length}명` : ''}</span></div>
+                {AD_ROLE === 'owner' && <button className="ad-bt ad-bt-p" onClick={() => setInv({ n: '', id: '', role: 'manager' })}><Plus size={13} /> 담당자 초대</button>}
               </div>
-              <table className="ad-tbl">
-                <thead><tr><th style={{ width: 120 }}>이름</th><th>계정</th>
-                  <th style={{ width: 170 }}>권한</th>
-                  <th className="c" style={{ width: 130 }}>마지막 접속</th>
-                  <th className="c" style={{ width: 96 }}>관리</th></tr></thead>
-                <tbody>
-                  {staff.map((x, i) => (
-                    <tr key={i}>
-                      <td className="ad-tt">{x.ed ? <input className="ad-in ad-in-sm" value={x.n} placeholder="이름" onChange={(e) => setStaff((p) => p.map((y, j) => (j === i ? { ...y, n: e.target.value } : y)))} /> : x.n}</td>
-                      <td className="ad-code">{x.ed ? <input className="ad-in ad-in-sm" value={x.id} placeholder="이메일" onChange={(e) => setStaff((p) => p.map((y, j) => (j === i ? { ...y, id: e.target.value } : y)))} /> : x.id}</td>
-                      <td>{x.ed ? (
-                        <select className="ad-in ad-in-sm" value={x.role} onChange={(e) => setStaff((p) => p.map((y, j) => (j === i ? { ...y, role: e.target.value } : y)))}>
-                          <option>악보 등록 · 주문 조회</option><option>악보 등록만</option><option>주문 조회만</option><option>전체 권한</option>
-                        </select>) : x.role}</td>
-                      <td className="c ad-code">{x.last}</td>
-                      <td className="c">{x.me ? <button className="ad-bt ad-bt-sm" disabled>본인</button> : x.ed ? (
-                        <button className="ad-bt ad-bt-sm ad-bt-p" disabled={!x.n.trim() || !/@/.test(x.id)}
-                          onClick={() => { setStaff((p) => p.map((y, j) => (j === i ? { ...y, ed: false } : y))); adToast(AD_SAVED); }}>완료</button>
-                      ) : (
-                        <button className="ad-bt ad-bt-sm" onClick={() => setStaff((p) => p.map((y, j) => (j === i ? { ...y, ed: true } : y)))}>수정</button>
-                      )}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div className="ad-pb" style={{ paddingTop: 0 }}>
-                <HintMore>
-                  <b>환불과 정산 조회는 전체 권한에서만 가능합니다.</b> 담당 직원에게는
-                  악보 등록과 주문 조회, 재발급까지만 열어두시길 권합니다.
-                </HintMore>
-              </div>
+              {AD_ROLE !== 'owner' ? (
+                <div className="ad-pb"><p className="ad-hint">담당자 초대 · 권한 변경은 <b>전체 권한</b> 담당자만 할 수 있습니다.</p></div>
+              ) : (
+                <>
+                  {inv && (
+                    <div className="ad-inv">
+                      <div className="ad-inv-f">
+                        <label><span>이름</span><input className="ad-in" value={inv.n} placeholder="예) 김성가" autoFocus onChange={(e) => setInv({ ...inv, n: e.target.value })} /></label>
+                        <label><span>이메일</span><input className="ad-in" value={inv.id} placeholder="회사 메일을 권합니다" onChange={(e) => setInv({ ...inv, id: e.target.value })} /></label>
+                      </div>
+                      <div className="ad-inv-r" role="radiogroup" aria-label="권한">
+                        {[['manager', '악보 등록 · 주문 조회', '악보 올리기 · 주문 보기 · 재발급 · PDF 암호 보기'], ['viewer', '조회만', '보기만 합니다. 바꾸는 버튼이 없습니다'], ['owner', '전체 권한', '환불 · 저작권료 정산 · 담당자 관리까지']].map(([k, t2, d]) => (
+                          <button key={k} role="radio" aria-checked={inv.role === k} data-on={inv.role === k ? '1' : '0'} onClick={() => setInv({ ...inv, role: k })}><b>{t2}</b><em>{d}</em></button>
+                        ))}
+                      </div>
+                      {staff.some((x) => x.id.toLowerCase() === inv.id.trim().toLowerCase()) && <p className="ad-inv-e">이미 등록된 이메일입니다 — 아래 목록에서 「다시 보내기」를 써 주세요</p>}
+                      <div className="ad-inv-b">
+                        <p>받은 분은 메일의 링크(72시간 · 한 번만)에서 <b>비밀번호를 직접 정하고</b> 바로 들어옵니다. 비밀번호는 누구에게도 보이지 않습니다.</p>
+                        <button className="ad-bt" onClick={() => setInv(null)}>닫기</button>
+                        <button className="ad-bt ad-bt-p" disabled={!inv.n.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inv.id.trim()) || staff.some((x) => x.id.toLowerCase() === inv.id.trim().toLowerCase())}
+                          onClick={() => { setStaff((p) => [...p, { n: inv.n.trim(), id: inv.id.trim().toLowerCase(), role: inv.role, st: 'invited', last: '접속 전', exp: '72시간 뒤까지' }]); adToast(`${inv.n.trim()} 님께 초대 메일을 보냈습니다`); setInv(null); }}>
+                          <Mail size={13} /> 초대 메일 보내기</button>
+                      </div>
+                    </div>
+                  )}
+                  <table className="ad-tbl">
+                    <thead><tr><th style={{ width: 120 }}>이름</th><th>이메일</th>
+                      <th style={{ width: 205 }}>권한</th>
+                      <th style={{ width: 140 }}>상태</th>
+                      <th className="c" style={{ width: 120 }}>마지막 접속</th>
+                      <th className="c" style={{ width: 210 }}>관리</th></tr></thead>
+                    <tbody>
+                      {staff.map((x, i) => {
+                        const put = (v) => setStaff((p) => p.map((y, j) => (j === i ? { ...y, ...v } : y)));
+                        const stName = { active: '쓰는 중', invited: '초대함', disabled: '사용 중지' }[x.st];
+                        return (
+                          <tr key={x.id} data-st={x.st}>
+                            <td className="ad-tt">{x.n}{x.me && <em className="ad-me">나</em>}</td>
+                            <td className="ad-code">{x.id}</td>
+                            <td>{x.me || x.st === 'disabled' ? AD_ROLE_NAME[x.role] : (
+                              <select className="ad-in ad-in-sm" value={x.role} aria-label={`${x.n} 권한`}
+                                onChange={(e) => { put({ role: e.target.value }); adToast(x.st === 'active' ? `${x.n} 님 권한을 바꿨습니다 — 열려 있던 로그인은 끊기고, 다시 로그인하면 새 권한이 적용됩니다` : `${x.n} 님 권한을 바꿨습니다`); }}>
+                                <option value="manager">악보 등록 · 주문 조회</option><option value="viewer">조회만</option><option value="owner">전체 권한</option>
+                              </select>)}</td>
+                            <td><span className="ad-st-inv"><span className="ad-st" data-s={stName}>{stName}</span>{x.st === 'invited' && <em>{x.exp}</em>}</span></td>
+                            <td className="c ad-code">{x.last}</td>
+                            <td className="c ad-staff-acts">{x.me ? <span className="ad-hint">본인 권한은 다른 전체 권한 담당자가 바꿉니다</span>
+                              : x.st === 'invited' ? (<>
+                                <button className="ad-bt ad-bt-sm" onClick={() => { put({ exp: '72시간 뒤까지' }); adToast('초대 메일을 다시 보냈습니다 — 이전 링크는 더 이상 열리지 않습니다'); }}>다시 보내기</button>
+                                <button className="ad-bt ad-bt-sm" onClick={() => { setStaff((p) => p.filter((_, j) => j !== i)); adToast('초대를 취소했습니다'); }}>초대 취소</button></>)
+                              : x.st === 'active' ? (<>
+                                <button className="ad-bt ad-bt-sm" onClick={() => adToast(`${x.n} 님께 비밀번호 재설정 메일을 보냈습니다`)}>비밀번호 재설정</button>
+                                <button className="ad-bt ad-bt-sm ad-bt-d" onClick={() => { put({ st: 'disabled' }); adToast(`${x.n} 님을 사용 중지했습니다 — 바로 로그아웃되고 다시 들어올 수 없습니다`); }}>사용 중지</button></>)
+                              : <button className="ad-bt ad-bt-sm" onClick={() => { put({ st: 'active' }); adToast(`${x.n} 님을 다시 쓰도록 했습니다`); }}>다시 쓰기</button>}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                  <div className="ad-pb" style={{ paddingTop: 0 }}>
+                    <HintMore>
+                      <b>가입 화면은 없습니다.</b> 전체 권한 담당자가 여기서 초대하면, 받은 분이 메일 링크에서 비밀번호를 정하고 들어옵니다.
+                      권한을 바꾸거나 사용 중지하면 그분의 로그인은 <b>바로</b> 끊깁니다. 한 번이라도 쓴 분은 작업 기록이 남아 있어 지우지 않고 「사용 중지」로 둡니다.
+                      환불과 저작권료 정산은 전체 권한에서만 가능하니, 직원에게는 「악보 등록 · 주문 조회」를 권합니다.
+                    </HintMore>
+                  </div>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -8592,8 +8660,65 @@ function AdminLogin({ onOk }) {
 
       <p className="al-foot">
         (주)중앙아트 제이앤에이뮤직 · 접속 기록이 남습니다<br />
-        비밀번호를 잊으셨다면 개발 담당자에게 문의해 주세요.
+        {/* 12/19 — 재설정 메일 흐름이 생겨 바꿈. 기록: 「비밀번호를 잊으셨다면 개발 담당자에게 문의해 주세요.」 */}
+        비밀번호를 잊으셨다면 전체 권한 담당자에게 <b>재설정 메일</b>을 요청해 주세요.
       </p>
+    </div>
+  );
+}
+
+/* ══════════ 비밀번호 정하기 — 초대 · 재설정 링크 (A-06, 12/19) ══════════
+   가입 화면은 없습니다. 메일의 1회용 링크(72시간)로만 들어옵니다. 서버: GET · POST /api/admin/v1/auth/invite
+   시연: admin.html#/invite?t=아무값 (초대) · ?t=reset (재설정) · ?t=expired (기간 지남) */
+function AdminInvite({ onOk }) {
+  const t = (() => { try { return new URLSearchParams(window.location.hash.split('?')[1] || '').get('t') || ''; } catch (e) { return ''; } })();
+  const info = t === 'expired' ? null : { kind: t === 'reset' ? 'reset' : 'invite', name: '김성가', email: 'ch***@joongangart.com', id: 'choir', role: 'viewer', by: '안진영' };
+  const [pw, setPw] = useState(''); const [pw2, setPw2] = useState(''); const [show, setShow] = useState(false); const [busy, setBusy] = useState(false);
+  const rules = [
+    ['10자 이상', pw.length >= 10],
+    ['영문과 숫자를 함께', /[A-Za-z]/.test(pw) && /\d/.test(pw)],
+    ['이메일 아이디가 들어가지 않게', !!pw && !(info && pw.toLowerCase().includes(info.id))],
+  ];
+  const ok = rules.every((r) => r[1]) && pw === pw2;
+  return (
+    <div className="al">
+      <style>{CSS}</style>
+      <div className="al-box">
+        <div className="al-brand">
+          <Logo size={38} />
+          <div><b>중앙아트 <em className="adm-tag">관리자</em></b><span>DIGITAL SHEET MUSIC</span></div>
+        </div>
+        {!info ? (
+          <>
+            <h1>링크를 쓸 수 없습니다</h1>
+            <p className="al-sub">기간(72시간)이 지났거나, 이미 쓴 링크이거나, 새 링크가 나가 이 링크는 닫혔습니다.<br /><b>전체 권한 담당자에게 다시 보내 달라고</b> 해 주세요.</p>
+            <button className="al-go" onClick={() => { try { window.location.hash = ''; } catch (e) { /* */ } window.location.reload(); }}>로그인 화면으로</button>
+          </>
+        ) : (
+          <>
+            <h1>{info.kind === 'invite' ? '비밀번호를 정해 주세요' : '새 비밀번호를 정해 주세요'}</h1>
+            <p className="al-sub">{info.kind === 'invite'
+              ? <><b>{info.by}</b> 님이 <b>{info.name}</b> 님을 <b>{AD_ROLE_NAME[info.role]}</b> 권한으로 초대했습니다. 정한 비밀번호로 바로 들어갑니다.</>
+              : <>비밀번호를 새로 정하면 다른 곳에 열려 있던 로그인은 모두 끊깁니다.</>}</p>
+            <label className="al-lb">아이디</label>
+            <input className="al-in" value={info.email} readOnly aria-readonly="true" style={{ marginBottom: 18, background: '#F4F5F8' }} />
+            <label className="al-lb" htmlFor="npw">비밀번호</label>
+            <div className="al-pw">
+              <input id="npw" className="al-in" type={show ? 'text' : 'password'} value={pw} autoFocus autoComplete="new-password" onChange={(e) => setPw(e.target.value)} />
+              <button type="button" onClick={() => setShow(!show)} aria-label={show ? '비밀번호 숨기기' : '비밀번호 보기'}>{show ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+            </div>
+            <ul className="al-rules">{rules.map(([k, v]) => <li key={k} data-ok={v ? '1' : '0'}><Check size={12} strokeWidth={3} />{k}</li>)}</ul>
+            <label className="al-lb" htmlFor="npw2">비밀번호 확인</label>
+            <input id="npw2" className="al-in" type={show ? 'text' : 'password'} value={pw2} autoComplete="new-password" onChange={(e) => setPw2(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && ok && (setBusy(true), setTimeout(onOk, 600))} />
+            {pw2 && pw !== pw2 && <div className="al-err"><AlertTriangle size={13} /> 두 비밀번호가 다릅니다.</div>}
+            <button className="al-go" disabled={!ok || busy} onClick={() => { setBusy(true); setTimeout(onOk, 600); }} style={{ marginTop: 14 }}>
+              {busy ? '저장 중…' : info.kind === 'invite' ? '비밀번호 정하고 들어가기' : '새 비밀번호로 들어가기'}
+            </button>
+            <p className="al-sub" style={{ marginTop: 14, marginBottom: 0, fontSize: 12 }}>이 링크는 한 번만 쓸 수 있습니다. 요청한 적이 없다면 이 창을 닫아 주세요.</p>
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -8660,6 +8785,8 @@ export default function AdminConsole() {
   const [rev, setRev] = useState(0);
   useEffect(() => { const on = () => setRev((v) => v + 1); window.addEventListener('ad-revert', on); return () => window.removeEventListener('ad-revert', on); }, []);
   const [authed, setAuthed] = useState(false);
+  /* 초대 · 비밀번호 재설정 메일의 링크 — admin.html#/invite?t=… 로 열리면 비밀번호 정하기 화면 (A-06, 12/19) */
+  const [invite, setInvite] = useState(() => { try { return /^#\/invite/.test(window.location.hash); } catch (e) { return false; } });
   const [alerts, setAlerts] = useState(false);   /* false | 'todo' | 'news' */
   useEffect(() => { const on = (e) => setAlerts(e.detail || 'todo'); window.addEventListener('ad-alerts', on); return () => window.removeEventListener('ad-alerts', on); }, []);
   const todos = useTodos();
@@ -8710,6 +8837,7 @@ export default function AdminConsole() {
     if (el && el.scrollIntoView && window.innerWidth <= 900) el.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [nav]);
 
+  if (invite && !authed) return <AdminInvite onOk={() => { try { window.history.replaceState(null, '', window.location.pathname); } catch (e) { /* 미리보기 */ } setInvite(false); setAuthed(true); }} />;
   if (!authed) return <AdminLogin onOk={() => setAuthed(true)} />;
 
   return (

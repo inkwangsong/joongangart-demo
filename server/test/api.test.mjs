@@ -610,7 +610,7 @@ test('담당자 초대 — 가입 화면 없이 owner가 초대 · 1회용 링�
   let r = await ow.post('/api/admin/v1/admins', { json: { name: '김직원', email: 'Staff1@Joongangart.com', role: 'viewer' } });
   assert.equal(r.status, 201, JSON.stringify(r.json)); const inv = r.json.data;
   assert.equal(inv.status, 'invited'); assert.equal(inv.email, 'staff1@joongangart.com'); assert.equal(adapters.mail.outbox.length, before + 1);
-  const mailText = adapters.mail.outbox.at(-1).text; assert.ok(mailText.includes(inv.devLink) && mailText.includes('보기만'));
+  const mailText = adapters.mail.outbox.at(-1).text; assert.ok(mailText.includes(inv.devLink) && mailText.includes('조회만'));
   assert.equal(code(await ow.post('/api/admin/v1/admins', { json: { name: '김직원', email: 'staff1@joongangart.com' } })), 'IN_USE');
   const token = new URL(inv.devLink.replace('#/invite?', '?')).searchParams.get('t');
   assert.equal(code(await client().post('/api/admin/v1/auth/login', { json: { email: inv.email, password: 'whatever123' } })), 'AUTH_REQUIRED', '비밀번호를 정하기 전에는 못 들어온다');
