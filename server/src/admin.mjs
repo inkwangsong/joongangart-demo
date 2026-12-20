@@ -159,7 +159,8 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
   app.get(`${P}/scores/:code`, async (c) => { await h.admin(c); return h.ok(c, await scoreOut(c.req.param('code'))); });
   app.post(`${P}/scores`, async (c) => {
     const a = await h.admin(c, 'manager'); const b = await h.body(c);
-    if (!/^[A-Z]{2}\d{5}$/.test(b.code || '')) throw E.validation('상품코드는 곡집 코드 2자 + 숫자 5자리입니다 (예: JA52001)', 'code');
+    // 12/20 — JA + 곡집번호 3자리 + 순번 3자리(낱곡은 곡집번호 000). 기록: 전에는 곡집 코드 2자 + 숫자 5자리(JA52001)
+    if (!/^JA\d{6}$/.test(b.code || '')) throw E.validation('상품코드는 JA + 숫자 6자리입니다 (예: JA052001)', 'code');
     if (!b.title) throw E.validation('곡명을 적어 주세요', 'title');
     const [dup] = await db.query('select 1 from score where code=$1', [b.code]); if (dup) throw E.conflict('IN_USE', '이미 있는 상품코드입니다');
     await db.query('insert into score(code,book_code,title,arr,cat,voice,price,min_copies) values($1,$2,$3,$4,$5,$6,$7,$8)', [b.code, b.book || null, b.title, b.arr || null, b.cat || null, b.voice || null, b.price ?? 1000, b.minCopies ?? 1]);

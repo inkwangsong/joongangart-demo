@@ -6,7 +6,7 @@ const W=ms=>new Promise(r=>setTimeout(r,ms));const B='http://localhost:3111';
 const errs=[];p.on('pageerror',e=>errs.push(e.message));const log=[];p.on('response',r=>{if(r.url().includes('/api/'))log.push(r.request().method()+' '+r.url().replace(B,'').slice(0,60)+' '+r.status())});
 const click=async(t,sel='button, a')=>{const ok=await p.evaluate(([t,sel])=>{const e=[...document.querySelectorAll(sel)].filter(x=>x.offsetParent!==null&&(x.innerText||'').trim().includes(t)).pop();if(e){e.click();return true}return false},[t,sel]);await W(700);return ok};
 const shot=n=>p.screenshot({path:`${E.OUT}/e2e_${n}.jpg`,type:'jpeg',quality:60});
-await p.goto(B+'/sheet.html#/score/JA52001');await W(2500);
+await p.goto(B+'/sheet.html#/score/JA052001');await W(2500);
 console.log('toast:',await p.evaluate(()=>document.body.innerText.includes('개발 서버에 연결')));
 console.log('buy',await click('바로 구매'));await W(500);await shot(1);
 await click('자동 입력');await p.click('.c2-go');await W(1800);

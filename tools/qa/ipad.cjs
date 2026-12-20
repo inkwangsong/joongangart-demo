@@ -19,7 +19,7 @@ const clickText = (p, re, sel = 'button') => p.evaluate(([re, sel]) => { const r
     await p.keyboard.press('Escape'); await W(400);
     const y2 = await p.evaluate(() => window.scrollY);
     console.log(o, 'lock', lock, 'scrollY in modal', y1, 'after close', y2);
-    await p.evaluate(() => { location.hash = '#/score/JA52001'; }); await W(1000); await shot('detail');
+    await p.evaluate(() => { location.hash = '#/score/JA052001'; }); await W(1000); await shot('detail');
     await clickText(p, '^공유'); await W(400); await shot('share'); await p.keyboard.press('Escape');
     await clickText(p, '^바로 구매'); await W(900); await shot('buy1');
     await clickText(p, '^로그인|로그인하고'); await W(800);

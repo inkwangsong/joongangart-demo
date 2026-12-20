@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { sign, safeEq } from './core.mjs';
 
-/** 파일 저장소 — 실서비스: S3 계열(원본 버킷은 비공개). key는 'scores/JA52001/v1.pdf' 같은 경로 */
+/** 파일 저장소 — 실서비스: S3 계열(원본 버킷은 비공개). key는 'scores/JA052001/v1.pdf' 같은 경로 */
 export function localStorage(dir) {
   const p = (key) => join(dir, key);
   return {

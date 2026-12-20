@@ -18,7 +18,7 @@ export async function seed(db, { storage }) {
   // 미리보기 그림은 파일을 올릴 때 만들어 둡니다(요청 때 그리지 않음, 12/19). 시드는 같은 PDF라 한 번만 그려 곡마다 복사합니다
   const [{ key: pk }] = await renderPreviews(storage, '_seed', 1, pdf, [1]); const preview = await storage.get(pk);
   for (const s of data.scores) {
-    const bookCode = s.code.slice(0, 4);
+    const bookCode = s.code.slice(0, 5);   // 12/20 — 곡집 코드 = JA + 곡집번호 3자리 (전: 앞 4자, JA52)
     if (s.book) await db.query('insert into book(code,name) values($1,$2) on conflict do nothing', [bookCode, s.book]);
     await db.query("insert into score(code,book_code,title,arr,cat,voice,price,min_copies,status,file_version,pages) values($1,$2,$3,$4,$5,$6,$7,$8,'on_sale',1,2)",
       [s.code, s.book ? bookCode : null, s.title, s.arr || null, s.cat, s.voice || null, s.price, s.minCopies]);

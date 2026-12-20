@@ -21,7 +21,7 @@ create table book (
   code text primary key, name text not null, practice_folder text, visible boolean not null default true
 );
 create table score (
-  code         text primary key,                -- 상품코드 JA52001
+  code         text primary key,                -- 상품코드 JA052001
   book_code    text references book(code),
   title        text not null,
   arr          text,                            -- 화면 표기용 크레딧 (예: arr. 진선미)

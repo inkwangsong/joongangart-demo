@@ -273,7 +273,7 @@ paths:
         name: code
         in: path
         required: true
-        description: '상품코드 (예: JA52001)'
+        description: '상품코드 (예: JA052001)'
         schema:
           type: string
       x-policy: P-08 P-10
@@ -347,7 +347,7 @@ paths:
       - name: code
         in: path
         required: true
-        description: '곡집 코드 (예: JA52)'
+        description: '곡집 코드 (예: JA052)'
         schema:
           type: string
       x-screen: A-05
@@ -2951,7 +2951,7 @@ components:
       properties:
         code:
           type: string
-          example: JA52001
+          example: JA052001
         title:
           type: string
         book:
