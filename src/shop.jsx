@@ -1054,7 +1054,8 @@ html,body{overflow-anchor:none;}
 .jm-sp-col{min-width:0;}
 .jm-sp-ch{display:flex;align-items:baseline;justify-content:space-between;gap:8px;
   margin-bottom:11px;}
-.jm-sp-ch b{font-size:13px;font-weight:700;color:var(--tx);}
+.jm-sp-ch b{font-size:13px;font-weight:700;color:var(--tx);white-space:nowrap;}   /* 12/20 — 패널이 좁으면 「인기 / 검색어」로 꺾이던 것 */
+.jm-sp-ch span{white-space:nowrap;}
 .jm-sp-ch span{font-size:11px;color:var(--tx3);}
 .jm-sp-ch button{background:none;border:none;font-size:12px;color:var(--tx3);padding:0;}
 .jm-sp-ch button:hover{color:var(--red);}
@@ -1074,6 +1075,9 @@ html,body{overflow-anchor:none;}
 .jm-sp-hit:hover{background:var(--paper);}
 .jm-sp-cv{flex-shrink:0;line-height:0;}
 .jm-sp-cv svg{border-radius:var(--r1);box-shadow:0 2px 6px rgba(0,0,0,.14);}
+.jm-sth.is-c{display:inline-block;line-height:0;background:none;box-shadow:none;border:none;}
+.jm-sth.is-c .jc-art.is-s{width:100%;height:100%;border-radius:9px;}
+.jm-sp-cv .jm-sth.is-c svg,.jm-mth .jm-sth.is-c svg{box-shadow:none;border-radius:0;}
 .jm-sp-tx{flex:1;min-width:0;}
 .jm-sp-tx b{display:block;font-size:13px;font-weight:600;color:var(--tx);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -1417,9 +1421,9 @@ html,body{overflow-anchor:none;}
 /* C안 헤더 (12/20 6차) — A와 같은 세 줄 구조를 쓰고, 검색창 · 분류 버튼 모양만 C 카드 느낌으로 둥글게.
    인광님: 한 줄 + 아래 검색은 영역이 어색하고 A 헤더가 안정적. 아래 slim 규칙은 지금 쓰지 않음(기록으로 둠) */
 .jm[data-skin="c"] .jm-hd{border-bottom:1px solid #E9E9F0;}
-.jm[data-skin="c"] .jm-srch-box{border:1.5px solid #DADDE6;border-radius:24px;background:#F6F6F9;}
+.jm[data-skin="c"] .jm-srch-box{border:2px solid #DADDE6;border-radius:24px;background:#F6F6F9;}   /* 12/20 — 1.5px는 둥근 아래 모서리에서 선이 끊겨 보였습니다(인광님) → A와 같은 2px */
 .jm[data-skin="c"] .jm-srch-box:hover{border-color:#C3C7D3;}
-.jm[data-skin="c"] .jm-srchwrap[data-open="1"] .jm-srch-box{border-color:var(--pt);background:#fff;}
+.jm[data-skin="c"] .jm-srchwrap[data-open="1"] .jm-srch-box{border-color:var(--pt);background:#fff;border-radius:24px 24px 20px 20px;}   /* 아래 모서리는 안쪽 패널(18px) + 선 2px에 맞춤 */
 .jm[data-skin="c"] .jm-hd-r2{border-top-color:#EFEFF4;}
 .jm[data-skin="c"] .jm-gnb button[data-on="1"]{background:#EEF0FB;}
 @media (min-width:901px){ .jm[data-skin="c"] .jm-svc-in,.jm[data-skin="c"] .jm-hd-in,.jm[data-skin="c"] .jm-gnb{padding-left:24px;padding-right:24px;} } .jm[data-skin="c"] .jm-hd-ac{margin-left:auto;}   /* C 본문(1200 · 좌우 24)과 양쪽 끝을 맞춤 */
@@ -7124,9 +7128,16 @@ function ScoreFirstPage({ p, ac, lines, spec }) {
    (예전 결정: 악보 PDF 1면을 업로드 때 자동으로 이미지화해서 쓰기 — PDF 규격이 곡마다 달라 바꿈) */
 /* 시안 비교용 스위치: book(기본) · stack · crop · cover. 확정되면 book만 남깁니다 */
 const THUMB_MODE = (typeof window !== 'undefined' && window.__thumbMode) || 'book';
+/* 지금 보는 시안 — App이 그릴 때마다 맞춰 둡니다. 작은 썸네일(검색 패널 · 장바구니 · 악보함 · 주문)이 C에서는 C 곡 그림으로 (12/20) */
+let UI_SKIN = 'a';
 function SongThumb({ p, w = 150, mini = false }) {
   if (THUMB_MODE === 'cover' && hasBook(p)) return <Cover k={p.cover} w={w} />;
   const h = Math.round((w * 594) / 420);
+  if (mini && UI_SKIN === 'c') {
+    /* C — 악보 종이 대신 곡 색 그림(정사각). 높이는 A 썸네일(세로형)보다 낮아 줄이 들쭉날쭉하지 않게 가운데 맞춤 */
+    const side = Math.round(w * 1.3);
+    return <span aria-hidden="true" className="jm-sth is-mini is-c" style={{ width: side, height: side }}><JcArt p={p} size="s" /></span>;
+  }
   if (mini) {
     return (
       <span aria-hidden="true" className="jm-sth is-mini" style={{ width: w, height: h }}>
@@ -9977,6 +9988,7 @@ export default function JoongangArtDigitalSheet() {
       return saved === 'b' || saved === 'c' ? saved : 'a';
     } catch (e) { return 'a'; }
   });
+  UI_SKIN = homeV === 'c' ? 'c' : 'a';   /* 작은 썸네일 모양(SongThumb mini)이 따라갑니다 */
   const pickHome = (k) => { setHomeV(k); try { localStorage.setItem('jm-home', k); } catch (e) {} window.scrollTo?.({ top: 0 }); };
   const [coll, setColl] = useState('easter27');
   const [q, setQ] = useState('');
