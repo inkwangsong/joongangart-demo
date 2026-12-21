@@ -6,6 +6,7 @@ import {
   GripVertical, Copy, Calendar, ChevronLeft, Pencil, Sparkles, LogOut, Lock, Menu as MenuIco, ExternalLink,
   Coins, ListChecks,
   Loader2, Clock, Mail, Archive, RotateCcw,
+  CreditCard, Landmark, Wallet, Globe,
 } from 'lucide-react';
 
 /* ── 메뉴 ──
@@ -1730,6 +1731,8 @@ tr[data-st="disabled"] td{color:var(--tx3);}
 .ad-hero-tx span{font-size:11px;color:var(--tx3);}
 .ad-hero-a{display:flex;align-items:center;gap:5px;flex-shrink:0;}
 .ad-pick-n{font-family:var(--mono);font-size:11px;color:var(--tx3);flex-shrink:0;}
+.ad-pick .ad-payic{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;flex:none;}
+.ad-pick .ad-payic svg{color:inherit;cursor:default;}
 
 .ad-tones{display:flex;gap:8px;flex-wrap:wrap;}
 .ad-tones button{border:1px solid var(--ln);background:#fff;border-radius:var(--r1);
@@ -7757,6 +7760,22 @@ ${list.map(page).join('\n')}
   );
 }
 
+
+/* 결제 수단 아이콘(12/21) — 고객 화면 PayIc와 같은 색 · 모양. 실서비스에서는 각 사 공식 로고로 바꿉니다. */
+const AD_PAY_IC = {
+  card: { I: CreditCard, bg: '#EEF1F6', fg: '#3A4256' },
+  bank: { I: Landmark, bg: '#EEF1F6', fg: '#3A4256' },
+  kakao: { I: Wallet, bg: '#FEE500', fg: '#191919' },
+  naver: { I: Wallet, bg: '#03C75A', fg: '#FFFFFF' },
+  toss: { I: Wallet, bg: '#0064FF', fg: '#FFFFFF' },
+  paypal: { I: Globe, bg: '#003087', fg: '#FFFFFF' },
+};
+function AdPayIc({ k }) {
+  const x = AD_PAY_IC[k] || AD_PAY_IC.card;
+  const I = x.I;
+  return <span className="ad-payic" aria-hidden="true" style={{ background: x.bg, color: x.fg }}><I size={14} strokeWidth={2} /></span>;
+}
+
 function SettingsPage() {
   const cfg = useAdCfg();
   const [t, setT] = useAdSub('settings', 'site');
@@ -7803,10 +7822,13 @@ function SettingsPage() {
   });
   const upSite = (k, v) => setSite((p) => ({ ...p, [k]: v }));
   const [pays, setPays] = useState([
-    { n: '신용·체크카드', on: true, d: '전 카드사 · 할부 가능' },
-    { n: '실시간 계좌이체', on: true, d: '수수료 없음' },
-    { n: '카카오페이', on: true, d: '간편결제' },
-    { n: '네이버페이', on: true, d: '간편결제' },
+    { k: 'card', n: '신용·체크카드', on: true, d: '전 카드사 · 할부 가능' },
+    { k: 'bank', n: '실시간 계좌이체', on: true, d: '수수료 없음' },
+    { k: 'kakao', n: '카카오페이', on: true, d: '간편결제' },
+    { k: 'naver', n: '네이버페이', on: true, d: '간편결제' },
+    /* 12/21 추가 — 토스페이(대표님 요청), PayPal(고객 화면에는 이미 있었으나 이 목록에 빠져 있었음) */
+    { k: 'toss', n: '토스페이', on: true, d: '간편결제' },
+    { k: 'paypal', n: 'PayPal', on: true, d: '해외 결제 · 해외 카드 (PayPal 별도 계약)' },
   ]);
 
   return (
@@ -7872,6 +7894,7 @@ function SettingsPage() {
                   {pays.map((x, i) => (
                     <div className="ad-pick" key={x.n} data-off={x.on ? '0' : '1'}>
                       <span className="ad-pick-n">{String(i + 1).padStart(2, '0')}</span>
+                      <AdPayIc k={x.k} />
                       <b>{x.n}</b><span>{x.d}</span>
                       <button className="ad-tog" style={{ marginLeft: 'auto' }} data-on={x.on ? '1' : '0'}
                         onClick={() => setPays((p) => p.map((y, j) => (j === i ? { ...y, on: !y.on } : y)))}

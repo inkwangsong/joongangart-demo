@@ -6,6 +6,7 @@ import {
   User, LogOut, Volume2, Share2, Link2,
   BookOpen, FileText, Copy,
   SkipBack, SkipForward, Music, Music2, Users, Drum, Guitar, Piano, Sparkles, House, LayoutGrid, ExternalLink,
+  CreditCard, Landmark, Wallet, Globe,
 } from 'lucide-react';
 
 /* ── 오늘 날짜 ──
@@ -648,7 +649,29 @@ const FILTERS = {
 
 /* 결제 수단 노출 — 관리자 > 기본 설정 > 결제 수단 */
 /* 가상계좌는 뺐습니다 — 건당 300~400원이라 낱곡 단가(1,000원)에서는 수수료율이 30~40%가 됩니다(2026.11) */
-const PAYS = ['신용카드', '실시간 계좌이체', '카카오페이', '네이버페이', 'PayPal'];
+/* 토스페이 추가 — 대표님 요청(12/21). 12/21 전 기록: 신용카드 · 실시간 계좌이체 · 카카오페이 · 네이버페이 · PayPal 5가지 */
+const PAYS = ['신용카드', '실시간 계좌이체', '카카오페이', '네이버페이', '토스페이', 'PayPal'];
+const PAY_KEY = { '신용카드': 'card', '신용·체크카드': 'card', '실시간 계좌이체': 'bank', '카카오페이': 'kakao', '네이버페이': 'naver', '토스페이': 'toss', 'PayPal': 'paypal' };
+/* 결제 수단 아이콘(12/21) — 시안에서는 수단별 색을 입힌 일반 아이콘을 씁니다.
+   실서비스에서는 각 사(카카오페이 · 네이버페이 · 토스페이 · PayPal) 가맹점 가이드가 주는 공식 로고 이미지로 바꾸고, 사용 규정을 따릅니다. */
+const PAY_IC = {
+  card: { I: CreditCard, bg: '#EEF1F6', fg: '#3A4256' },
+  bank: { I: Landmark, bg: '#EEF1F6', fg: '#3A4256' },
+  kakao: { I: Wallet, bg: '#FEE500', fg: '#191919' },
+  naver: { I: Wallet, bg: '#03C75A', fg: '#FFFFFF' },
+  toss: { I: Wallet, bg: '#0064FF', fg: '#FFFFFF' },
+  paypal: { I: Globe, bg: '#003087', fg: '#FFFFFF' },
+};
+function PayIc({ k, size = 26 }) {
+  const x = PAY_IC[k] || PAY_IC.card;
+  const I = x.I;
+  return (
+    <span className="jm-payic" aria-hidden="true"
+      style={{ background: x.bg, color: x.fg, width: size, height: size }}>
+      <I size={Math.round(size * 0.56)} strokeWidth={2} />
+    </span>
+  );
+}
 /* 푸터 공지·문의·후기 — 관리자가 따로 쓰지 않고 기존 쇼핑몰(카페24) 게시판에서 최근 글을 받아옵니다.
    관리자 > 기본 설정 > 외부 연동에 게시판 연동 상태가 표시됩니다. */
 /* 기존 쇼핑몰(카페24) 주소 — 2026.11 실제 푸터에서 가져왔습니다 */
@@ -2484,6 +2507,7 @@ html,body{overflow-anchor:none;}
   align-items:center;justify-content:center;}
 .jm-pay[data-on="1"] .jm-rd{border-color:var(--pt);}
 .jm-pay[data-on="1"] .jm-rd::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--pt);}
+.jm-payic{display:inline-flex;align-items:center;justify-content:center;border-radius:7px;flex:none;}
 .jm-agree{border:1px solid var(--ln);background:#FCFCFC;padding:15px 16px;margin-top:24px;
   display:flex;gap:9px;align-items:flex-start;font-size:12px;color:#555;line-height:1.85;
   width:100%;text-align:left;}
@@ -3454,7 +3478,8 @@ html,body{overflow-anchor:none;}
 .jm-pw-lb{display:block;font-size:12px;font-weight:600;color:var(--tx2);margin-bottom:9px;}
 .jm-pw-ms{display:flex;flex-direction:column;gap:6px;}
 .jm-pw-ms button{border:1px solid var(--ln);background:#fff;border-radius:var(--r1);
-  padding:12px 14px;text-align:left;transition:border-color .14s,background .14s;}
+  padding:12px 14px;text-align:left;transition:border-color .14s,background .14s;
+  display:flex;align-items:center;gap:12px;}
 .jm-pw-ms button b{display:block;font-size:14px;font-weight:600;color:var(--tx);margin-bottom:2px;}
 .jm-pw-ms button em{font-style:normal;font-size:12px;color:var(--tx3);}
 .jm-pw-ms button[data-on="1"]{border-color:var(--pt);background:var(--pt-tint);}
@@ -4287,6 +4312,7 @@ const PAY_METHODS = [
   { k: 'bank', n: '실시간 계좌이체', d: '수수료 없음' },
   { k: 'kakao', n: '카카오페이', d: '간편결제' },
   { k: 'naver', n: '네이버페이', d: '간편결제' },
+  { k: 'toss', n: '토스페이', d: '간편결제' }, /* 12/21 추가 */
   /* 해외 결제 — 해외 한인교회 주문이 실제로 있어 1차에 넣습니다 (2026.11 회의) */
   { k: 'paypal', n: 'PayPal', d: '해외 결제 · 해외 카드', intl: true },
 ];
@@ -4334,7 +4360,8 @@ function PayWindow({ order, onDone, onFail, onClose }) {
                 {PAY_METHODS.map((m) => (
                   <button key={m.k} data-on={method === m.k ? '1' : '0'}
                     onClick={() => setMethod(m.k)}>
-                    <b>{m.n}</b><em>{m.d}</em>
+                    <PayIc k={m.k} size={30} />
+                    <span><b>{m.n}</b><em>{m.d}</em></span>
                   </button>
                 ))}
               </div>
@@ -9357,7 +9384,7 @@ function Order({ items, user, onPay, go }) {
       <div className="jm-pays">
         {PAYS.map((m) => (
           <button key={m} className="jm-pay" data-on={pay === m ? '1' : '0'} onClick={() => setPay(m)}>
-            <span className="jm-rd" />{m}
+            <span className="jm-rd" /><PayIc k={PAY_KEY[m]} size={24} />{m}
           </button>
         ))}
       </div>
