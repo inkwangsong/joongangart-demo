@@ -965,6 +965,8 @@ const CSS = `
 .ad-roy-why{display:block;font-style:normal;color:var(--rd);font-size:11.5px;margin-top:3px;font-family:inherit;}
 .ad-roy-files{font-size:12px;color:var(--tx2);word-break:break-all;}
 .ad-roy-pw{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--tx2);}
+/* 12/21 — 법인 · 단체 권리자 표시(명세서 암호 없음이 오류로 보이지 않게 · 외부 UX 검토). 개인은 표시 없이 생년월일 암호 */
+.ad-roy-biz{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:#EEF0F6;color:#4A5568;font-size:11px;font-weight:600;vertical-align:1px;white-space:nowrap;}
 .ad-roy-src{margin-left:6px;font-size:10.5px;padding:2px 7px;border-radius:999px;background:var(--tint);color:var(--pt);font-weight:600;vertical-align:1px;}
 .ad-roy-memo{display:block;font-style:normal;font-size:11.5px;color:var(--tx3);margin-top:2px;}
 .ad-roy-pt tr[data-stop="1"] td{color:var(--tx3);}
@@ -7438,7 +7440,7 @@ ${list.map(page).join('\n')}
             {rows.map((r) => (
               <React.Fragment key={r.n}>
                 <tr className="ad-roy-r" onClick={() => setOpen(open === r.n ? null : r.n)}>
-                  <td><b>{r.n}</b></td>
+                  <td><b>{r.n}</b>{(payees[r.n] || {}).biz && <span className="ad-roy-biz" title="법인 · 단체 — 명세서 PDF에 여는 암호를 걸지 않습니다">법인 · 암호 없음</span>}</td>
                   <td>{[...r.roles].filter((x, i, a) => !a.some((y) => y !== x && y.includes(x))).join(' · ')}</td>
                   <td className="c">{r.songs.length}</td>
                   <td className="r">{r.copies.toLocaleString()}부</td>
@@ -7592,7 +7594,7 @@ ${list.map(page).join('\n')}
               const pp = payees[n]; const st = payeeState(pp);
               return (
                 <tr key={n} className="ad-roy-r" onClick={() => openPe(n)} data-stop={pp.st === 'stop' ? '1' : '0'}>
-                  <td><b>{n}</b>{pp.src !== '시작 명단' && <span className="ad-roy-src">{pp.src}</span>}
+                  <td><b>{n}</b>{pp.biz && <span className="ad-roy-biz" title="법인 · 단체 — 명세서 PDF에 여는 암호를 걸지 않습니다">법인 · 암호 없음</span>}{pp.src !== '시작 명단' && <span className="ad-roy-src">{pp.src}</span>}
                     {pp.memo && <em className="ad-roy-memo">{pp.memo}</em>}</td>
                   <td>{pp.mail ? <span className="ad-code">{pp.mail}</span> : <em className="ad-hide">없음</em>}</td>
                   <td>{pp.birth ? <span className="ad-roy-pw"><Lock size={11} /> 생년월일 6자리</span> : <em className="ad-hide">없음</em>}</td>

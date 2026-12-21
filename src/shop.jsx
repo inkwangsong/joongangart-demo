@@ -873,6 +873,8 @@ const CSS = `
 /* 12/20 — 검색 입력칸은 바깥 상자가 이미 파랗게 테두리를 그리므로 안쪽 입력칸에 초점 테두리를 또 그리지 않습니다.
    (안쪽 칸의 둥근 모서리 · 위치가 바깥 상자와 몇 px 어긋나 보였음 — 인광님) */
 .jm .jm-srch input:focus-visible,.jm .jm-srchbig input:focus-visible{outline:none;}
+/* 12/21 — 키보드(Tab)로 들어왔을 때는 바깥 상자에 초점 고리를 그립니다. A 상자는 평소에도 파란 테두리라 변화가 안 보였음(외부 UX 검토) */
+.jm .jm-srch-box:has(input:focus-visible),.jm .jm-srchbig:has(input:focus-visible){outline:3px solid rgba(32,59,161,.35);outline-offset:2px;}
 .jm .jm-srchbig:focus-within{border-color:var(--pt);box-shadow:0 0 0 3px rgba(32,59,161,.12);}
 .jm-w{max-width:1200px;margin:0 auto;padding:0 var(--pad);}
 
@@ -910,6 +912,12 @@ html,body{overflow-anchor:none;}
   display:flex;align-items:center;gap:var(--s5);
   transition:height .26s cubic-bezier(.2,.7,.2,1);}
 .jm-hd[data-shrink="1"] .jm-hd-in{height:62px;}
+.jm-hd-cat{display:none;}
+@media (min-width:901px){
+  .jm-hd[data-shrink="1"] .jm-hd-cat{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;height:38px;padding:0 12px 0 10px;margin-right:4px;
+    border:1px solid var(--ln);border-radius:10px;background:#fff;color:var(--tx);font:inherit;font-size:14px;font-weight:600;cursor:pointer;}
+  .jm-hd[data-shrink="1"] .jm-hd-cat:hover,.jm-hd[data-shrink="1"] .jm-hd-cat[data-on="1"]{border-color:var(--pt);color:var(--pt);}
+}
 .jm-hd[data-shrink="1"]{box-shadow:0 2px 12px rgba(18,41,45,.07);}
 
 /* 로고 */
@@ -1668,6 +1676,8 @@ html,body{overflow-anchor:none;}
 .jc-card2-tx{display:flex;justify-content:space-between;gap:10px;width:100%;margin-top:10px;padding:0 2px;border:none;background:none;cursor:pointer;text-align:left;color:#101223;font-size:13px;}
 .jc-card2-tx span{color:#6C7085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .jc-card2-tx b{font-weight:800;white-space:nowrap;}
+.jc-card2-pdf{position:absolute;top:12px;right:12px;z-index:3;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.9);color:#1B1F3A;font-size:11.5px;font-weight:700;letter-spacing:-.01em;pointer-events:none;box-shadow:0 2px 8px rgba(10,14,40,.12);transition:opacity .2s;}
+.jc-card2:hover .jc-card2-pdf,.jc-card2:focus-within .jc-card2-pdf{opacity:0;}   /* 마우스를 올리면 같은 자리에 듣기 · 미리보기 버튼 */
 .jc-card2-bk{display:block;margin:3px 2px 0;font-size:12px;color:#A2A5B6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .jc-list-rows{background:#fff;border:1px solid #E9E9F0;border-radius:24px;padding:10px 14px;}
 .jc-list-rows li{grid-template-columns:28px minmax(0,1fr) 80px 56px 70px 32px 34px;}
@@ -6506,6 +6516,10 @@ function TopBar({ go, user, onLogin, onLogout, cartN, wishN = 0, cat, season, bo
 
       {/* 1단 — 로고 · 검색 · 기능 */}
       <div className="jm-hd-in">
+        {/* 12/21 — 스크롤해서 머리가 접히면 분류 줄이 숨으므로, 로고 앞에 「분류」 버튼(전체 분류 메뉴)을 보입니다(외부 UX 검토).
+           맨 위로 돌아가지 않고 다른 분류로 갈 수 있게. 펼친 머리 · 휴대폰에서는 숨김 */}
+        <button className="jm-hd-cat" data-on={mega ? '1' : '0'} onClick={() => setMega(!mega)} aria-expanded={mega} aria-label="전체 분류" tabIndex={shrink ? 0 : -1}>
+          <Menu size={17} /><span>분류</span></button>
         <button className="jm-lg" onClick={() => go('home')} aria-label="중앙아트 홈">
           <Logo size={shrink ? 34 : 42} />
           <span className="jm-lg-tx">
@@ -7965,6 +7979,8 @@ function JcCard({ p, onOpen, onPreview }) {
     <article className="jc-card2">
       <button className="jc-card2-art" onClick={() => onOpen(p.id)} aria-label={`${p.title} 자세히`}>
         <JcArt p={p} label={p.title} sub={p.arr} />
+        {/* 12/21 — 그림 오른쪽 위 「PDF 악보 · N면」: 곡 색 그림만 보면 음원 사이트로 오해할 수 있음(외부 UX 검토) */}
+        <span className="jc-card2-pdf">PDF 악보 · {p.pages}면</span>
       </button>
       <span className="jc-card2-ov">
         <button data-listen onClick={() => onPreview({ ...p, _play: true })} aria-label={`${p.title} 듣기`}><Play size={15} fill="currentColor" /></button>
@@ -8471,6 +8487,10 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
   useEffect(() => prewarmListen(p), [p && p.id]);
   if (!p) return null;
   const songs = PRODUCTS.filter((x) => x.book === p.book);
+  /* 12/21 — 「편곡자의 다른 악보」에서는 지금 곡과, 위 「같은 곡집의 다른 곡」에 이미 나온 곡을 뺍니다
+     (같은 편곡자가 한 곡집을 여러 곡 맡으면 두 표에 같은 곡이 겹쳐 휴대폰에서 길어졌음 — 외부 UX 검토). 남는 곡이 없으면 칸을 숨김 */
+  const inBook = p.book && songs.length > 1;
+  const arrOthers = PRODUCTS.filter((x) => x.arr === p.arr && x.id !== p.id && !(inBook && x.book === p.book));
   const use = seasonUse(p);
   const inColl = COLLECTIONS.filter((c) => c.ids.includes(p.id));
 
@@ -8480,7 +8500,6 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
      오른쪽은 따라 내려오는 구매 카드. 같은 곡집 · 편곡자 곡은 홈과 같은 재생 목록 모양 */
   function renderDetailC() {
     const [ta, tb, tc] = jcTone(p);
-    const arrSongs = PRODUCTS.filter((x) => x.arr === p.arr);
     const Track = ({ x, i }) => <JcTrack x={x} i={i} on={x.id === p.id} onOpen={onOpen} onPreview={onPreview} />;
     return (
       <div className="jc-dt jc-dt2" style={{ '--a': ta, '--b': tb, '--c': tc }}>
@@ -8581,11 +8600,11 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
               </section>
             )}
 
-            {arrSongs.length > 1 && (
+            {arrOthers.length > 0 && (
               <section className="jc-card jc-dt-sec">
                 <header className="jc-sec-h"><div><p className="jc-sec-k">BY THE ARRANGER</p><h2>{p.arr}의 다른 악보</h2></div>
                   <button className="jc-more" onClick={() => onArranger(p.arr)}>편곡자로 검색 <ChevronRight size={15} /></button></header>
-                <ol className="jc-tracks jc-dt-tracks">{arrSongs.map((x, i) => <Track key={x.id} x={x} i={i} />)}</ol>
+                <ol className="jc-tracks jc-dt-tracks">{arrOthers.map((x, i) => <Track key={x.id} x={x} i={i} />)}</ol>
               </section>
             )}
 
@@ -8913,6 +8932,7 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
         </section>
         )}
 
+        {arrOthers.length > 0 && (
         <section className="jm-st">
           <div className="jm-st-h"><span>BY THE ARRANGER</span><h3>{p.arr}의 다른 악보</h3></div>
           <div className="jm-st-b">
@@ -8920,7 +8940,7 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
               <thead><tr><th style={{ width: 92 }}>악보번호</th><th>곡목</th><th style={{ width: 150 }}>수록 곡집</th>
                 <th style={{ width: 90 }}>난이도</th><th className="jm-r" style={{ width: 90 }}>가격</th></tr></thead>
               <tbody>
-                {PRODUCTS.filter((x) => x.arr === p.arr).map((x) => (
+                {arrOthers.map((x) => (
                   <tr key={x.id} data-me={x.id === p.id ? '1' : '0'}>
                     <td><code className="jm-cd">{x.code}</code></td>
                     <td>{x.id === p.id ? <span className="jm-song-me">{x.title}<em>보는 중</em></span>
@@ -8936,6 +8956,7 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
             </button>
           </div>
         </section>
+        )}
 
         <section className="jm-st">
           <div className="jm-st-h"><span>USAGE</span><h3>이용 범위</h3></div>
@@ -9651,7 +9672,9 @@ function DownModal({ r, onClose, onIssued, onError }) {
               (navigator.clipboard?.writeText(pw) || Promise.reject()).then(() => setPwCopied(true), () => setPwCopied(false));
             }}>{pwCopied ? <><Check size={13} /> 복사했습니다</> : <><Copy size={13} /> 암호 복사</>}</button>
           </div>
-          <p className="jm-md-pw-n">주문마다 다릅니다. 내 악보함 · 주문 내역 · 주문 메일에서 언제든 다시 볼 수 있습니다.</p>
+          <p className="jm-md-pw-n">{pwCopied === 'auto'
+            ? <><b>암호를 복사해 두었습니다</b> — 파일이 열리며 암호를 물으면 붙여 넣으세요(길게 누르기 · Ctrl+V · ⌘V).</>
+            : <>주문마다 다릅니다. 내 악보함 · 주문 내역 · 주문 메일에서 언제든 다시 볼 수 있습니다. <b>PDF 다운로드</b>를 누르면 암호도 같이 복사됩니다.</>}</p>
         </div>
         {/* 카카오톡 · 앱 안 브라우저는 암호 PDF 저장 · 인쇄가 자주 안 됩니다 — 바깥 브라우저로 안내 (12/19 UX 검토) */}
         {/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV/i.test(typeof navigator !== 'undefined' ? navigator.userAgent : '') && (
@@ -9667,6 +9690,9 @@ function DownModal({ r, onClose, onIssued, onError }) {
             <Printer size={15} /> 바로 인쇄
           </button>
           <button className="jm-bt jm-bt-main" disabled={making} onClick={() => {
+            /* 12/21 — PDF 다운로드를 누르면 여는 암호를 클립보드에 같이 복사 — 파일이 열리며 암호를 물을 때 바로 붙여 넣게(외부 UX 검토).
+               복사를 막는 브라우저면 조용히 넘어가고 위 「암호 복사」 버튼은 그대로 */
+            try { navigator.clipboard?.writeText(pdfPwOf(r.no)).then(() => setPwCopied('auto'), () => {}); } catch (_) {}
             if (live) { issue('pdf'); return; }
             /* 12/20 — 서버 없는 시안도 진짜 PDF 파일(여는 암호 걸림)을 다운로드합니다. 기록: 전에는 인쇄 창(window.print)을 열었음 */
             setMaking(true); saveLy();
