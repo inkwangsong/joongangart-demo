@@ -231,13 +231,23 @@ test('악보 — 팔린 곡은 지울 수 없고, 가격을 바꿔도 지난 주
   for (const bad of ['JA52001', 'GN30012', 'SG00001', 'KR052001']) {   // 12/20 — 예전 형식 · 다른 머리글자는 받지 않음
     const x = await m.post('/api/admin/v1/scores', { json: { code: bad, title: '새 곡' } }); assert.equal(x.status, 400, bad); assert.equal(x.json.error.field, 'code');
   }
-  let r = await m.post('/api/admin/v1/scores', { json: { code: 'JA990001', title: '새 곡' } }); assert.equal(r.status, 201); assert.equal(r.json.data.status, 'draft');
-  assert.equal((await m.post('/api/admin/v1/scores/JA990001/publish')).status, 422);   // PDF가 없으면 판매 시작 불가
-  assert.equal((await client().get('/api/v1/scores/JA990001')).status, 404);           // 작성중은 고객에게 안 보임
-  r = await m.post('/api/admin/v1/scores/JA990001/file', { body: Buffer.from('not a pdf'), headers: { 'content-type': 'application/pdf' } }); assert.equal(code(r), 'FILE_REJECTED');
-  r = await m.post('/api/admin/v1/scores/JA990001/file', { body: readFileSync(join(tmp, 'scores/JA052001/v1.pdf')), headers: { 'content-type': 'application/pdf' } }); assert.equal(r.json.data.version, 1);
-  assert.equal((await m.post('/api/admin/v1/scores/JA990001/publish')).json.data.status, 'on_sale');
-  assert.equal((await m.del('/api/admin/v1/scores/JA990001')).status, 204);
+  // 12/21 — 번호를 비우면 서버가 매김: 곡집 JA052 → 그 곡집 마지막 번호 + 1, 낱곡 → JA000 + 1. 곡집과 앞자리가 다르면 400
+  const last = async (pre) => Number((await db.query("select max(code) m from score where code like $1", [`${pre}%`]))[0].m?.slice(5) || 0);
+  const n52 = await last('JA052'); let auto = await m.post('/api/admin/v1/scores', { json: { title: '자동 번호 곡', book: 'JA052' } });
+  assert.equal(auto.status, 201); assert.equal(auto.json.data.code, 'JA052' + String(n52 + 1).padStart(3, '0'));
+  const n0 = await last('JA000'); auto = await m.post('/api/admin/v1/scores', { json: { title: '자동 번호 낱곡' } }); assert.equal(auto.json.data.code, 'JA000' + String(n0 + 1).padStart(3, '0'));
+  const both = await Promise.all([1, 2].map(() => m.post('/api/admin/v1/scores', { json: { title: '동시 등록', book: 'JA052' } })));
+  assert.deepEqual(both.map((x) => x.status), [201, 201]); assert.notEqual(both[0].json.data.code, both[1].json.data.code, '동시에 등록해도 번호가 겹치지 않음');
+  const wrong = await m.post('/api/admin/v1/scores', { json: { code: 'JA501099', title: 'x', book: 'JA052' } }); assert.equal(wrong.status, 400); assert.equal(wrong.json.error.field, 'code');
+  for (const x of [auto, ...both]) await m.del(`/api/admin/v1/scores/${x.json.data.code}`);
+  await m.del(`/api/admin/v1/scores/JA052${String(n52 + 1).padStart(3, '0')}`);
+  let r = await m.post('/api/admin/v1/scores', { json: { code: 'JA000901', title: '새 곡' } }); assert.equal(r.status, 201); assert.equal(r.json.data.status, 'draft');
+  assert.equal((await m.post('/api/admin/v1/scores/JA000901/publish')).status, 422);   // PDF가 없으면 판매 시작 불가
+  assert.equal((await client().get('/api/v1/scores/JA000901')).status, 404);           // 작성중은 고객에게 안 보임
+  r = await m.post('/api/admin/v1/scores/JA000901/file', { body: Buffer.from('not a pdf'), headers: { 'content-type': 'application/pdf' } }); assert.equal(code(r), 'FILE_REJECTED');
+  r = await m.post('/api/admin/v1/scores/JA000901/file', { body: readFileSync(join(tmp, 'scores/JA052001/v1.pdf')), headers: { 'content-type': 'application/pdf' } }); assert.equal(r.json.data.version, 1);
+  assert.equal((await m.post('/api/admin/v1/scores/JA000901/publish')).json.data.status, 'on_sale');
+  assert.equal((await m.del('/api/admin/v1/scores/JA000901')).status, 204);
 });
 
 test('권리자 — 같은 사람 막기 · 악보에서 자동 생성 · 이력 있으면 못 지움 · 생년월일은 내려주지 않음 (S-12)', async () => {
@@ -521,10 +531,10 @@ test('검토 반영 — 설정 토큰 비공개 · 연동 해제 뒤 주문 구�
   const c = await member(4); const o = await paidOrder(c, [{ code: 'JA052001', copies: 1 }]);
   assert.equal((await c.del('/api/v1/me')).status, 204);
   const d = await ow.get(`/api/admin/v1/orders/${o.orderNo}`); assert.notEqual(d.json.data.buyer, maskNameT('(연동 해제)'), '주문 때 이름이 남는다');
-  await m.post('/api/admin/v1/scores', { json: { code: 'JA990009', title: '지울 곡' } });
-  await db.query("update score set status='on_sale' where code='JA990009'");
-  const c2 = await member(5); await c2.put('/api/v1/cart/items/JA990009', { json: { copies: 1 } }); await c2.put('/api/v1/wishlist/JA990009');
-  assert.equal((await m.del('/api/admin/v1/scores/JA990009')).status, 204, '장바구니 · 관심에 담긴 미판매 곡도 지워진다');
+  await m.post('/api/admin/v1/scores', { json: { code: 'JA000909', title: '지울 곡' } });
+  await db.query("update score set status='on_sale' where code='JA000909'");
+  const c2 = await member(5); await c2.put('/api/v1/cart/items/JA000909', { json: { copies: 1 } }); await c2.put('/api/v1/wishlist/JA000909');
+  assert.equal((await m.del('/api/admin/v1/scores/JA000909')).status, 204, '장바구니 · 관심에 담긴 미판매 곡도 지워진다');
   const keep = cfg.revealPerHour; const [{ n: used }] = await db.query("select count(*)::int n from pii_view_log v join admin_user u on u.id=v.admin_id where u.email='manager@dev.local' and v.at > now() - interval '1 hour'"); cfg.revealPerHour = used + 1;
   try {
     assert.equal((await m.post('/api/admin/v1/members/1:reveal', { json: { reason: '문의 응대' } })).status, 200);
@@ -625,7 +635,7 @@ test('담당자 초대 — 가입 화면 없이 owner가 초대 · 1회용 링�
   assert.equal((await s.get('/api/admin/v1/orders')).status, 200, '비밀번호를 정하면 바로 로그인');
   assert.equal(code(await client().post('/api/admin/v1/auth/invite', { json: { token, password: 'Another2027x' } })), 'INVITE_USED', '링크는 한 번만');
   const s2 = client(); assert.equal((await s2.post('/api/admin/v1/auth/login', { json: { email: 'staff1@joongangart.com', password: 'Choir2027pass' } })).status, 200);
-  assert.equal((await s.post('/api/admin/v1/scores', { json: { code: 'JA990001', title: 'x' } })).status, 403);
+  assert.equal((await s.post('/api/admin/v1/scores', { json: { code: 'JA000901', title: 'x' } })).status, 403);
   await ow.patch(`/api/admin/v1/admins/${inv.id}`, { json: { role: 'manager' } });
   assert.equal((await s.get('/api/admin/v1/orders')).status, 401, '권한이 바뀌면 열려 있던 로그인이 끊긴다');
   await ow.patch(`/api/admin/v1/admins/${inv.id}`, { json: { status: 'disabled' } });
@@ -659,4 +669,24 @@ test('워터마크 한 줄 · 위 여백 검사 — 위쪽이 좁은 악보는 �
   assert.equal(chk.ok, false); assert.deepEqual(chk.pages, [1]); assert.ok(chk.note.includes('겹칠 수 있습니다'));
   const marked = await watermark(await mk(60), { orderNo: '20261220-0000001', round: 1, buyer: '김도윤', copies: 3, title: 't' });
   assert.equal(pdfText(marked).split('\n').filter((l) => l.includes('중앙아트 J&A MUSIC')).length, 1, '워터마크는 한 줄');
+  // 12/21 외부 검토 — 좁은 판형(옥타보보다 좁은 300pt)에 긴 단체 이름이어도 좌우로 잘리지 않음
+  const nd = await PDFDocument.create(); nd.addPage([300, 500]);
+  const narrow = await watermark(Buffer.from(await nd.save()), { orderNo: '20261220-0000001', round: 12, buyer: '서울중앙교회 할렐루야 찬양대 Christopher Montgomery', copies: 120, title: 't' });
+  const dir = mkdtempSync(join(tmpdir(), 'wm-')); writeFileSync(join(dir, 'n.pdf'), narrow);
+  const xs = [...execFileSync('pdftotext', ['-bbox', join(dir, 'n.pdf'), '-']).toString().matchAll(/xMin="([\d.]+)"[^>]*xMax="([\d.]+)"/g)].map((m) => [+m[1], +m[2]]);
+  assert.ok(xs.length > 5 && Math.min(...xs.map((x) => x[0])) >= 15 && Math.max(...xs.map((x) => x[1])) <= 285, JSON.stringify(xs.slice(0, 2)) + JSON.stringify(xs.slice(-2)));
+  assert.ok(pdfText(narrow).includes('초과 인쇄 금지') && pdfText(narrow).includes('중앙아트'), '양끝 글자가 모두 남음');
+});
+
+test('고객 검색 — 부분일치 · 띄어쓰기 무시 · 여러 낱말 AND · 악보번호 (12/21, 시안 searchHit과 같은 규칙)', async () => {
+  const codes = async (q) => (await client().get(`/api/v1/scores?q=${encodeURIComponent(q)}&size=50`)).json.data.map((x) => x.code);
+  assert.ok((await codes('말하시')).includes('JA052001'), '부분일치');
+  assert.ok((await codes('사랑한다말하시네')).includes('JA052001'), '띄어쓰기 없이');
+  assert.equal((await codes('ja052-001'))[0], 'JA052001', '악보번호(하이픈 · 소문자)는 맨 앞');
+  assert.equal((await codes('052001'))[0], 'JA052001');
+  const both = await codes('진선미 칸타타'); const jin = await codes('진선미');   // 편곡자 + 곡집 이름
+  assert.ok(both.length > 0 && both.length < jin.length && both.every((c) => jin.includes(c)), '두 낱말이 모두 들어간 곡만');
+  assert.ok((await codes('ja052')).every((c) => c.startsWith('JA052')), '곡집 번호 앞부분');
+  const all = (await client().get('/api/v1/scores?size=50')).json.meta.total;
+  assert.ok((await client().get('/api/v1/scores?q=0&size=50')).json.meta.total < all, '숫자 한 글자는 악보번호에 대 보지 않음');
 });

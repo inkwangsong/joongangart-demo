@@ -452,7 +452,8 @@ const idemKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).s
    전에는 서버가 없으면 「PDF 다운로드」가 인쇄 창(HTML 화면)을 열었습니다. 이제 인쇄용으로 그려 둔 악보 면을 그림으로 옮겨
    여는 암호를 건 PDF로 만들어 다운로드합니다. jsPDF는 누를 때만 불러옵니다(첫 화면 무게 그대로).
    ※ 시안 PDF의 암호는 jsPDF가 지원하는 옛 방식(RC4)이라 시연용입니다. 실서비스는 서버가 qpdf로 AES-256 암호를 겁니다(server/src/pdf.mjs) */
-const JSPDF_SRC = ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'];
+/* 12/21 — 세 번째로 이 사이트에 같이 올린 사본(vendor/)을 씀: 시연 장소 망이 CDN을 막아도 PDF가 만들어지게(외부 검토) */
+const JSPDF_SRC = ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'vendor/jspdf-2.5.1.umd.min.js'];
 let jsPdfP = null;
 function loadJsPdf() {
   if (typeof window !== 'undefined' && window.jspdf) return Promise.resolve(window.jspdf);
@@ -506,7 +507,7 @@ async function saveScorePdf({ root, password, filename, cover }) {
     doc.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
   }
   doc.setProperties({ title: filename.replace(/\.pdf$/, ''), author: '중앙아트 J&A MUSIC', creator: '중앙아트 디지털 악보 (시안)' });
-  /* 파일 이름을 확실히 붙이려고 직접 내려받습니다(아이패드 Safari 포함) */
+  /* 파일 이름을 확실히 붙이려고 직접 다운로드합니다(아이패드 Safari 포함) */
   const url = URL.createObjectURL(doc.output('blob'));
   const a = document.createElement('a'); a.href = url; a.download = filename; a.rel = 'noopener';
   document.body.appendChild(a); a.click(); a.remove();
@@ -2250,6 +2251,7 @@ html,body{overflow-anchor:none;}
   border-bottom:1px solid var(--ln);padding-bottom:var(--s3);flex-wrap:wrap;}
 .jm-lbar-l{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;min-width:0;}
 .jm-lbar-r{display:flex;align-items:center;gap:var(--s4);}
+@media (max-width:520px){ .jm-lbar{flex-wrap:wrap;row-gap:10px;} .jm-lbar-r{flex-wrap:wrap;row-gap:8px;margin-left:auto;} }   /* 12/21 — C 목록 정렬 줄이 휴대폰에서 14px 삐져나오던 것 */
 .jm-fbt{display:flex;align-items:center;gap:7px;border:1px solid var(--ln);background:#fff;
   font-size:13px;color:var(--tx2);padding:10px 18px;border-radius:var(--pill);
   transition:all .16s;font-weight:500;}
@@ -2426,6 +2428,7 @@ html,body{overflow-anchor:none;}
 
 /* tabs */
 .jm-songs{width:100%;border-collapse:collapse;margin-top:18px;}
+@media (max-width:520px){ .jm-songs th:nth-child(4),.jm-songs td:nth-child(4){display:none;} }   /* 휴대폰은 난이도 칸을 빼고 악보번호 · 곡목을 살림 */
 .jm-songs th{background:#5B6B7C;color:#fff;font-size:12px;font-weight:400;padding:9px 12px;text-align:left;}
 .jm-songs td{border-bottom:1px solid var(--ln2);padding:9px 12px;font-size:12px;color:#555;}
 .jm-songs tr[data-me="1"] td{background:#F5F6FC;color:var(--pt);font-weight:500;}
@@ -3213,7 +3216,8 @@ html,body{overflow-anchor:none;}
 .jm-st{display:grid;grid-template-columns:220px 1fr;gap:var(--s6);
   padding:var(--s7) 0;border-bottom:1px solid var(--ln2);}
 .jm-st:last-child{border-bottom:0;}
-.jm-st-h{position:sticky;top:120px;align-self:start;}
+.jm-st-h{position:sticky;top:120px;align-self:start;min-width:0;}
+.jm-st-h h3{overflow-wrap:anywhere;}   /* 12/21 — 휴대폰에서 「arr. 진선미의 다른 악보」가 12px 삐져나오던 것 */
 .jm-st-h span{display:block;font-size:var(--t-xs);letter-spacing:1.6px;color:var(--pt);
   font-weight:600;margin-bottom:8px;}
 .jm-st-h h3{font-size:20px;font-weight:700;color:var(--tx);letter-spacing:-.9px;margin:0;
@@ -3593,7 +3597,9 @@ html,body{overflow-anchor:none;}
    ══════════════════════════════════════════════════════════ */
 
 /* 어느 폭에서도 가로로 삐져나가지 않게 하는 안전장치 */
-.jm{overflow-x:hidden;overflow-x:clip;}   /* 12/20 — hidden은 머리(sticky)를 붙잡지 못해 머리가 같이 스크롤됐습니다. clip은 가로 넘침만 자르고 sticky를 살립니다 */
+.jm{overflow-x:clip;}   /* 12/20 — hidden은 머리(sticky)를 붙잡지 못해 머리가 같이 스크롤됐습니다. clip은 가로 넘침만 자르고 sticky를 살립니다.
+   12/21 — 앞에 두던 hidden 대체값을 뺌: clip을 모르는 옛 Safari(iOS 15 이하)에서는 아무것도 안 자르고 머리 고정이 살아 있게(외부 검토).
+   대신 가로로 삐져나오던 곳(상세 소제목 · C 목록 정렬 줄)을 고쳐, 자르지 않아도 넘치지 않음 — tools/qa/crawl.cjs가 넘침을 봄 */
 .jm img,.jm svg{max-width:100%;}
 
 
@@ -3829,7 +3835,8 @@ html,body{overflow-anchor:none;}
   .jm-bookhero-in{grid-template-columns:200px minmax(0,1fr);align-items:center;gap:var(--s5);padding-top:var(--s6);padding-bottom:var(--s6);}
   .jm-bookhero-art svg{width:200px;height:auto;}
   .jm-bookhero h2{font-size:32px;}
-  .jm-st{grid-template-columns:1fr;gap:var(--s4);}
+  .jm-st{grid-template-columns:minmax(0,1fr);gap:var(--s4);}   /* 12/21 — 1fr은 표(악보번호 칸 추가)가 칸을 밀어 휴대폰에서 12px 넘쳤음 */
+  .jm-st-b{min-width:0;overflow-x:auto;}
   .jm-books{grid-template-columns:repeat(3,1fr);}
   .jm-colls{grid-template-columns:repeat(2,1fr);}
   .jm-mega-cols{grid-template-columns:repeat(3,1fr);gap:16px;}
@@ -4486,16 +4493,23 @@ const SCOPE_FIELDS = {
   '악보번호': (p) => [p.code],
   '통합검색': (p) => [p.title, p.book, p.arr, p.season, p.voice, p.code, p.cat, ...peopleOf(p).map((x) => x.name)],
 };
+/* 12/21 — 영문 · 숫자만 1~2자(「0」 「JA」)는 통합검색에서 악보번호에 대 보지 않습니다(거의 모든 곡이 걸리던 것 · 외부 검토).
+   범위를 「악보번호」로 고르면 그대로 봅니다. 서버 GET /api/v1/scores?q= 도 같은 규칙(server/src/customer.mjs) */
+const codeable = (t) => !/^[a-z0-9]{1,2}$/.test(t);
 function searchHit(p, q, scope = '통합검색') {
   const raw = String(q || '').trim(); if (!raw) return false;
-  const hay = (SCOPE_FIELDS[scope] || SCOPE_FIELDS['통합검색'])(p).map(normQ).join('|');
+  const all = scope === '통합검색' || !SCOPE_FIELDS[scope];
+  const hay = (all ? SCOPE_FIELDS['통합검색'](p).filter((v) => v !== p.code) : SCOPE_FIELDS[scope](p)).map(normQ).join('|');
+  const code = all ? normQ(p.code) : '';
+  const hit = (t) => hay.includes(t) || (code && codeable(t) && code.includes(t));
   const words = raw.split(/\s+/).map(normQ).filter(Boolean);
-  return hay.includes(normQ(raw)) || words.every((w) => hay.includes(w));
+  return hit(normQ(raw)) || words.every(hit);
 }
-/* 악보번호가 그대로 맞는 곡을 맨 앞에 */
+/* 순서: 악보번호 그대로 > 악보번호 앞부분 > 곡명 앞부분 > 나머지(원래 순서) */
 const searchAll = (q, scope) => {
-  const hits = PRODUCTS.filter((p) => searchHit(p, q, scope));
-  const n = normQ(q); return [...hits.filter((p) => normQ(p.code) === n), ...hits.filter((p) => normQ(p.code) !== n)];
+  const n = normQ(q);
+  const rank = (p) => (normQ(p.code) === n ? 0 : normQ(p.code).startsWith(n) ? 1 : normQ(p.title).startsWith(n) ? 2 : 3);
+  return PRODUCTS.filter((p) => searchHit(p, q, scope)).map((p, i) => [rank(p), i, p]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map((x) => x[2]);
 };
 /* 악보번호 표시 — 제목이 비슷한 곡이 많아 번호로 이야기하는 일이 많습니다(12/20 대표님). 누르면 복사 */
 function CodeTag({ p, className = 'jm-code' }) {
@@ -7128,12 +7142,14 @@ function ScoreFirstPage({ p, ac, lines, spec }) {
    (예전 결정: 악보 PDF 1면을 업로드 때 자동으로 이미지화해서 쓰기 — PDF 규격이 곡마다 달라 바꿈) */
 /* 시안 비교용 스위치: book(기본) · stack · crop · cover. 확정되면 book만 남깁니다 */
 const THUMB_MODE = (typeof window !== 'undefined' && window.__thumbMode) || 'book';
-/* 지금 보는 시안 — App이 그릴 때마다 맞춰 둡니다. 작은 썸네일(검색 패널 · 장바구니 · 악보함 · 주문)이 C에서는 C 곡 그림으로 (12/20) */
-let UI_SKIN = 'a';
+/* 지금 보는 시안 — 작은 썸네일(검색 패널 · 장바구니 · 악보함 · 주문)이 C에서는 C 곡 그림으로 (12/20).
+   12/21 — 모듈 변수(UI_SKIN)를 App이 그릴 때마다 바꾸던 것을 Context로(외부 검토: 렌더 순수성 · 시안 전환 직후 이전 모양이 남을 수 있음) */
+const SkinCtx = createContext('a');
 function SongThumb({ p, w = 150, mini = false }) {
+  const skin = useContext(SkinCtx);
   if (THUMB_MODE === 'cover' && hasBook(p)) return <Cover k={p.cover} w={w} />;
   const h = Math.round((w * 594) / 420);
-  if (mini && UI_SKIN === 'c') {
+  if (mini && skin === 'c') {
     /* C — 악보 종이 대신 곡 색 그림(정사각). 높이는 A 썸네일(세로형)보다 낮아 줄이 들쭉날쭉하지 않게 가운데 맞춤 */
     const side = Math.round(w * 1.3);
     return <span aria-hidden="true" className="jm-sth is-mini is-c" style={{ width: side, height: side }}><JcArt p={p} size="s" /></span>;
@@ -9643,14 +9659,14 @@ function DownModal({ r, onClose, onIssued, onError }) {
             실제 서비스에서 두 버튼은 다릅니다 —
             다운로드: 서버가 워터마크를 찍은 PDF를 만들어 '파일로' 내려보냅니다(저장됨).
             바로 인쇄: 같은 사본을 만들어 '인쇄 창'으로 바로 보냅니다(저장 안 됨).
-            12/20부터 시안도 다운로드는 진짜 PDF 파일(여는 암호 걸림)을 내려받습니다. 바로 인쇄만 인쇄 창. */}
+            12/20부터 시안도 다운로드는 진짜 PDF 파일(여는 암호 걸림)을 다운로드합니다. 바로 인쇄만 인쇄 창. */}
         <div className="jm-md-acts">
           <button className="jm-bt" disabled={making} onClick={() => { if (live) { issue('print'); return; } saveLy(); window.print(); }}>
             <Printer size={15} /> 바로 인쇄
           </button>
           <button className="jm-bt jm-bt-main" disabled={making} onClick={() => {
             if (live) { issue('pdf'); return; }
-            /* 12/20 — 서버 없는 시안도 진짜 PDF 파일(여는 암호 걸림)을 내려받습니다. 기록: 전에는 인쇄 창(window.print)을 열었음 */
+            /* 12/20 — 서버 없는 시안도 진짜 PDF 파일(여는 암호 걸림)을 다운로드합니다. 기록: 전에는 인쇄 창(window.print)을 열었음 */
             setMaking(true); saveLy();
             const safe = (t) => String(t).replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim();
             const name = list ? `중앙아트_묶음악보_${list.length}곡_${r.no}.pdf` : `중앙아트_${safe(r.p.title)}_${r.no}.pdf`;
@@ -9668,7 +9684,7 @@ function DownModal({ r, onClose, onIssued, onError }) {
           <b>실제 서비스에서 두 버튼은 다릅니다.</b> <b>PDF 다운로드</b>는 워터마크를 찍은 파일이
           다운로드 폴더에 <b>저장</b>되고, <b>바로 인쇄</b>는 저장하지 않고 인쇄 창만 엽니다.
           발급 기록과 회차는 <b>둘 다 똑같이</b> 남습니다.<br />
-          시안에서도 <b>PDF 다운로드</b>를 누르면 여는 암호가 걸린 <b>PDF 파일</b>이 내려받아집니다 — 파일을 열면 위의 암호를 묻습니다.
+          시안에서도 <b>PDF 다운로드</b>를 누르면 여는 암호가 걸린 <b>PDF 파일</b>이 다운로드됩니다 — 파일을 열면 위의 암호를 묻습니다.
           (시안 파일은 악보를 그림으로 담아 글자 선택이 안 되고, 암호도 시연용 방식입니다. 실제 서비스는 서버가 더 강한 암호(AES-256)를 겁니다.)<br />
           <b>바로 인쇄</b>의 인쇄 창에서는 <b>‘머리글 및 바닥글’을 꺼 주세요.</b> 켜져 있으면 악보 위아래에 날짜와 인터넷 주소가 같이 찍힙니다.
         </p>
@@ -9988,7 +10004,6 @@ export default function JoongangArtDigitalSheet() {
       return saved === 'b' || saved === 'c' ? saved : 'a';
     } catch (e) { return 'a'; }
   });
-  UI_SKIN = homeV === 'c' ? 'c' : 'a';   /* 작은 썸네일 모양(SongThumb mini)이 따라갑니다 */
   const pickHome = (k) => { setHomeV(k); try { localStorage.setItem('jm-home', k); } catch (e) {} window.scrollTo?.({ top: 0 }); };
   const [coll, setColl] = useState('easter27');
   const [q, setQ] = useState('');
@@ -10149,6 +10164,7 @@ export default function JoongangArtDigitalSheet() {
 
   return (
     <WishCtx.Provider value={wishCtx}>
+    <SkinCtx.Provider value={homeV === 'c' ? 'c' : 'a'}>
     <div className="jm" data-skin={homeV === 'c' ? 'c' : 'a'}>   {/* C안을 고르면 모든 화면이 C 헤더 · C 모양 (12/20) */}
       <style>{CSS}</style>
       {/* 배지는 부수 합계가 아니라 곡 수입니다.
@@ -10250,6 +10266,7 @@ export default function JoongangArtDigitalSheet() {
       )}
       {down && <DownModal r={down} onClose={() => setDown(null)} onIssued={(d) => { setToast({ msg: `파일을 만들었습니다 — 여는 암호는 ${pdfPwOf(down.no)}입니다.` }); if (!d?.offline) reloadOrders(); }} onError={(m) => setToast({ msg: m })} />}
     </div>
+    </SkinCtx.Provider>
     </WishCtx.Provider>
   );
 }

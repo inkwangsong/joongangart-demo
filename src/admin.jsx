@@ -152,17 +152,18 @@ const csvText = (rows) => rows.map((r) => r.map(csvCell).join(',')).join('\r\n')
    사람별 명세서는 실서비스처럼 여는 암호(권리자 생년월일 6자리)를 겁니다 — 시안 권리자는 생년월일을 갖고 있지 않아 시연 암호 700101.
    실서비스는 서버가 직접 PDF를 만듭니다(server/src/pdf.mjs statementPdf · 같은 암호 규칙) */
 const AD_LIBS = {
-  jspdf: ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', () => window.jspdf],
-  h2c: ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', () => window.html2canvas],
+  /* 12/21 — 셋째로 이 사이트에 같이 올린 사본(vendor/) — 시연 장소 망이 CDN을 막아도 되게 */
+  jspdf: ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'vendor/jspdf-2.5.1.umd.min.js', () => window.jspdf],
+  h2c: ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', 'vendor/html2canvas-1.4.1.min.js', () => window.html2canvas],
 };
 const adLibP = {};
 function adLib(k) {
-  const [a, b, get] = AD_LIBS[k];
+  const [a, b, c3, get] = AD_LIBS[k];
   if (get()) return Promise.resolve(get());
   if (adLibP[k]) return adLibP[k];
   const one = (src) => new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.async = true;
     el.onload = () => (get() ? ok(get()) : no(new Error('load'))); el.onerror = () => { el.remove(); no(new Error('load')); }; document.head.appendChild(el); });
-  adLibP[k] = one(a).catch(() => one(b)).catch(() => { adLibP[k] = null; throw new Error('PDF 도구를 불러오지 못했습니다 — 인터넷 연결을 확인해 주세요'); });
+  adLibP[k] = one(a).catch(() => one(b)).catch(() => one(c3)).catch(() => { adLibP[k] = null; throw new Error('PDF 도구를 불러오지 못했습니다 — 인터넷 연결을 확인해 주세요'); });
   return adLibP[k];
 }
 const AD_DEMO_BIRTH = '700101';
@@ -178,16 +179,40 @@ async function stmtPdfBytes(html, password) {
     if (d.fonts && d.fonts.ready) await d.fonts.ready;
     const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true,
       ...(password ? { encryption: { userPassword: password, ownerPassword: `${password}-JA-owner`, userPermissions: ['print'] } } : {}) });
-    const pages = [...d.querySelectorAll('.pg')];
-    for (const [i, pg] of pages.entries()) {
-      const c = await h2c(pg, { scale: 2, backgroundColor: '#ffffff', windowWidth: 840 });
-      if (i) doc.addPage();
-      const w = 210; const h = (c.height / c.width) * w; const fit = h > 297 ? 297 / h : 1;   /* 한 장보다 길면 한 장에 맞춰 줄임 */
-      doc.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', (210 - w * fit) / 2, 0, w * fit, h * fit, undefined, 'FAST');
+    /* 12/21 — 한 사람 명세서가 A4 한 장보다 길면(곡이 많은 권리자) 표의 줄 경계에서 나눠 여러 장으로.
+       기록: 전에는 한 장에 맞춰 통째로 줄여 글자가 작아졌음(외부 검토 반영). 그린 그림은 쓰고 바로 비웁니다(여러 사람 ZIP의 메모리) */
+    const pages = [...d.querySelectorAll('.pg')]; let first = true;
+    for (const pg of pages) {
+      const top0 = pg.getBoundingClientRect().top; const H = pg.offsetHeight; const pageH = Math.floor(pg.offsetWidth * 297 / 210);
+      const cuts = [0];
+      if (H > pageH) {
+        const marks = [...pg.querySelectorAll('tr, h3, p, table.hd, footer')].map((e) => Math.round(e.getBoundingClientRect().bottom - top0)).sort((x, y) => x - y);
+        let at = 0; const pad = 40;
+        while (H - at > pageH - (at ? pad : 0)) {
+          const lim = at + pageH - (at ? pad : 0); const ok = marks.filter((y) => y > at + 120 && y <= lim);
+          at = ok.length ? ok[ok.length - 1] : lim; cuts.push(at);
+        }
+      }
+      cuts.push(H);
+      const c = await h2c(pg, { scale: 2, backgroundColor: '#ffffff', windowWidth: 840 }); const k = c.width / pg.offsetWidth;
+      for (let j = 0; j < cuts.length - 1; j++) {
+        const pad = j ? 40 : 0; const segH = cuts[j + 1] - cuts[j];
+        const part = document.createElement('canvas'); part.width = c.width; part.height = Math.round((segH + pad) * k);
+        const g = part.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, part.width, part.height);
+        g.drawImage(c, 0, Math.round(cuts[j] * k), c.width, Math.round(segH * k), 0, Math.round(pad * k), c.width, Math.round(segH * k));
+        if (cuts.length > 2) { g.fillStyle = '#8B9497'; g.font = `${Math.round(11 * k)}px sans-serif`; g.textAlign = 'right'; g.fillText(`${j + 1} / ${cuts.length - 1}`, part.width - 46 * k, (j ? 26 : part.height / k - 14) * k); }
+        if (!first) doc.addPage(); first = false;
+        const h = (part.height / part.width) * 210;
+        doc.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, Math.min(h, 297), undefined, 'FAST');
+        part.width = 0; part.height = 0;
+      }
+      c.width = 0; c.height = 0;
     }
     return new Uint8Array(doc.output('arraybuffer'));
   } finally { fr.remove(); }
 }
+
+if (typeof window !== 'undefined') window.__jaStmtPdf = stmtPdfBytes;   /* QA용(tools/qa/royalty.cjs가 긴 명세서 나누기를 확인) */
 
 function blobSave(blob, filename, msg) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
@@ -297,7 +322,8 @@ function bookPrefix(book) {
   const top = Math.max(499, ...Object.values(BOOK_CODE).map(([pre]) => Number(pre.slice(2))).filter((n) => n >= 500));
   return 'JA' + String(top + 1).padStart(3, '0');
 }
-/* 그 곡집에서 아직 쓰지 않은 다음 번호. 새로 만든 곡집이면 001부터 */
+/* 그 곡집에서 아직 쓰지 않은 다음 번호. 새로 만든 곡집이면 001부터.
+   12/21 — 화면의 번호는 미리보기입니다. 실서비스는 저장할 때 서버가 최종 번호를 매깁니다(POST /scores에 code를 비워 보냄 — 동시 등록에도 안 겹침) */
 function nextCode(book) {
   /* 곡집에 속하지 않는 낱곡은 곡집번호 000으로 매깁니다 (12/20 — 전: SG + 5자리) */
   const pre = book ? bookPrefix(book) : 'JA000';
@@ -5836,7 +5862,7 @@ function ScoreEditor({ onList, editCode }) {
                 <span className="ad-lb">상품 코드<Tip><b>곡집을 고르면 저절로 매겨집니다.</b>{' '}
                   JA(중앙아트) + 곡집번호 3자리 + 수록 순번 3자리입니다.
                   <b>JA052017</b>이면 중앙성가 52집(052)의 17번째 곡입니다. 다른 곡집은 500번부터, 낱곡은 000입니다.
-                  쇼핑몰에는 「악보번호」로 보입니다.</Tip></span>
+                  쇼핑몰에는 「악보번호」로 보입니다. 번호는 <b>저장할 때 확정</b>됩니다(그사이 다른 분이 같은 곡집에 등록하면 다음 번호).</Tip></span>
                 <div>
                   <div className="ad-auto">{isEdit ? d.code : nextCode(d.book)}</div>
                   <em className="ad-hint">

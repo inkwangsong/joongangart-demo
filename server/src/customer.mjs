@@ -14,6 +14,17 @@ const safeName = (s) => String(s).replace(/[\\/:*?"<>|]/g, '_');
 const card = (s) => ({ code: s.code, title: s.title, arr: s.arr, book: s.book_code, cat: s.cat, voice: s.voice, price: s.price, minCopies: s.min_copies, status: s.status, pages: s.pages, hasLyrics: !!s.has_lyrics });
 const SCORE_SQL = 'select s.*, (l.score_code is not null) as has_lyrics from score s left join score_lyrics l on l.score_code = s.code';
 
+/* 고객 검색 규칙 (12/21) — 시안 searchHit과 같은 정규화 */
+export const normQ = (v) => String(v || '').toLowerCase().replace(/[\s\-_.·,()]/g, '');
+export const searchTerms = (raw) => {
+  const t = String(raw || '').trim(); if (!t) return null;
+  return { full: normQ(t), words: t.split(/\s+/).map(normQ).filter(Boolean) };
+};
+const codeable = (t) => !/^[a-z0-9]{1,2}$/.test(t);
+const NORM_SQL = (e) => `regexp_replace(lower(coalesce(${e}, '')), '[[:space:]_.·,()-]', '', 'g')`;
+const HAY_SQL = `${NORM_SQL(`concat_ws('|', s.title, s.arr, b.name, s.cat, s.voice, array_to_string(s.season, ' '),
+  (select string_agg(pp.name, ' ') from score_right rr join payee pp on pp.id = rr.payee_id where rr.score_code = s.code))`)}`;
+
 export function customerRoutes(app, { db, cfg, adapters }, h) {
   const { storage, pg, cafe24 } = adapters;
 
@@ -52,9 +63,19 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
   app.get('/api/v1/scores', async (c) => {
     const { page, size, offset } = h.page(c); const w = ["s.status = 'on_sale'"]; const p = [];
     for (const k of ['cat', 'voice']) if (c.req.query(k)) { p.push(c.req.query(k)); w.push(`s.${k} = $${p.length}`); }
-    if (c.req.query('q')) { p.push(`%${c.req.query('q')}%`); w.push(`(s.title ilike $${p.length} or s.arr ilike $${p.length})`); }
-    const [{ n }] = await db.query(`select count(*)::int n from score s where ${w.join(' and ')}`, p);
-    const rows = await db.query(`${SCORE_SQL} where ${w.join(' and ')} order by s.created_at desc, s.code limit ${size} offset ${offset}`, p);
+    // 12/21 — 검색을 시안(src/shop.jsx searchHit)과 같은 규칙으로(외부 검토 반영). 기록: 전에는 곡명 · 편곡자 ilike 한 덩어리
+    //   부분일치 · 띄어쓰기/대소문자/하이픈/가운뎃점 무시 · 낱말이 여럿이면 모두 들어간 곡(AND) · 곡명 · 편곡자 · 곡집 · 분류 · 편성 · 절기 · 만든 사람 · 악보번호.
+    //   영문 · 숫자만 1~2자(「0」 「JA」)는 악보번호에는 대 보지 않음(모든 곡이 걸리는 것 방지). 순서: 악보번호 그대로 > 악보번호 앞부분 > 곡명 앞부분 > 나머지
+    let order = 's.created_at desc, s.code'; const op = [];   // 순서에만 쓰는 값은 건수 세기 쿼리에 넣지 않음
+    const q = searchTerms(c.req.query('q'));
+    if (q) {
+      const ph = (v) => { p.push(v); return `$${p.length}`; };
+      const cond = (t) => `(${HAY_SQL} like ${ph(`%${t}%`)}${codeable(t) ? ` or ${NORM_SQL('s.code')} like ${ph(`%${t}%`)}` : ''})`;
+      w.push(q.words.length > 1 ? `(${cond(q.full)} or (${q.words.map(cond).join(' and ')}))` : cond(q.full));
+      op.push(q.full); const f = `$${p.length + 1}`; order = `case when lower(s.code) = ${f} then 0 when lower(s.code) like ${f} || '%' then 1 when ${NORM_SQL('s.title')} like ${f} || '%' then 2 else 3 end, ${order}`;
+    }
+    const [{ n }] = await db.query(`select count(*)::int n from score s left join book b on b.code = s.book_code where ${w.join(' and ')}`, p);
+    const rows = await db.query(`${SCORE_SQL} left join book b on b.code = s.book_code where ${w.join(' and ')} order by ${order} limit ${size} offset ${offset}`, [...p, ...op]);
     return h.ok(c, rows.map(card), 200, { total: n, page, size });
   });
   app.get('/api/v1/scores/:code', async (c) => {

@@ -159,13 +159,31 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
   app.get(`${P}/scores/:code`, async (c) => { await h.admin(c); return h.ok(c, await scoreOut(c.req.param('code'))); });
   app.post(`${P}/scores`, async (c) => {
     const a = await h.admin(c, 'manager'); const b = await h.body(c);
-    // 12/20 — JA + 곡집번호 3자리 + 순번 3자리(낱곡은 곡집번호 000). 기록: 전에는 곡집 코드 2자 + 숫자 5자리(JA52001)
-    if (!/^JA\d{6}$/.test(b.code || '')) throw E.validation('상품코드는 JA + 숫자 6자리입니다 (예: JA052001)', 'code');
     if (!b.title) throw E.validation('곡명을 적어 주세요', 'title');
-    const [dup] = await db.query('select 1 from score where code=$1', [b.code]); if (dup) throw E.conflict('IN_USE', '이미 있는 상품코드입니다');
-    await db.query('insert into score(code,book_code,title,arr,cat,voice,price,min_copies) values($1,$2,$3,$4,$5,$6,$7,$8)', [b.code, b.book || null, b.title, b.arr || null, b.cat || null, b.voice || null, b.price ?? 1000, b.minCopies ?? 1]);
-    await h.audit(db, a, `score:${b.code}`, 'create', null, b);
-    return h.ok(c, await scoreOut(b.code), 201);
+    // 12/20 — 상품코드 = JA + 곡집번호 3자리 + 순번 3자리(낱곡은 곡집번호 000). 기록: 전에는 곡집 코드 2자 + 숫자 5자리(JA52001)
+    // 12/21 외부 검토 반영 — code를 비워 보내면 서버가 그 곡집의 다음 번호를 매깁니다(관리자 화면의 번호는 미리보기).
+    //   두 사람이 동시에 등록해도 같은 번호가 나가지 않게, 넣을 때 겹치면 다음 번호로 다시 시도합니다. 번호를 직접 보내면 곡집과 앞자리가 맞아야 합니다.
+    const book = b.book || null;
+    if (book) { const [bk] = await db.query('select code from book where code=$1', [book]); if (!bk) throw E.validation('없는 곡집입니다', 'book'); }
+    const pre = book || 'JA000';
+    if (b.code) {
+      if (!/^JA\d{6}$/.test(b.code)) throw E.validation('상품코드는 JA + 숫자 6자리입니다 (예: JA052001)', 'code');
+      if (!b.code.startsWith(pre)) throw E.validation(book ? `이 곡집의 상품코드는 ${pre}로 시작합니다` : '곡집이 없는 낱곡은 JA000으로 시작합니다', 'code');
+    }
+    const vals = (code) => [code, book, b.title, b.arr || null, b.cat || null, b.voice || null, b.price ?? 1000, b.minCopies ?? 1];
+    const put = async (code) => (await db.query('insert into score(code,book_code,title,arr,cat,voice,price,min_copies) values($1,$2,$3,$4,$5,$6,$7,$8) on conflict (code) do nothing returning code', vals(code)))[0];
+    let code = null;
+    if (b.code) { if (!(await put(b.code))) throw E.conflict('IN_USE', '이미 있는 상품코드입니다'); code = b.code; }
+    else {
+      for (let i = 0; i < 5 && !code; i++) {
+        const [{ n }] = await db.query('select coalesce(max(substr(code, 6)::int), 0) n from score where code like $1', [`${pre}%`]);
+        if (n + 1 > 999) throw E.rule('CODE_FULL', `${pre} 번호를 다 썼습니다(999곡) — 곡집을 나눠 주세요`, 'code');
+        if (await put(pre + String(n + 1).padStart(3, '0'))) code = pre + String(n + 1).padStart(3, '0');
+      }
+      if (!code) throw E.conflict('IN_USE', '번호를 매기지 못했습니다 — 잠시 뒤 다시 저장해 주세요');
+    }
+    await h.audit(db, a, `score:${code}`, 'create', null, { ...b, code });
+    return h.ok(c, await scoreOut(code), 201);
   });
   app.patch(`${P}/scores/:code`, async (c) => {
     const a = await h.admin(c, 'manager'); const b = await h.body(c); const code = c.req.param('code'); const before = await scoreOut(code);

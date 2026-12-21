@@ -19,9 +19,11 @@ const WM_SIZE = 7; const WM_TOP = 15;                        // 7pt · 용지 �
 /** 워터마크 한 줄 — 문구는 정책 L-09에서 고정. 연락처 · 회원 ID는 넣지 않습니다(L-10).
     12/20 두 줄 → 한 줄: 악보마다 위 여백이 달라, 여백이 좁은 악보에서 제목 위를 덮지 않게 높이를 7pt 한 줄로 줄임.
     기록: 전에는 ① 「중앙아트 J&A MUSIC · 주문 … · N회차 발급」 ② 「○○님 N부 인쇄 허용 · 파일 재배포 및 초과 인쇄 금지」 두 줄 */
-export const watermarkLines = ({ orderNo, round, buyer, copies }) => [
-  `중앙아트 J&A MUSIC · 주문 ${orderNo} · ${round}회차 · ${buyer}님 ${copies}부 인쇄 허용 · 재배포 및 초과 인쇄 금지`,
-];
+const WM_NAME_MAX = 20;   // 12/21 — 구매자 이름(단체명)이 아주 길면 20자에서 줄임(…). 누구 것인지는 주문번호로 찾습니다
+export const watermarkLines = ({ orderNo, round, buyer, copies }) => {
+  const name = [...String(buyer || '')]; const who = name.length > WM_NAME_MAX ? name.slice(0, WM_NAME_MAX - 1).join('') + '…' : name.join('');
+  return [`중앙아트 J&A MUSIC · 주문 ${orderNo} · ${round}회차 · ${who}님 ${copies}부 인쇄 허용 · 재배포 및 초과 인쇄 금지`];
+};
 
 /** 보이는 면의 상단 가운데에 찍습니다(12/20부터. 전: 하단) — 면 회전(/Rotate 90 · 180 · 270)과 MediaBox 원점(x, y가 0이 아닌 스캔본)을 보정합니다 (12/19 검토 반영. 전: 회전 · 원점 무시) */
 function stamp(font, pages, lines) {
@@ -31,9 +33,12 @@ function stamp(font, pages, lines) {
     const visW = rot === 90 || rot === 270 ? hgt : w;
     lines.forEach((t, i) => {
       const visH = rot === 90 || rot === 270 ? w : hgt;
-      const tw = font.widthOfTextAtSize(t, WM_SIZE); const up = visH - WM_TOP - WM_SIZE - i * (WM_SIZE + 2); const start = (visW - tw) / 2;   /* up = 보이는 면 아래에서 글자 바닥까지 */
+      /* 12/21 — 좁은 판형(옥타보 · B5)에 긴 구매자 이름(단체명)이면 좌우 20pt 여백 안에 들도록 글자를 줄임(최소 4.5pt). 외부 검토 반영.
+         보통은 7pt 그대로 — 이름 3자 314pt · 32자 410pt(옥타보 폭 504pt) */
+      const size = Math.max(4.5, Math.min(WM_SIZE, (WM_SIZE * (visW - 40)) / font.widthOfTextAtSize(t, WM_SIZE)));
+      const tw = font.widthOfTextAtSize(t, size); const up = visH - WM_TOP - WM_SIZE - i * (WM_SIZE + 2); const start = (visW - tw) / 2;   /* up = 보이는 면 아래에서 글자 바닥까지(줄여도 바닥선은 같은 자리) */
       const at = { 0: { x: bx + start, y: by + up }, 90: { x: bx + w - up, y: by + start }, 180: { x: bx + w - start, y: by + hgt - up }, 270: { x: bx + up, y: by + hgt - start } }[rot] || { x: bx + start, y: by + up };
-      page.drawText(t, { ...at, rotate: degrees(rot), size: WM_SIZE, font, color: WM_COLOR });
+      page.drawText(t, { ...at, rotate: degrees(rot), size, font, color: WM_COLOR });
     });
   }
 }
@@ -46,7 +51,8 @@ export async function topMargins(bytes, maxPages = 60) {
   const dir = await mkdtemp(join(tmpdir(), 'tm-'));
   try {
     await writeFile(join(dir, 'in.pdf'), bytes);
-    try { await run('pdftoppm', ['-r', '36', '-gray', '-l', String(maxPages), '-H', '30', join(dir, 'in.pdf'), join(dir, 'p')]); } catch { return null; }
+    /* 12/21 — 15초 안에 못 그리면(큰 스캔본) 검사를 건너뜀(null → 「검사 못 함」). 외부 검토 반영. 그림 악보 60면도 보통 0.1초 */
+    try { await run('pdftoppm', ['-r', '36', '-gray', '-l', String(maxPages), '-H', '30', join(dir, 'in.pdf'), join(dir, 'p')], { timeout: 15000 }); } catch { return null; }
     const { readdir } = await import('node:fs/promises');
     const files = (await readdir(dir)).filter((f) => f.endsWith('.pgm')).sort((x, y) => Number(x.match(/(\d+)\.pgm$/)[1]) - Number(y.match(/(\d+)\.pgm$/)[1]));
     const out = [];
