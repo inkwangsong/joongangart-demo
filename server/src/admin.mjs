@@ -7,6 +7,9 @@ import { nameKey, isEmail, isBirth6, contactState, newPayeeNames } from '../../l
 import { csvText, parseCsv } from '../../lib/csv.mjs';
 import { zipBytes } from '../../lib/zip.mjs';
 import { renderPreviews } from './more.mjs';
+import { clefOf } from './customer.mjs';
+/* C안 곡 그림의 음자리표 입력 — 'treble' | 'bass' | null(자동). 'auto' · 빈 값도 자동 (12/21) */
+const clefIn = (v) => { if (v == null || v === '' || v === 'auto') return null; if (v === 'treble' || v === 'bass') return v; throw E.validation("음자리표는 'treble'(높은음) · 'bass'(낮은음) · 자동(null) 중 하나입니다", 'clef'); };
 import ExcelJS from 'exceljs';
 import { createHash, randomBytes } from 'node:crypto';
 
@@ -153,7 +156,7 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
   const scoreOut = async (code) => {
     const [s] = await db.query('select s.*, l.text lyrics from score s left join score_lyrics l on l.score_code=s.code where s.code=$1', [code]); if (!s) throw E.notFound('없는 악보입니다');
     const rights = await db.query('select r.payee_id "payeeId", p.name, r.role, r.rate::float rate, r.note from score_right r join payee p on p.id=r.payee_id where r.score_code=$1 order by r.rate desc', [code]);
-    return { code: s.code, title: s.title, arr: s.arr, book: s.book_code, cat: s.cat, voice: s.voice, price: s.price, minCopies: s.min_copies, status: s.status, fileVersion: s.file_version, pages: s.pages, lyrics: s.lyrics || '', rights };
+    return { code: s.code, title: s.title, arr: s.arr, book: s.book_code, cat: s.cat, voice: s.voice, clef: clefOf(s), clefSetting: s.clef ?? null, price: s.price, minCopies: s.min_copies, status: s.status, fileVersion: s.file_version, pages: s.pages, lyrics: s.lyrics || '', rights };
   };
   app.get(`${P}/scores`, async (c) => { await h.admin(c); return h.ok(c, await db.query('select code, title, price, min_copies "minCopies", status, file_version "fileVersion" from score order by created_at desc, code')); });
   app.get(`${P}/scores/:code`, async (c) => { await h.admin(c); return h.ok(c, await scoreOut(c.req.param('code'))); });
@@ -170,8 +173,9 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
       if (!/^JA\d{6}$/.test(b.code)) throw E.validation('상품코드는 JA + 숫자 6자리입니다 (예: JA052001)', 'code');
       if (!b.code.startsWith(pre)) throw E.validation(book ? `이 곡집의 상품코드는 ${pre}로 시작합니다` : '곡집이 없는 낱곡은 JA000으로 시작합니다', 'code');
     }
-    const vals = (code) => [code, book, b.title, b.arr || null, b.cat || null, b.voice || null, b.price ?? 1000, b.minCopies ?? 1];
-    const put = async (code) => (await db.query('insert into score(code,book_code,title,arr,cat,voice,price,min_copies) values($1,$2,$3,$4,$5,$6,$7,$8) on conflict (code) do nothing returning code', vals(code)))[0];
+    const clef = clefIn(b.clef);
+    const vals = (code) => [code, book, b.title, b.arr || null, b.cat || null, b.voice || null, b.price ?? 1000, b.minCopies ?? 1, clef];
+    const put = async (code) => (await db.query('insert into score(code,book_code,title,arr,cat,voice,price,min_copies,clef) values($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict (code) do nothing returning code', vals(code)))[0];
     let code = null;
     if (b.code) { if (!(await put(b.code))) throw E.conflict('IN_USE', '이미 있는 상품코드입니다'); code = b.code; }
     else {
@@ -187,7 +191,8 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
   });
   app.patch(`${P}/scores/:code`, async (c) => {
     const a = await h.admin(c, 'manager'); const b = await h.body(c); const code = c.req.param('code'); const before = await scoreOut(code);
-    const map = { title: 'title', arr: 'arr', cat: 'cat', voice: 'voice', price: 'price', minCopies: 'min_copies', openPages: 'open_pages' }; const sets = []; const vals = [code];
+    if ('clef' in b) b.clef = clefIn(b.clef);
+    const map = { title: 'title', arr: 'arr', cat: 'cat', voice: 'voice', clef: 'clef', price: 'price', minCopies: 'min_copies', openPages: 'open_pages' }; const sets = []; const vals = [code];
     for (const k of Object.keys(map)) if (k in b) { vals.push(b[k]); sets.push(`${map[k]}=$${vals.length}`); }
     if ('price' in b && !(Number.isInteger(b.price) && b.price >= 0)) throw E.validation('판매가를 확인해 주세요', 'price');
     if ('minCopies' in b && !(Number.isInteger(b.minCopies) && b.minCopies >= 1 && b.minCopies <= 999)) throw E.validation('최소 부수는 1~999입니다', 'minCopies');

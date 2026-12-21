@@ -692,3 +692,16 @@ test('고객 검색 — 부분일치 · 띄어쓰기 무시 · 여러 낱말 AND
   const all = (await client().get('/api/v1/scores?size=50')).json.meta.total;
   assert.ok((await client().get('/api/v1/scores?q=0&size=50')).json.meta.total < all, '숫자 한 글자는 악보번호에 대 보지 않음');
 });
+
+test('C안 곡 그림 음자리표 — 자동(편성) · 관리자 지정 · 되돌리기 (12/21)', async () => {
+  const m = await admin('manager');
+  const card = async (code) => (await client().get(`/api/v1/scores/${code}`)).json.data;
+  const s = (await client().get('/api/v1/scores?size=50')).json.data.find((x) => x.voice === 'SATB');
+  assert.equal((await card(s.code)).clef, 'treble', 'SATB는 자동 높은음');
+  let r = await m.patch(`/api/admin/v1/scores/${s.code}`, { json: { clef: 'bass' } });
+  assert.equal(r.status, 200); assert.equal(r.json.data.clefSetting, 'bass'); assert.equal((await card(s.code)).clef, 'bass');
+  r = await m.patch(`/api/admin/v1/scores/${s.code}`, { json: { clef: 'auto' } }); assert.equal(r.json.data.clefSetting, null); assert.equal((await card(s.code)).clef, 'treble');
+  r = await m.patch(`/api/admin/v1/scores/${s.code}`, { json: { clef: 'alto' } }); assert.equal(r.status, 400); assert.equal(r.json.error.field, 'clef');
+  r = await m.post('/api/admin/v1/scores', { json: { title: '남성 합창 시험', voice: 'TTBB' } }); assert.equal(r.json.data.clef, 'bass', 'TTBB는 자동 낮은음'); assert.equal(r.json.data.clefSetting, null);
+  await m.del(`/api/admin/v1/scores/${r.json.data.code}`);
+});

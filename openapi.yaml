@@ -2965,6 +2965,14 @@ components:
         voice:
           type: string
           example: SATB
+        clef:
+          type: string
+          enum:
+          - treble
+          - bass
+          description: |
+            C안 곡 그림의 음자리표(12/21). 응답은 항상 정해진 값 — 관리자가 정하지 않았으면 편성으로(TTBB · 총보는 bass, 나머지 treble).
+            관리자 등록 · 수정 요청에서는 treble · bass · auto(또는 null = 자동)를 받습니다.
         price:
           type: integer
           example: 1000
@@ -3044,6 +3052,13 @@ components:
             - stopped
           fileVersion:
             type: integer
+          clefSetting:
+            type: string
+            nullable: true
+            enum:
+            - treble
+            - bass
+            description: 관리자가 정한 음자리표. null이면 자동(편성으로 정함)
           rights:
             type: array
             items:

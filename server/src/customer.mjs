@@ -11,7 +11,9 @@ const creditOf = (arr) => String(arr || '').replace(/^arr\./i, 'Arr. by').trim()
 const pwOf = (o) => o.pdf_pw || String(o.order_no).replace(/\D/g, '').slice(-6);
 const newPw = () => String(randomInt(0, 1e6)).padStart(6, '0');
 const safeName = (s) => String(s).replace(/[\\/:*?"<>|]/g, '_');
-const card = (s) => ({ code: s.code, title: s.title, arr: s.arr, book: s.book_code, cat: s.cat, voice: s.voice, price: s.price, minCopies: s.min_copies, status: s.status, pages: s.pages, hasLyrics: !!s.has_lyrics });
+/* C안 곡 그림의 음자리표 (12/21) — 관리자가 정하지 않았으면(null) 편성으로: 남성 합창 TTBB · 오케스트라 총보는 낮은음, 나머지 높은음 */
+export const clefOf = (s) => s.clef || (s.voice === 'TTBB' || s.voice === '총보' ? 'bass' : 'treble');
+const card = (s) => ({ clef: clefOf(s), code: s.code, title: s.title, arr: s.arr, book: s.book_code, cat: s.cat, voice: s.voice, price: s.price, minCopies: s.min_copies, status: s.status, pages: s.pages, hasLyrics: !!s.has_lyrics });
 const SCORE_SQL = 'select s.*, (l.score_code is not null) as has_lyrics from score s left join score_lyrics l on l.score_code = s.code';
 
 /* 고객 검색 규칙 (12/21) — 시안 searchHit과 같은 정규화 */

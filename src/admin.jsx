@@ -1408,6 +1408,10 @@ textarea.ad-in{resize:vertical;min-height:80px;line-height:1.8;}
 .ad-cvpick button[data-on="1"]{border-color:var(--pt);box-shadow:0 0 0 2px var(--tint);color:var(--pt);font-weight:600;}
 .ad-cvpick i{display:flex;align-items:center;justify-content:center;width:42px;height:54px;border-radius:3px;
   font-style:normal;font-size:11px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.14);}
+.ad-clef{display:flex;align-items:flex-start;gap:14px;padding-top:2px;}
+.ad-clef-pv{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:12px;color:rgba(255,255,255,.92);font-style:normal;font-size:34px;line-height:1;
+  font-family:'Noto Music','Apple Symbols','Segoe UI Symbol',serif;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);}
+.ad-clef-n{margin:8px 0 0;font-size:12px;color:var(--tx2);line-height:1.7;}
 .ad-cvline{display:flex;align-items:center;gap:12px;padding-top:4px;font-size:12px;color:var(--tx2);line-height:1.7;}
 .ad-cvline i{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:34px;height:44px;
   border-radius:3px;font-style:normal;font-size:11px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.14);}
@@ -5810,6 +5814,32 @@ function ScoreEditor({ onList, editCode }) {
                     </>);
                   })()}
                 </div>
+              </div>
+              {/* 12/21 — C안(플레이어형) 곡 그림의 음자리표. 자동이면 편성으로 정하고, 다르게 보이고 싶을 때만 고릅니다(인광님).
+                 서버 score.clef(null = 자동) · 고객 화면 jcClef와 같은 규칙 */}
+              <div className="ad-row">
+                <span className="ad-lb">C안 곡 그림<Tip>C안(플레이어형) 목록 · 상세의 <b>정사각 곡 그림</b>에 들어가는 음자리표입니다.
+                  색은 곡집 표지 색을 따릅니다. A안 화면에는 쓰이지 않습니다.</Tip></span>
+                {(() => {
+                  const auto = d.voice === 'TTBB' || d.voice === '총보' ? 'bass' : 'treble';
+                  const cur = d.clef || 'auto'; const shown = d.clef || auto;
+                  const cv = COVERS.find((x) => x.k === BOOK_DATA.find((y) => y.n === d.book)?.cover);
+                  return (
+                    <div className="ad-clef">
+                      <i className="ad-clef-pv" style={{ background: cv ? cv.bg : 'linear-gradient(135deg,#7B8CF5,#203BA1)' }} aria-hidden="true">{shown === 'bass' ? '𝄢' : '𝄞'}</i>
+                      <div>
+                        <div className="ad-seg" role="radiogroup" aria-label="음자리표">
+                          {[['auto', `자동 · ${auto === 'bass' ? '낮은음자리' : '높은음자리'}`], ['treble', '높은음자리'], ['bass', '낮은음자리']].map(([k, t]) => (
+                            <button key={k} type="button" role="radio" aria-checked={cur === k} data-on={cur === k ? '1' : '0'}
+                              onClick={() => setD((q) => ({ ...q, clef: k === 'auto' ? null : k }))}>{t}</button>
+                          ))}
+                        </div>
+                        <p className="ad-clef-n">자동은 편성으로 정합니다 — <b>남성 합창(TTBB) · 오케스트라 총보는 낮은음자리</b>, 나머지는 높은음자리.
+                          첼로 · 베이스 독주나 왼손이 중요한 반주곡처럼 다르게 보이고 싶을 때만 고르세요.</p>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
               <div className="ad-row">
                 <span className="ad-lb">권리자<Tip>작곡 · 작사 · 편곡을 <b>사람별로</b> 적습니다.
