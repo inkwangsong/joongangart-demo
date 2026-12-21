@@ -589,6 +589,8 @@ function practiceUrl(p) {
   if (!p) return null;
   if (p.practice) return p.practice;                     /* 곡마다 직접 적은 주소가 먼저 */
   const dir = p.book && BOOK_INFO[p.book] && BOOK_INFO[p.book].practice;
+  /* 12/21 — 번호는 바뀌지 않으므로, 낱곡(JA000…)이었다가 곡집에 들어간 곡은 뒤 세 자리가 곡집 순번이 아님 → 곡마다 적은 주소(p.practice)만 씀 */
+  if (/^JA000/.test(p.code || '')) return null;
   const m = String(p.code || '').match(/(\d{3})$/);
   if (!dir || !m) return null;
   return `${PRACTICE_BASE}/${dir}/${String(Number(m[1])).padStart(2, '0')}/pop1.html`;

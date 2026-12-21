@@ -21,7 +21,7 @@ create table book (
   code text primary key, name text not null, practice_folder text, visible boolean not null default true
 );
 create table score (
-  code         text primary key,                -- 상품코드 JA052001
+  code         text primary key,                -- 상품코드 JA052001 — 한 번 정하면 바꾸지 않음(12/21). 낱곡을 곡집에 넣어도 JA000… 그대로, book_code만 채움
   book_code    text references book(code),
   title        text not null,
   arr          text,                            -- 화면 표기용 크레딧 (예: arr. 진선미)

@@ -239,6 +239,8 @@ test('악보 — 팔린 곡은 지울 수 없고, 가격을 바꿔도 지난 주
   const both = await Promise.all([1, 2].map(() => m.post('/api/admin/v1/scores', { json: { title: '동시 등록', book: 'JA052' } })));
   assert.deepEqual(both.map((x) => x.status), [201, 201]); assert.notEqual(both[0].json.data.code, both[1].json.data.code, '동시에 등록해도 번호가 겹치지 않음');
   const wrong = await m.post('/api/admin/v1/scores', { json: { code: 'JA501099', title: 'x', book: 'JA052' } }); assert.equal(wrong.status, 400); assert.equal(wrong.json.error.field, 'code');
+  const keep = await m.patch(`/api/admin/v1/scores/${auto.json.data.code}`, { json: { code: 'JA052999', book: 'JA052', title: '이름만 바뀜' } });
+  assert.equal(keep.json.data.code, auto.json.data.code, '번호는 한 번 정하면 바꾸지 않음 (12/21)');
   for (const x of [auto, ...both]) await m.del(`/api/admin/v1/scores/${x.json.data.code}`);
   await m.del(`/api/admin/v1/scores/JA052${String(n52 + 1).padStart(3, '0')}`);
   let r = await m.post('/api/admin/v1/scores', { json: { code: 'JA000901', title: '새 곡' } }); assert.equal(r.status, 201); assert.equal(r.json.data.status, 'draft');
