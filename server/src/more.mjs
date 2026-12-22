@@ -156,16 +156,30 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
     return h.ok(c, await siteOut(k));   // 되돌린 내용은 작성 중인 판에 들어갑니다 — 다시 게시해야 보입니다
   });
 
-  const range = (period) => { const days = { today: 1, week: 7, month: 30, year: 365 }[period] || 30; return { days, from: `now() - interval '${days} days'`, prev: `now() - interval '${days * 2} days'` }; };
+  /* 기간은 달력 기준 · 한국 시각(12/22). 이번 달 = 1일 0시부터 지금까지, 견주는 값 = 지난달 1일부터 같은 만큼 지난 때까지.
+     기록: 전에는 최근 1 · 7 · 30 · 365일이라, 화면의 「12월 1일 ~ 22일」과 숫자의 범위가 달랐음 */
+  const range = (period) => {
+    const u = { today: 'day', week: 'week', month: 'month', year: 'year' }[period] || 'month'; const kst = "now() at time zone 'Asia/Seoul'";
+    const from = `(date_trunc('${u}', ${kst}) at time zone 'Asia/Seoul')`; const prev = `((date_trunc('${u}', ${kst}) - interval '1 ${u}') at time zone 'Asia/Seoul')`;
+    return { from, prev, prevTo: `least(${prev} + (now() - ${from}), ${from})` };   // 3월 31일의 지난달 비교가 이번 달로 넘어오지 않게
+  };
   app.get(`${P}/dashboard`, async (c) => {
     await h.admin(c); const r = range(c.req.query('period'));
     const sum = async (from, to) => (await db.query(`select coalesce(sum(amount),0)::int sales, count(*)::int orders from orders where paid_at >= ${from} and paid_at < ${to}`))[0];
-    const cur = await sum(r.from, 'now()'); const prev = await sum(r.prev, r.from);
+    const cur = await sum(r.from, 'now()'); const prev = await sum(r.prev, r.prevTo);
     const [dl] = await db.query(`select count(*)::int n from issue where at >= ${r.from}`);
     const top = await db.query(`select i.score_code code, max(i.title_at_order) title, sum(i.copies)::int copies, sum(i.amount)::int amount from order_item i join orders o on o.order_no=i.order_no
       where o.paid_at >= ${r.from} and i.status='active' group by i.score_code order by copies desc limit 5`);
     /* 할 일은 GET /todo로 옮겼습니다(12/19). 전: dashboard 응답의 todo { refundRequests · payeesNeedContact · drafts } */
-    return h.ok(c, { period: c.req.query('period') || 'month', sales: cur.sales, orders: cur.orders, downloads: dl.n, prev: { sales: prev.sales, orders: prev.orders }, top });
+    /* 12/22 — 새 관리자 홈이 쓰는 값: 최근 여섯 달(매출 없는 달은 0) · 최근 30일 분류별 · 판매 중인 곡 수 · 지난 기간 다운로드 */
+    const [dlPrev] = await db.query(`select count(*)::int n from issue where at >= ${r.prev} and at < ${r.prevTo}`);
+    const months = await db.query(`select to_char(g, 'YYYY-MM') as month, coalesce(sum(o.amount), 0)::int sales
+      from generate_series(date_trunc('month', now() at time zone 'Asia/Seoul') - interval '5 months', date_trunc('month', now() at time zone 'Asia/Seoul'), interval '1 month') g
+      left join orders o on o.paid_at >= (g at time zone 'Asia/Seoul') and o.paid_at < ((g + interval '1 month') at time zone 'Asia/Seoul') group by g order by g`);
+    const byCat = await db.query(`select coalesce(s.cat, '기타') cat, sum(i.amount)::int sales from order_item i join orders o on o.order_no=i.order_no join score s on s.code=i.score_code
+      where o.paid_at >= now() - interval '30 days' and i.status='active' group by 1 order by 2 desc`);
+    const [on] = await db.query("select count(*)::int n from score where status='on_sale'");
+    return h.ok(c, { period: c.req.query('period') || 'month', sales: cur.sales, orders: cur.orders, downloads: dl.n, prev: { sales: prev.sales, orders: prev.orders, downloads: dlPrev.n }, top, months, byCat, onSale: on.n });
   });
   /** 매출 정산 (S-01~03) — 결제한 달에 더하고 환불한 달에 뺍니다. PG 입금 내역과 맞춰 보는 대사는 배치의 일입니다 */
   app.get(`${P}/settle`, async (c) => {

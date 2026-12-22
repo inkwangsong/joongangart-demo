@@ -11,7 +11,7 @@ const SPEC={
  'D-00-3':{vh:900,full:false,q:'?urgent=1',prep:async(p,h)=>{await h.nav('홈');await p.click('.ad-ico[aria-label^="알림"]');await W(600);},
    m:{18:['.ad-urgent'],19:['.ad-al']}},
  'D-07':{vh:900,full:true,prep:async(p,h)=>{await h.nav('홈');},
-   m:{1:['.ad-dashbar .ad-seg'],2:['.ad-card-n'],3:['.ad-ph b','월별 매출'],4:['.ad-ph b','분류별 매출'],5:['.ad-note b','부활절'],6:['.ad-panel .ad-ph .ad-bt-p','악보 등록'],7:['.ad-ph b','최근 등록한 악보'],8:['.ad-todoline']}},
+   m:{1:['.ad-hd .ad-seg'],2:['.ad-sales-l'],3:['.ad-sales-r'],4:['.ad-half > :first-child'],5:['.ad-next'],6:['.ad-panel .ad-ph .ad-bt-p','악보 등록'],7:['.ad-ph b','최근 등록한 악보'],8:['.ad-do']}},
  'D-01':{vh:900,full:true,prep:async(p,h)=>{await h.nav('악보');await p.evaluate(()=>{const r=document.querySelector('.ad-tbl tbody tr');r.click()});await W(900);
      const fi=await p.$('input[type=file][accept*="pdf"]');if(fi&&require('fs').existsSync(E.ROOT+'/server/var/scores/JA506002/v1.pdf')){await fi.setInputFiles(E.ROOT+'/server/var/scores/JA506002/v1.pdf');await W(3500);}
      await p.evaluate(()=>{document.querySelectorAll('.ad-sh-b[aria-expanded="false"]').forEach(b=>b.click())});await W(300);

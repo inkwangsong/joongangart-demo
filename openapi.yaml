@@ -175,7 +175,11 @@ paths:
       x-screen: A-00
   /api/v1/scores:
     get:
-      summary: 목록 · 검색
+      summary: 목록 · 검색 · 맞춤 찾기
+      description: |
+        조건은 모두 함께 걸립니다(AND). 홈 A+ 「맞춤 찾기」는 season과 voice를 보내고, 총액은 화면이 price × max(인원, minCopies)로 계산합니다.
+        12/22 — season · acc · level · sort를 서버가 실제로 처리합니다. 기록: 그 전에는 명세에만 있고 서버는 cat · voice · q만 봤습니다.
+        bible은 아직 처리하지 않습니다(성경 장절 데이터가 DB에 없음).
       tags:
       - 고객 · 둘러보기
       responses:
@@ -192,6 +196,8 @@ paths:
                       $ref: '#/components/schemas/ScoreCard'
                   meta:
                     $ref: '#/components/schemas/Page'
+        '400':
+          $ref: '#/components/responses/E400'
       security: []
       parameters:
       - name: cat
@@ -203,13 +209,13 @@ paths:
       - name: season
         in: query
         required: false
-        description: 절기
+        description: 절기 이름 하나(부활절 · 성탄절 · 일반예배). 그 절기가 붙은 곡
         schema:
           type: string
       - name: voice
         in: query
         required: false
-        description: 편성
+        description: SATB · SAB · SSA · TTBB · 독주 · 피아노 · 총보
         schema:
           type: string
       - name: acc
@@ -218,10 +224,18 @@ paths:
         description: 반주
         schema:
           type: string
+      - name: level
+        in: query
+        required: false
+        description: 난이도 1 쉬움 · 2 보통 · 3 어려움
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 3
       - name: bible
         in: query
         required: false
-        description: 성경 장절
+        description: 성경 장절 — 아직 처리하지 않음
         schema:
           type: string
       - name: q
@@ -233,9 +247,13 @@ paths:
       - name: sort
         in: query
         required: false
-        description: popular · new · title
+        description: |
+          new 최근 등록(기본) · popular 최근 3개월 결제 부수(환불 제외, H-11) · price 낮은 가격 · easy 쉬운 순 · title 곡명.
+          q가 있으면 악보번호 · 곡명이 맞는 정도가 먼저이고 그다음 이 순서입니다.
         schema:
           type: string
+          enum: [new, popular, price, easy, title]
+          default: new
       - name: page
         in: query
         required: false
@@ -249,7 +267,7 @@ paths:
         schema:
           type: string
       x-policy: H-06
-      x-screen: A-02 A-07
+      x-screen: A-01 A-02 A-07
   /api/v1/scores/{code}:
     get:
       summary: 악보 상세
@@ -484,6 +502,43 @@ paths:
                     $ref: '#/components/schemas/Cart'
       security:
       - member: []
+      x-screen: B-03
+  /api/v1/cart/copies:
+    put:
+      summary: 모든 곡을 같은 부수로
+      description: |
+        장바구니 「모든 곡을 같은 부수로」(12/22). 성가대는 보통 모든 곡을 인원수만큼 삽니다.
+        곡의 최소 부수(minCopies)가 더 크면 그 곡은 최소 부수로 맞춥니다. 판매가 멈춘 곡은 바꾸지 않습니다.
+      tags:
+      - 고객 · 관심 · 장바구니
+      responses:
+        '200':
+          description: 바뀐 장바구니
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Cart'
+        '400':
+          $ref: '#/components/responses/E400'
+      security:
+      - member: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - copies
+              properties:
+                copies:
+                  type: integer
+                  minimum: 1
+                  maximum: 999
+      x-policy: P-03
       x-screen: B-03
   /api/v1/cart/items/{code}:
     put:
@@ -1148,13 +1203,45 @@ paths:
                 properties:
                   data:
                     type: object
+                    properties:
+                      period: { type: string, enum: [today, week, month, year] }
+                      sales: { type: integer, description: 이 기간 결제액 }
+                      orders: { type: integer }
+                      downloads: { type: integer }
+                      prev:
+                        type: object
+                        description: 지난 기간 — 화면의 「지난달 이맘때보다 8% 늘었습니다」 문장이 이 값으로 계산됩니다
+                        properties:
+                          sales: { type: integer }
+                          orders: { type: integer }
+                          downloads: { type: integer }
+                      months:
+                        type: array
+                        description: 이번 달까지 최근 여섯 달(매출 없는 달도 0으로). 한국 시각 기준 (12/22)
+                        items:
+                          type: object
+                          properties:
+                            month: { type: string, example: 2026-12 }
+                            sales: { type: integer }
+                      byCat:
+                        type: array
+                        description: 최근 30일 분류별 매출, 큰 순서 (12/22)
+                        items:
+                          type: object
+                          properties:
+                            cat: { type: string }
+                            sales: { type: integer }
+                      onSale: { type: integer, description: 판매 중인 악보 수 (12/22) }
+                      top:
+                        type: array
+                        items: { type: object }
       security:
       - admin: []
       parameters:
       - name: period
         in: query
         required: false
-        description: today · week · month · year
+        description: today · week(월요일부터) · month(1일부터) · year — 한국 시각 달력 기준, 지금까지. prev는 지난 기간의 같은 때까지(12/22, 전에는 최근 1 · 7 · 30 · 365일)
         schema:
           type: string
       x-screen: D-07
@@ -1820,7 +1907,7 @@ paths:
       x-screen: D-02
   /api/admin/v1/todo:
     get:
-      summary: 할 일 — 알림 판 · 긴급 띠 · 홈 한 줄
+      summary: 할 일 — 알림 판 · 긴급 띠 · 홈 할 일 칸
       description: |
         저장하지 않고 부를 때마다 조건으로 셉니다(상세 기획서 D-07 할 일 규칙표). 화면은 열 때와 refreshSec(300초)마다 다시 부르고,
         할 일을 처리하는 동작(환불 · 거절 · 확인함 · 연락처 저장 · 판매 시작 · 다시 연결) 뒤에는 바로 다시 부릅니다.
@@ -2965,6 +3052,20 @@ components:
         voice:
           type: string
           example: SATB
+        acc:
+          type: string
+          nullable: true
+          example: 반주
+        season:
+          type: array
+          items:
+            type: string
+          example: [부활절]
+        level:
+          type: integer
+          nullable: true
+          enum: [1, 2, 3]
+          description: 1 쉬움 · 2 보통 · 3 어려움 (12/22부터 저장 · 응답)
         clef:
           type: string
           enum:
@@ -3173,6 +3274,10 @@ components:
             digitalNoRefundAfterDownload:
               type: boolean
               const: true
+        payMethod:
+          type: string
+          enum: [card, bank, kakao, naver, toss, paypal]
+          description: 주문서에서 고른 결제 수단(12/22). 결제창을 이 수단으로 바로 엽니다. 비우면 결제창에서 고릅니다. 최종 수단은 PG 승인 결과로 확정합니다.
     OrderCreated:
       type: object
       properties:
@@ -3184,7 +3289,7 @@ components:
           example: 80000
         pg:
           type: object
-          description: KG이니시스 결제창에 넘길 값(서명 포함, 서버가 만듦)
+          description: KG이니시스 결제창에 넘길 값(서명 포함, 서버가 만듦). payMethod가 들어 있으면 그 수단으로 바로 엽니다
     Order:
       type: object
       properties:

@@ -21,7 +21,7 @@ export function fakePg(signKey) {
   return {
     fake: true, canceled, sigOf,
     /** 결제창에 넘길 값. 금액은 서버가 계산한 값으로 서명합니다 */
-    checkout: (order) => ({ provider: 'fake', oid: order.orderNo, price: order.amount, goodname: order.goodname, signature: sign(signKey, `${order.orderNo}|${order.amount}`) }),
+    checkout: (order) => ({ provider: 'fake', oid: order.orderNo, price: order.amount, goodname: order.goodname, payMethod: order.payMethod || null, signature: sign(signKey, `${order.orderNo}|${order.amount}`) }),
     verify: (n) => safeEq(n.signature || '', sigOf(n)),
     cancel: async ({ tid, amount, reason }) => { canceled.push({ tid, amount, reason }); return { ok: true, cancelTid: `C${tid}` }; },
   };

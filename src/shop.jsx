@@ -650,7 +650,8 @@ const FILTERS = {
 /* 결제 수단 노출 — 관리자 > 기본 설정 > 결제 수단 */
 /* 가상계좌는 뺐습니다 — 건당 300~400원이라 낱곡 단가(1,000원)에서는 수수료율이 30~40%가 됩니다(2026.11) */
 /* 토스페이 추가 — 대표님 요청(12/21). 12/21 전 기록: 신용카드 · 실시간 계좌이체 · 카카오페이 · 네이버페이 · PayPal 5가지 */
-const PAYS = ['신용카드', '실시간 계좌이체', '카카오페이', '네이버페이', '토스페이', 'PayPal'];
+const PAYS = ['신용·체크카드',   /* 12/22 — 결제창 이름과 통일(전: 신용카드) */
+  '실시간 계좌이체', '카카오페이', '네이버페이', '토스페이', 'PayPal'];
 const PAY_KEY = { '신용카드': 'card', '신용·체크카드': 'card', '실시간 계좌이체': 'bank', '카카오페이': 'kakao', '네이버페이': 'naver', '토스페이': 'toss', 'PayPal': 'paypal' };
 /* 결제 수단 아이콘(12/21) — 시안에서는 수단별 색을 입힌 일반 아이콘을 씁니다.
    실서비스에서는 각 사(카카오페이 · 네이버페이 · 토스페이 · PayPal) 가맹점 가이드가 주는 공식 로고 이미지로 바꾸고, 사용 규정을 따릅니다. */
@@ -2517,6 +2518,9 @@ html,body{overflow-anchor:none;}
   align-items:center;justify-content:center;}
 .jm-pay[data-on="1"] .jm-rd{border-color:var(--pt);}
 .jm-pay[data-on="1"] .jm-rd::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--pt);}
+.jm-pw-now{display:flex;align-items:center;gap:12px;padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--ln);}
+.jm-pw-now b{flex:1;font-size:17px;font-weight:700;}
+.jm .jm-pw-now button{min-height:40px;padding:0 6px;border:0;background:none;color:var(--pt);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:4px;}
 .jm-payic{display:inline-flex;align-items:center;justify-content:center;border-radius:7px;flex:none;}
 .jm-agree{border:1px solid var(--ln);background:#FCFCFC;padding:15px 16px;margin-top:24px;
   display:flex;gap:9px;align-items:flex-start;font-size:12px;color:#555;line-height:1.85;
@@ -3849,6 +3853,224 @@ html,body{overflow-anchor:none;}
 .jm p{text-wrap:pretty;}
 /* 한글은 낱말 중간에서 줄을 바꾸지 않습니다 */
 .jm{word-break:keep-all;}
+/* ══ 12/22 저녁 — 홈 A+ (.jp) · 숫자 칸(.jq) · 장바구니/주문서 두 칸(.jo) · 악보함 목록(.jl) ══ */
+.jp button{background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;letter-spacing:inherit;}
+.jp h1,.jp h2{font-weight:800;margin:0;color:inherit;word-break:keep-all;}
+.jp h2{font-size:clamp(28px,3.1vw,40px);line-height:1.22;letter-spacing:-.045em;}
+.jp em{font-style:normal;}
+.jp ul,.jp ol{list-style:none;margin:0;padding:0;}
+.jp-hero{background:var(--pt);color:#fff;}
+.jp-hero :focus-visible{outline-color:var(--lime);}
+.jp-hero-in{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center;padding-top:64px;padding-bottom:72px;}
+.jp-ask h1{font-size:clamp(38px,5.1vw,68px);line-height:1.34;letter-spacing:-.05em;}
+.jp-ask p{margin:28px 0 0;max-width:27em;font-size:16px;line-height:1.75;color:#D5DCF5;}
+.jp-sel{position:relative;display:inline-flex;align-items:center;gap:.08em;color:var(--lime);border-bottom:3px solid var(--lime);line-height:1.14;}
+.jp-sel b{font-weight:800;}
+.jp-sel svg{width:.5em;height:.5em;stroke-width:3;flex:none;}
+.jp-sel select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;}
+.jp-sel:focus-within,.jp-num:focus-within{outline:2px solid var(--lime);outline-offset:6px;border-radius:4px;}
+.jp-num{display:inline-block;border-bottom:3px solid var(--lime);line-height:1.14;margin-right:.04em;}
+.jm .jp-num input:not([type="checkbox"]):not([type="radio"]){font-size:1em!important;}
+.jp-num input{border:0;background:none;color:var(--lime);font:inherit;font-size:1em!important;letter-spacing:inherit;line-height:1.14;padding:0;text-align:center;outline:none!important;border-radius:0;}
+.jp-res{background:#fff;color:var(--tx);border-radius:4px;padding:26px 28px 24px;min-width:0;}
+.jp-res :focus-visible{outline-color:var(--pt);}
+.jp-res-h{display:flex;justify-content:space-between;align-items:baseline;gap:16px;}
+.jp-res-h b{font-size:19px;font-weight:800;letter-spacing:-.03em;}
+.jp-res-h span{font-size:13px;color:var(--tx3);}
+.jp .jp-strip{display:block;width:100%;margin:18px 0 8px;cursor:pointer;}
+.jp-inc{display:block;overflow:hidden;aspect-ratio:352/89;background:#FFFEFB;}
+.jp-inc svg{display:block;width:119.32%;max-width:none;margin:-31.8% 0 0 -12.3%;}
+.jp-res li{display:flex;align-items:center;gap:14px;border-top:1px solid var(--ln);}
+.jp-res li[data-on="1"] .jp-row b{color:var(--pt);}
+.jp .jp-play{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--pt-tint);color:var(--pt);transition:background .15s,color .15s;}
+.jp .jp-play svg{fill:currentColor;margin-left:2px;}
+.jp .jp-play:hover{background:var(--pt);color:#fff;}
+.jp .jp-row{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px 0;}
+.jp-row span{min-width:0;}
+.jp-row b{display:block;font-size:17px;font-weight:700;letter-spacing:-.03em;line-height:1.4;}
+.jp-row em{display:block;font-size:13px;color:var(--tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.jp-row strong{flex:none;font-size:16px;font-weight:700;letter-spacing:-.02em;}
+.jp .jp-all{width:100%;margin-top:14px;min-height:50px;background:var(--tx);color:#fff;text-align:center;font-weight:700;font-size:15px;border-radius:4px;}
+.jp .jp-all:hover{background:var(--pt);}
+.jp .jp-line-bt{min-height:44px;font-size:15px;font-weight:700;color:var(--pt);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;}
+.jp .jp-line-bt:hover{text-decoration-thickness:2px;}
+/* 연습 일정 */
+.jp-plan{padding:88px 0 0;}
+.jp-plan>header{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:8px 24px;}
+.jp-plan>header p{margin:0;font-size:17px;color:var(--tx2);}
+.jp .jp-tl{position:relative;height:150px;margin:28px 34px 0;}
+.jp-tl::before{content:'';position:absolute;left:0;right:0;top:74px;height:2px;background:var(--ln);}
+.jp-tl-band{position:absolute;right:0;top:70px;height:10px;background:var(--easter);}
+.jp-tl-m{position:absolute;top:75px;}
+.jp-tl-m i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--tx);}
+.jp-tl-m[data-k="go"] i,.jp-tl-m[data-k="end"] i{width:22px;height:22px;left:-11px;top:-11px;background:var(--lime);}
+.jp-tl-m span{position:absolute;left:0;top:18px;transform:translateX(-50%);white-space:nowrap;text-align:center;line-height:1.4;}
+.jp-tl-m[data-up="1"] span{top:auto;bottom:18px;}
+.jp-tl-m b{display:block;font-size:15px;font-weight:700;letter-spacing:-.02em;}
+.jp-tl-m[data-k="go"] b,.jp-tl-m[data-k="end"] b{font-size:18px;font-weight:800;}
+.jp-tl-m em{font-size:13px;color:var(--tx3);}
+.jp-picks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr);gap:32px;margin-top:20px;padding-top:26px;border-top:1px solid var(--ln);}
+.jp-picks-h b{display:block;font-size:20px;font-weight:800;letter-spacing:-.03em;}
+.jp-picks-h span{display:block;margin-top:6px;font-size:14px;line-height:1.65;color:var(--tx2);}
+.jp-picks-h em{display:inline-block;margin-top:10px;font-size:14px;font-weight:700;color:var(--pt);}
+.jp-picks ul{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;}
+.jp-picks li button{display:flex;flex-direction:column;justify-content:flex-start;width:100%;height:100%;padding:2px 0 2px 16px;border-left:1px solid var(--ln);}
+.jp-picks li b{display:block;font-size:17px;font-weight:700;letter-spacing:-.03em;line-height:1.4;}
+.jp-picks li button:hover b,.jp-best-t:hover b,.jp-new li button:hover b,.jp-books li button:hover b,.jp-row:hover b{color:var(--pt);}
+.jp-picks li em{display:block;margin-top:4px;font-size:13px;color:var(--tx3);}
+/* 순위 */
+.jp-best{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:48px;padding:112px 0;}
+.jp-best header p{margin:16px 0 10px;font-size:15px;line-height:1.7;color:var(--tx2);}
+.jp-best li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:center;padding:20px 0;border-top:1px solid var(--ln);}
+.jp-best li:first-child{border-top:0;padding-top:0;}
+.jp-rk{font-size:46px;font-weight:800;letter-spacing:-.05em;line-height:1;color:var(--pt);}
+.jp-best li:nth-child(n+4) .jp-rk{color:#A9B3B8;}
+.jp-best-t b{display:block;font-size:clamp(20px,2.1vw,26px);font-weight:700;letter-spacing:-.04em;line-height:1.35;}
+.jp-best-t em{display:block;margin-top:3px;font-size:14px;color:var(--tx3);}
+.jp .jp-best .jp-play{width:48px;height:48px;}
+/* 새 악보 */
+.jp-new{background:#E9EDF8;padding:80px 0 88px;}
+.jp-new header,.jp-books header{display:flex;justify-content:space-between;align-items:baseline;gap:20px;margin-bottom:30px;}
+.jp-new ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;}
+.jp-new li button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 14px;align-items:end;width:100%;height:100%;background:#fff;padding:22px 22px 20px;}
+.jp-new .jp-inc{grid-column:1/-1;}
+.jp-new li b{display:block;font-size:20px;font-weight:700;letter-spacing:-.035em;line-height:1.35;}
+.jp-new li em{display:block;margin-top:3px;font-size:13.5px;color:var(--tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.jp-new li span{min-width:0;}
+.jp-new li strong{font-size:17px;font-weight:700;}
+/* 곡집 */
+.jp-books{padding-top:88px;padding-bottom:112px;}
+.jp-books header{justify-content:flex-start;gap:24px;}
+.jp-books header p{margin:0;font-size:16px;color:var(--tx2);}
+.jp-books ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;}
+.jp-books li button{width:100%;}
+.jp-books li button>span{display:block;}
+.jp-books li button>span svg,.jp-books li button>span img{display:block;}
+.jp-books li b{display:block;margin-top:18px;font-size:16px;font-weight:700;letter-spacing:-.03em;line-height:1.45;}
+.jp-books li em{font-size:14px;color:var(--tx3);}
+@media (max-width:900px){
+  .jp-hero-in{grid-template-columns:minmax(0,1fr);padding-top:40px;padding-bottom:44px;gap:32px;}
+  .jp-plan>header{grid-template-columns:minmax(0,1fr);gap:6px;}
+  .jp-picks{grid-template-columns:minmax(0,1fr);gap:22px;}
+  .jp-best{grid-template-columns:minmax(0,1fr);gap:28px;padding:80px 0;}
+  .jp-best header br{display:none;}
+  .jp-new ul{grid-template-columns:minmax(0,1fr);gap:14px;}
+}
+@media (max-width:640px){
+  .jp-res{padding:22px 18px 18px;}
+  .jp-ask p{margin-top:20px;font-size:15px;}
+  .jp-plan{padding-top:60px;}
+  /* 좁은 화면에서는 일정 줄을 세로로 — 이름이 겹치지 않게 */
+  .jp .jp-tl{height:auto;margin:24px 0 0;padding-left:11px;}
+  .jp-tl::before{left:17px;right:auto;top:14px;bottom:14px;width:2px;height:auto;}
+  .jp-tl-band{display:none;}
+  .jp-tl-m{position:relative;left:auto!important;top:auto;padding:8px 0 8px 34px;}
+  .jp-tl-m i{left:0;top:12px;}
+  .jp-tl-m[data-k="go"] i,.jp-tl-m[data-k="end"] i{left:-4px;top:10px;}
+  .jp-tl-m span,.jp-tl-m[data-up="1"] span{position:static;transform:none;display:flex;gap:10px;align-items:baseline;text-align:left;}
+  .jp-picks ul{grid-template-columns:repeat(2,1fr);gap:20px 14px;}
+  .jp-best li{grid-template-columns:50px minmax(0,1fr) auto;padding:16px 0;}
+  .jp-rk{font-size:34px;}
+  .jp-new{padding:56px 0 60px;}
+  .jp-books{padding-top:60px;padding-bottom:80px;}
+  .jp-books header{display:block;}.jp-books header p{margin-top:8px;}
+  .jp-books ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 18px;}
+}
+/* 숫자 칸 */
+.jq{display:inline-flex;align-items:center;height:44px;border:1px solid var(--ln-i);border-radius:6px;background:#fff;overflow:hidden;}
+.jm .jq button{width:40px;height:100%;border:0;background:none;color:var(--tx2);display:flex;align-items:center;justify-content:center;}
+.jm .jq button:hover:not(:disabled){background:var(--pt-tint);color:var(--pt);}
+.jm .jq button:disabled{color:#C3CCCD;cursor:default;}
+.jq input{width:44px;height:100%;border:0;background:none;text-align:center;font:inherit;font-size:16px;font-weight:700;color:var(--tx);outline:none!important;}
+.jq:focus-within{border-color:var(--pt);box-shadow:0 0 0 2px rgba(32,59,161,.18);}
+.jq i{font-style:normal;font-size:14px;color:var(--tx3);margin-left:-6px;padding-right:4px;}
+/* 장바구니 · 주문서 — 왼쪽 내용, 오른쪽에 따라오는 합계 */
+.jo{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:56px;align-items:start;}
+.jo .jm-sec:first-child{margin-top:0;}
+.jo-bulk{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 20px;background:var(--pt-tint);border-radius:6px;}
+.jo-bulk b{display:block;font-size:15px;font-weight:700;letter-spacing:-.02em;}
+.jo-bulk span.jo-bulk-d{font-size:13px;color:var(--tx2);}
+.jo-bulk-c{display:flex;gap:8px;align-items:center;}
+.jm .jo-bulk-c>button{height:44px;padding:0 18px;border:0;border-radius:6px;background:var(--pt);color:#fff;font-size:14px;font-weight:700;}
+.jm .jo-bulk-c>button:hover{background:var(--pt2);}
+.jo-list{list-style:none;margin:0;padding:0;}
+.jo-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto 104px 36px;gap:18px;align-items:center;padding:22px 0;border-bottom:1px solid var(--ln);}
+.jo-th{background:none;border:0;padding:0;}
+.jo-tx{min-width:0;}
+.jm .jo-tx button{background:none;border:0;padding:0;text-align:left;font-size:17px;font-weight:700;letter-spacing:-.03em;color:var(--tx);line-height:1.4;}
+.jm .jo-tx button:hover{color:var(--pt);text-decoration:underline;text-underline-offset:4px;}
+.jo-tx span{display:block;margin-top:3px;font-size:13px;color:var(--tx3);}
+.jo-list strong{text-align:right;font-size:17px;font-weight:700;letter-spacing:-.02em;}
+.jm .jo-del{width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--tx3);display:flex;align-items:center;justify-content:center;}
+.jm .jo-del:hover{background:var(--danger-tint);color:var(--danger);}
+.jo-side{position:sticky;top:140px;border-top:2px solid var(--tx);padding-top:20px;}
+.jo-side dl{margin:0;}
+.jo-side dl div{display:flex;justify-content:space-between;padding:5px 0;font-size:15px;color:var(--tx2);}
+.jo-side dd{margin:0;color:var(--tx);font-weight:600;}
+.jo-tot{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 20px;padding-top:18px;border-top:1px solid var(--ln);}
+.jo-tot span{font-size:15px;font-weight:700;}
+.jo-tot b{font-size:30px;font-weight:800;letter-spacing:-.045em;color:var(--pt);}
+.jm .jo-side .jm-bt{width:100%;min-height:56px;font-size:17px;font-weight:700;}
+.jm .jo-more{display:block;width:100%;margin-top:8px;min-height:44px;background:none;border:0;font-size:14px;color:var(--tx2);text-decoration:underline;text-underline-offset:4px;}
+.jo-note{margin:14px 0 0;font-size:13px;line-height:1.7;color:var(--tx3);}
+.jo-need{margin:12px 0 0;font-size:14px;line-height:1.6;color:var(--tx2);text-align:center;}
+/* 내 악보함 */
+.jl{list-style:none;margin:20px 0 0;padding:0;border-top:2px solid var(--tx);}
+.jl li{display:grid;grid-template-columns:24px auto minmax(0,1fr) auto auto;gap:18px;align-items:center;padding:20px 8px;border-bottom:1px solid var(--ln);}
+.jl li[data-pick="1"]{background:var(--pt-tint);}
+.jl input[type=checkbox],.jl-top input{width:20px;height:20px;accent-color:var(--pt);cursor:pointer;margin:0;}
+.jl-tx{min-width:0;}
+.jm .jl-tx button{background:none;border:0;padding:0;text-align:left;font-size:17px;font-weight:700;letter-spacing:-.03em;color:var(--tx);line-height:1.4;}
+.jm .jl-tx button:hover{color:var(--pt);text-decoration:underline;text-underline-offset:4px;}
+.jl-tx span{display:block;margin-top:3px;font-size:13px;color:var(--tx3);}
+.jl-sub{display:flex;gap:4px;justify-content:flex-end;}
+.jm .jl-sub a,.jm .jl-sub button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:0;border-radius:6px;background:none;color:var(--pt);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;}
+.jm .jl-sub a:hover,.jm .jl-sub button:hover{background:var(--pt-tint);}
+.jl-dl{text-align:center;min-width:132px;}
+.jm .jl-dl .jm-bt{width:100%;min-height:44px!important;font-size:15px!important;}
+.jl-dl em{display:block;margin-top:5px;font-style:normal;font-size:12.5px;color:var(--tx3);}
+.jl-top{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--tx2);}
+.jl-top label{display:flex;align-items:center;gap:10px;cursor:pointer;padding:0 8px;}
+.jl-bar{position:sticky;bottom:16px;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:20px;padding:16px 16px 16px 24px;background:var(--pt-deep);color:#fff;border-radius:8px;}
+.jl-bar b{display:block;font-size:16px;font-weight:700;}
+.jl-bar span{font-size:13.5px;color:#C9D2F0;}
+.jm .jl-bar .jm-bt{background:var(--lime);border-color:var(--lime);color:var(--tx);flex:none;font-weight:700;}
+/* 거래 화면 제목 — 왼쪽 내용과 같은 선에서 시작 */
+.jm-page:has(.jo,.jl) .jm-ttl{text-align:left;margin-bottom:30px;}
+.jm-page:has(.jo,.jl) .jm-ttl h2{font-size:clamp(28px,3vw,38px);font-weight:800;letter-spacing:-.045em;}
+.jm-page:has(.jo,.jl) .jm-ttl p{font-size:15px;}
+.jm-page:has(.jo,.jl) .jm-crumb{text-align:left;justify-content:flex-start;}
+.jm-page:has(.jo) .jm-steps{justify-content:flex-start;gap:14px;font-size:14px;margin-bottom:34px;}
+.jm-page:has(.jo) .jm-steps b{font-weight:700;}
+.jo .jm-sec{font-size:18px;font-weight:700;letter-spacing:-.03em;}
+.jo-list.is-read li{grid-template-columns:auto minmax(0,1fr) auto 104px;padding:16px 0;}
+.jo-list.is-read b{font-size:16px;font-weight:700;letter-spacing:-.03em;}
+.jo-list.is-read em{font-style:normal;font-size:15px;color:var(--tx2);}
+.jo .jm-pays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+.jm .jo .jm-pay{border-radius:6px;min-height:58px;padding:0 16px;font-size:15px;justify-content:flex-start;width:100%;}
+@media (max-width:900px){
+  .jo{grid-template-columns:minmax(0,1fr);gap:28px;}
+  .jo-side{position:static;}
+  .jl li{grid-template-columns:24px auto minmax(0,1fr) auto;}
+  .jl-sub{grid-column:3/-1;grid-row:2;justify-content:flex-start;margin:-10px 0 0 -12px;}
+}
+@media (max-width:640px){
+  .jo-list li{grid-template-columns:auto minmax(0,1fr) auto;gap:12px 14px;}
+  .jm .jo-list .jo-del{grid-column:3;grid-row:1;justify-self:end;align-self:start;margin-right:-10px;}
+  .jo-list.is-read li{grid-template-columns:auto minmax(0,1fr) auto;}
+  .jo-list.is-read em{grid-column:3;grid-row:1;text-align:right;align-self:start;}
+  .jo-list.is-read strong{grid-column:3;grid-row:1;align-self:end;}
+  .jo .jm-pays{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .jm .jo .jm-pay{padding:0 12px;font-size:14px;}
+  .jl-top label{white-space:nowrap;}
+  .jo-list .jq{grid-column:1/3;grid-row:2;justify-self:start;}
+  .jo-list strong{grid-column:3;grid-row:2;white-space:nowrap;}
+  .jl li{grid-template-columns:24px auto minmax(0,1fr);gap:12px;padding:18px 0;}
+  .jl-tx span{word-break:normal;}
+  .jl-dl{grid-column:1/-1;}
+  .jl-sub{grid-column:1/-1;grid-row:auto;margin:0;justify-content:center;}
+  .jl-bar{flex-direction:column;align-items:stretch;padding:16px;}
+}
 /* ══ 12/22 A안 가시성 업그레이드(.jm-hx) — B(매거진형)의 구조 요소 ══
    기록: 12/22 전 A는 「신규 · 베스트 · 곡집」 작은 알약 라벨, 줄 없는 머리, 흰 바탕만, 순위 숫자 20px, 연한 D-day 상자 */
 .jm-hx .jm-sect{margin:96px 0 28px;padding-bottom:18px;border-bottom:2px solid var(--tx);}
@@ -4357,7 +4579,7 @@ function OrdersPage({ orders, go, onRefund, user, onLogin }) {
    시안에서는 어떤 흐름으로 진행되는지 보여주기 위해 재현했습니다. */
 const PAY_METHODS = [
   { k: 'card', n: '신용·체크카드', d: '전 카드사 · 할부 가능' },
-  { k: 'bank', n: '실시간 계좌이체', d: '수수료 없음' },
+  { k: 'bank', n: '실시간 계좌이체', d: '은행 계좌에서 바로 결제, 현금영수증 발급' },
   { k: 'kakao', n: '카카오페이', d: '간편결제' },
   { k: 'naver', n: '네이버페이', d: '간편결제' },
   { k: 'toss', n: '토스페이', d: '간편결제' }, /* 12/21 추가 */
@@ -4367,9 +4589,8 @@ const PAY_METHODS = [
 
 const CARDS = ['신한', '삼성', '현대', 'KB국민', '롯데', '하나', 'BC', '농협'];
 
-function PayWindow({ order, onDone, onFail, onClose }) {
-  const [step, setStep] = useState('method');
-  const [method, setMethod] = useState('card');
+function PayWindow({ order, method, onDone, onFail, onClose }) {
+  /* 12/22 — 주문서에서 고른 수단으로 바로 엽니다. 전에는 결제창에서 다시 고르게 했고, 무엇을 골랐든 카드가 선택돼 있었습니다 */
   const [card, setCard] = useState('신한');
   const [inst, setInst] = useState('일시불');
   const [busy, setBusy] = useState(false);
@@ -4400,27 +4621,9 @@ function PayWindow({ order, onDone, onFail, onClose }) {
           <em>{order.length}곡 · 총 {order.reduce((a, i) => a + i.qty, 0)}부</em>
         </div>
 
-        {step === 'method' ? (
           <>
             <div className="jm-pw-b">
-              <span className="jm-pw-lb">결제 수단</span>
-              <div className="jm-pw-ms">
-                {PAY_METHODS.map((m) => (
-                  <button key={m.k} data-on={method === m.k ? '1' : '0'}
-                    onClick={() => setMethod(m.k)}>
-                    <PayIc k={m.k} size={30} />
-                    <span><b>{m.n}</b><em>{m.d}</em></span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="jm-pw-f">
-              <button className="jm-pw-go" onClick={() => setStep('detail')}>다음</button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="jm-pw-b">
+              <div className="jm-pw-now"><PayIc k={method} size={34} /><b>{PAY_METHODS.find((m) => m.k === method).n}</b><button onClick={onClose}>바꾸기</button></div>
               {method === 'card' && (
                 <>
                   <span className="jm-pw-lb">카드사</span>
@@ -4451,13 +4654,11 @@ function PayWindow({ order, onDone, onFail, onClose }) {
               )}
             </div>
             <div className="jm-pw-f">
-              <button className="jm-pw-back" onClick={() => setStep('method')}>이전</button>
               <button className="jm-pw-go" onClick={submit} disabled={busy}>
                 {busy ? '승인 요청 중…' : `${won(total)} 결제하기`}
               </button>
             </div>
           </>
-        )}
 
         <p className="jm-pw-note">시안입니다. 실제로 결제되지 않습니다.</p>
       </div>
@@ -6517,12 +6718,214 @@ function HomeD({ go, onOpen, onPreview, user, onMega }) {
 
 
 /* 홈 시안 전환 — 회의에서 A · B · C를 바꿔 보기 위한 시안 전용 버튼입니다(실제 서비스에는 없음) */
+/* ══════════ 홈 시안 A+ (12/22 저녁) ══════════
+   A안(카탈로그)의 정보는 그대로, 첫 화면을 「배너」에서 「찾는 도구」로 바꾼 안입니다.
+   · 지휘자가 실제로 묻는 말 — 언제 · 몇 명이 · 어떤 편성으로 — 을 문장 그대로 고르게 하고, 곡과 총액을 바로 보여 줍니다.
+   · 곡의 얼굴은 표지가 아니라 악보 첫 단(Incipit). 흰 표지가 흐려 보이던 문제를 풉니다.
+   · 절기는 D-day 숫자 대신 연습 일정 줄. 순위 · 새 곡은 태그 · 악보번호 · 버튼을 덜어 냈습니다. */
+const CHOIR_KEY = 'jm-choir';
+const choirGet = () => { try { const n = Number(localStorage.getItem(CHOIR_KEY)); return n >= 1 && n <= 999 ? n : null; } catch (e) { return null; } };
+const choirSet = (n) => { try { localStorage.setItem(CHOIR_KEY, String(n)); } catch (e) { /* 저장 못 하는 곳 */ } };
+const FIT_SEASON = [['부활절', '부활절'], ['성탄절', '성탄절'], ['일반예배', '주일예배']];
+const FIT_VOICE = [['SATB', '혼성 4부'], ['SAB', '혼성 3부'], ['SSA', '여성 3부'], ['TTBB', '남성 4부']];
+const voiceKo = (v) => (FIT_VOICE.find((x) => x[0] === v) || [v, v])[1];
+
+/* 숫자 칸 — 직접 입력 + 줄이기 · 늘리기. 휴대폰에서는 숫자판이 뜹니다. 비우거나 최소보다 작으면 최소값으로 */
+function QtyBox({ value, onChange, min = 1, label = '부수', unit = '' }) {
+  const [draft, setDraft] = useState(null);
+  const commit = () => {
+    if (draft === null) return;
+    const n = Math.min(999, Math.max(min, parseInt(draft, 10) || min));
+    setDraft(null); if (n !== value) onChange(n);
+  };
+  return (
+    <span className="jq">
+      <button type="button" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={`${label} 줄이기`}><Minus size={14} /></button>
+      <input inputMode="numeric" pattern="[0-9]*" aria-label={label} value={draft === null ? value : draft}
+        onFocus={(e) => { setDraft(String(value)); const t = e.target; setTimeout(() => t.select(), 0); }}
+        onChange={(e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 3); setDraft(d); if (Number(d) >= min) onChange(Number(d)); }}
+        onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }} />
+      {unit && <i>{unit}</i>}
+      <button type="button" onClick={() => onChange(Math.min(999, value + 1))} disabled={value >= 999} aria-label={`${label} 늘리기`}><Plus size={14} /></button>
+    </span>
+  );
+}
+
+/* 악보 첫 단 — 1면에서 첫 단만 잘라 보여 줍니다(미리보기와 같은 그림이라 따로 올릴 것이 없음) */
+function Incipit({ p }) {
+  return <span className="jp-inc" aria-hidden="true"><ScorePage p={p} page={1} /></span>;
+}
+
+/* 절기까지의 연습 일정 — 오늘부터 절기까지를 날짜 비율 그대로 한 줄에 놓습니다 */
+function seasonPlan(next) {
+  const end = localDay(next.date);
+  const at = (d) => { const x = new Date(end); x.setDate(x.getDate() - d); return x; };
+  const total = next.days;
+  const marks = next.k === '부활절'
+    ? [[46, '사순절 시작'], [7, '종려주일', 'up']]
+    : [[end.getDay() + 21, '대림절 첫 주일']];
+  const list = [{ d: total, n: '오늘', k: 'now' }, { d: 56, n: '연습 시작', k: 'go', up: true },
+    ...marks.map(([d, n, up]) => ({ d, n, up: !!up })), { d: 0, n: next.k === '부활절' ? '부활주일' : '성탄절', k: 'end' }];
+  return list.filter((m) => m.d <= total).sort((a, b) => b.d - a.d)
+    .map((m) => ({ ...m, x: total ? ((total - m.d) / total) * 100 : 100, date: at(m.d) }));
+}
+
+function HomeP({ go, onOpen, onPreview, user, ownCount }) {
+  const next = upcomingSeason();
+  const [season, setSeason] = useState(next ? next.k : '일반예배');
+  const [voice, setVoice] = useState('SATB');
+  const [n, setN] = useState(() => choirGet() || 20);
+  const [focus, setFocus] = useState(null);
+  const setCount = (v) => { setN(v); choirSet(v); };
+  const bySales = (a, b) => (b.sales || 0) - (a.sales || 0);
+  const hit = PRODUCTS.filter((p) => p.season === season && p.voice === voice).sort(bySales);
+  /* 맞는 곡이 없으면 편성을 지키고 절기를 풉니다 — 부를 수 없는 편성을 권하는 것보다 낫습니다 */
+  const alt = hit.length ? [] : PRODUCTS.filter((p) => p.voice === voice).sort(bySales);
+  const rows = (hit.length ? hit : alt).slice(0, 4);
+  const cur = rows.find((p) => p.id === focus) || rows[0];
+  const plan = next ? seasonPlan(next) : [];
+  const start = plan.find((m) => m.k === 'go');
+  const coll = next && COLLECTIONS.find((c) => c.season === next.k && (!c.open || daysUntil(c.open) <= 0));
+  const md = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
+  const copies = (p) => Math.max(n, minQty(p));
+
+  return (
+    <div className="jp">
+      <section className="jp-hero">
+        <div className="jm-w jp-hero-in">
+          <div className="jp-ask">
+            <h1>
+              <span className="jp-sel"><select aria-label="언제 부르시나요" value={season} onChange={(e) => { setSeason(e.target.value); setFocus(null); }}>
+                {FIT_SEASON.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+              </select><b aria-hidden="true">{FIT_SEASON.find((x) => x[0] === season)[1]}</b><ChevronDown aria-hidden="true" /></span>에<br />
+              <span className="jp-num"><input aria-label="성가대 인원" inputMode="numeric" value={n || ''}
+                style={{ width: `${Math.max(2, String(n || '').length) * 0.64}em` }}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setN(Number(e.target.value.replace(/\D/g, '').slice(0, 3)))}
+                onBlur={() => setCount(Math.max(1, n || 1))} /></span>명이<br />
+              <span className="jp-sel"><select aria-label="편성" value={voice} onChange={(e) => { setVoice(e.target.value); setFocus(null); }}>
+                {FIT_VOICE.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+              </select><b aria-hidden="true">{voiceKo(voice)}</b><ChevronDown aria-hidden="true" /></span>로 부를 곡
+            </h1>
+            <p>밑줄 친 곳을 우리 성가대에 맞게 바꿔 보세요. 결제하면 바로 PDF를 받고, 산 부수만큼 인쇄합니다.</p>
+          </div>
+
+          <div className="jp-res" aria-live="polite">
+            <div className="jp-res-h">
+              {hit.length ? <b>{hit.length}곡이 있습니다</b>
+                : <b>{voiceKo(voice)} {FIT_SEASON.find((x) => x[0] === season)[1]} 곡은 아직 없습니다</b>}
+              <span>{hit.length ? `${n}부 총액` : `다른 절기의 ${voiceKo(voice)} 곡입니다`}</span>
+            </div>
+            {cur && <button className="jp-strip" onClick={() => onPreview(cur)} aria-label={`${cur.title} 악보 미리보기`}><Incipit p={cur} /></button>}
+            <ul>
+              {rows.map((p) => (
+                <li key={p.id} data-on={cur && cur.id === p.id ? '1' : '0'} onMouseEnter={() => setFocus(p.id)} onFocus={() => setFocus(p.id)}>
+                  <button className="jp-play" onClick={() => onPreview({ ...p, _play: true })} aria-label={`${p.title} 듣기`}><Play size={14} /></button>
+                  <button className="jp-row" onClick={() => onOpen(p.id)}>
+                    <span><b>{p.title}</b><em>{bookName(p)}</em></span>
+                    <strong>{won(p.price * copies(p))}</strong>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {hit.length > rows.length && (
+              <button className="jp-all" onClick={() => go('filter', ['fit', `${season}|${voice}`])}>{hit.length}곡 모두 보기</button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div className="jm-w">
+        {user && <Welcome user={user} go={go} count={ownCount} />}
+
+        {next && (
+          <section className="jp-plan" aria-label={`${next.k} 연습 일정`}>
+            <header>
+              <h2>{next.k}까지 {next.days}일</h2>
+              <p>{start ? `여덟 주를 연습하려면 ${md(start.date)}에는 시작해야 합니다.` : '남은 날이 여덟 주보다 짧습니다. 쉬운 곡부터 살펴보세요.'}</p>
+              <button className="jp-line-bt" onClick={() => go('season', next.k)}>{next.k} 악보 {PRODUCTS.filter((p) => p.season === next.k).length}곡 보기</button>
+            </header>
+            <ol className="jp-tl">
+              {start && <li className="jp-tl-band" aria-hidden="true" style={{ left: `${start.x}%` }} />}
+              {plan.map((m) => (
+                <li key={m.n} className="jp-tl-m" data-k={m.k || ''} data-up={m.up ? '1' : '0'} style={{ left: `${m.x}%` }}>
+                  <i /><span><b>{m.n}</b><em>{md(m.date)}</em></span>
+                </li>
+              ))}
+            </ol>
+            {coll && (
+              <div className="jp-picks">
+                <button className="jp-picks-h" onClick={() => go('collection', coll.id)}><b>{coll.ko}</b><span>{coll.lead}</span><em>고른 이유 보기</em></button>
+                <ul>
+                  {songsOf(coll.ids).slice(0, 4).map((p) => (
+                    <li key={p.id}>
+                      <button onClick={() => onOpen(p.id)}><b>{p.title}</b><em>{voiceKo(p.voice)}, {LEVELS[p.level]}</em></button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
+
+        <section className="jp-best">
+          <header>
+            <h2>성가대가{' '}<br />많이 부른 곡</h2>
+            <p>최근 석 달 판매 기준입니다.{' '}<br />매주 주일에 새로 셉니다.</p>
+            <button className="jp-line-bt" onClick={() => go('filter', 'best')}>순위 더 보기</button>
+          </header>
+          <ol>
+            {bestN(5).map((p, i) => (
+              <li key={p.id}>
+                <span className="jp-rk">{i + 1}</span>
+                <button className="jp-best-t" onClick={() => onOpen(p.id)}><b>{p.title}</b><em>{voiceKo(p.voice)}, {bookName(p)}</em></button>
+                <button className="jp-play" onClick={() => onPreview({ ...p, _play: true })} aria-label={`${p.title} 듣기`}><Play size={16} /></button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+
+      <section className="jp-new">
+        <div className="jm-w">
+          <header><h2>새로 올라온 악보</h2><button className="jp-line-bt" onClick={() => go('list', '찬양곡')}>모두 보기</button></header>
+          <ul>
+            {newestSongs().slice(0, 3).map((p) => (
+              <li key={p.id}>
+                <button onClick={() => onOpen(p.id)}>
+                  <Incipit p={p} />
+                  <span><b>{p.title}</b><em>{voiceKo(p.voice)}, {bookName(p)}</em></span>
+                  <strong>{won(p.price)}</strong>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="jm-w jp-books">
+        <header><h2>곡집에서 한 곡씩</h2><p>곡집을 통째로 사지 않아도 됩니다. 부를 곡만 고르세요.</p></header>
+        <ul>
+          {HOME_LAYOUT.books.slice(0, 4).map((name) => (
+            <li key={name}>
+              <button onClick={() => go('book', name)}>
+                <span><Cover k={BOOK_INFO[name]?.cover} w={168} /></span>
+                <b>{name}</b><em>{bookN(name)}곡</em>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
 function HomeSwitch({ v, set }) {
   return (
     <div className="jm-hsw" role="group" aria-label="홈 시안 전환">
       <span>홈 시안</span>
       {/* 서점형(옛 B)은 분위기가 맞지 않아 뺐고, 매거진형(옛 C)을 B로 부릅니다(2026.11). 서점형은 ?home=store 로만 */}
-      {[['a', 'A 카탈로그형'], ['b', 'B 매거진형'], ['c', 'C 플레이어형']].map(([k, n]) => (
+      {[['a', 'A 카탈로그형'], ['p', 'A+ 맞춤 찾기형'], ['b', 'B 매거진형'], ['c', 'C 플레이어형']].map(([k, n]) => (
         <button key={k} data-on={v === k ? '1' : '0'} onClick={() => set(k)}>{n}</button>
       ))}
     </div>
@@ -8131,7 +8534,8 @@ function List({ cat, season, preset, onOpen, onPreview, go, skin = 'a' }) {
      걸린 조건은 아래 칩으로 보여서 바로 풀 수 있습니다. */
   const [f, setF] = useState(() => {
     const e = { season: [], voice: [], acc: [], level: [] };
-    if (Array.isArray(preset)) e[preset[0]] = [preset[1]];
+    if (Array.isArray(preset) && preset[0] === 'fit') { const [ss, vv] = String(preset[1]).split('|'); if (ss) e.season = [ss]; if (vv) e.voice = [vv]; }   /* 홈 A+ 맞춤 찾기 */
+    else if (Array.isArray(preset)) e[preset[0]] = [preset[1]];
     return e;
   });
   /* '조건 더 보기'로 들어오면 조건 판을 펴 둡니다 — 고르러 온 분이기 때문입니다 */
@@ -8569,7 +8973,7 @@ function Guide({ go }) {
 
 function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, owned = false, skin = 'a', onOpen }) {
   const [lyOpen, setLyOpen] = useState(false);
-  const [qty, setQty] = useState(20);
+  const [qty, setQty] = useState(() => choirGet() || 20);   /* 홈 A+ · 장바구니에서 정한 성가대 인원이 있으면 그 수로 */
   const [added, setAdded] = useState(false);
   /* 휴대폰에서는 곡 설명이 길어 구매 영역이 한참 위로 올라갑니다.
      구매 영역이 화면 밖으로 나가면 아래에 작은 띠로 따라붙습니다 (2026.11).
@@ -8845,19 +9249,11 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
               <span>{won(p.price)} × {qty}부</span>
               <b>{won(p.price * qty)}</b>
             </div>
-            {added ? (
-              <div className="jm-flash">
-                <Check size={14} color="#2B3A9E" style={{ flexShrink: 0, marginTop: 3 }} />
-                <span>
-                  장바구니에 담았습니다. ({qty}부)<br />
-                  <button onClick={() => go('cart')}>장바구니 보기</button>{' · '}
-                  <button onClick={() => setAdded(false)}>계속 쇼핑하기</button>
-                </span>
-              </div>
-            ) : (
+            {/* 12/22 — 담은 뒤 안내는 알림 하나로(전: 이 자리 상자 + 아래 알림이 함께 떴고 구매 버튼이 사라졌음) */}
+            {(
               <div className="jm-acts">
                 <button className="jm-bt jm-bt-main" onClick={() => onBuy(p, qty)}>바로 구매</button>
-                <button className="jm-bt" onClick={() => { onAdd(p, qty); setAdded(true); }}>장바구니</button>
+                <button className="jm-bt" onClick={() => { const m = onAdd(p, qty); onToast && onToast({ msg: m, act: '장바구니 보기', to: 'cart' }); }}>장바구니</button>
                 <WishButton p={p} className="jm-bt jm-bt-icon jm-wish-dt" size={17} />
               </div>
             )}
@@ -8905,7 +9301,7 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
           <span className="jm-buybar-t">{won(p.price * qty)}</span>
           <button className="jm-bt jm-bt-main jm-buybar-go" onClick={() => onBuy(p, qty)}>바로 구매</button>
           {/* 아래 고정 막대에서 담으면 위쪽 안내는 화면 밖이라 안 보입니다 — 알림으로 알립니다 */}
-          <button className="jm-bt jm-buybar-cart" onClick={() => { onAdd(p, qty); setAdded(true); onToast && onToast({ msg: `장바구니에 담았습니다. (${qty}부)`, act: '장바구니 보기', to: 'cart' }); }}
+          <button className="jm-bt jm-buybar-cart" onClick={() => { const m = onAdd(p, qty); onToast && onToast({ msg: m, act: '장바구니 보기', to: 'cart' }); }}
             aria-label="장바구니에 담기"><ShoppingCart size={17} /></button>
         </div>
       </div>
@@ -9099,65 +9495,54 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
 }
 
 function Cart({ cart, setQty, remove, go, onOrder }) {
+  /* 12/22 — 표 → 목록 + 따라오는 합계. 성가대는 모든 곡을 같은 인원수로 사므로 부수를 한 번에 맞춥니다.
+     기록: 전에는 표(상품정보 · 인쇄 부수 · 합계 · 선택), 부수는 ±1로만, 합계는 표 아래 */
   const total = cart.reduce((s, i) => s + i.p.price * i.qty, 0);
+  const copies = cart.reduce((a, i) => a + i.qty, 0);
+  const [all, setAll] = useState(() => choirGet() || (cart[0] && cart[0].qty) || 20);
+  const applyAll = () => { choirSet(all); cart.forEach((i) => setQty(i.p.id, Math.max(minQty(i.p), all))); };
   return (
     <div className="jm-w jm-page">
       <div className="jm-crumb"><button onClick={() => go('home')}>홈</button> <span>·</span> 장바구니</div>
       <div className="jm-ttl"><h2>장바구니</h2></div>
       {cart.length === 0 ? (
         <div className="jm-blank">
-          장바구니에 담긴 상품이 없습니다.<br />
-          <button onClick={() => go('list')}>디지털 악보 보러가기</button>
+          장바구니가 비어 있습니다.<br />
+          <button onClick={() => go('list')}>디지털 악보 둘러보기</button>
         </div>
       ) : (
-        <>
-          <table className="jm-otb">
-            <thead>
-              <tr>
-                <th style={{ textAlign: 'left', paddingLeft: 10 }}>상품정보</th>
-                <th className="jm-c" style={{ width: 130 }}>인쇄 부수</th>
-                <th className="jm-r" style={{ width: 130 }}>합계</th>
-                <th className="jm-c" style={{ width: 80 }}>선택</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="jo">
+          <div>
+            {cart.length > 1 && (
+              <div className="jo-bulk">
+                <div><b>모든 곡을 같은 부수로</b><span className="jo-bulk-d">성가대 인원수를 넣으면 한 번에 맞춰집니다</span></div>
+                <div className="jo-bulk-c"><QtyBox value={all} onChange={setAll} label="모든 곡 부수" /><button onClick={applyAll}>적용</button></div>
+              </div>
+            )}
+            <ul className="jo-list">
               {cart.map((i) => (
-                /* data-th — 좁은 화면에서 표가 카드로 바뀔 때 각 칸의 제목이 됩니다 */
-                <tr key={i.p.id}>
-                  <td data-th="상품정보">
-                    <div className="jm-mini">
-                      <span className="jm-mth"><SongThumb p={i.p} w={46} mini /></span>
-                      <span>
-                        <div className="jm-mnm">{i.p.title}</div>
-                        <div className="jm-msb"><code className="jm-cd">{i.p.code}</code>{i.p.book} · {i.p.voice} · {won(i.p.price)}/부</div>
-                      </span>
-                    </div>
-                  </td>
-                  <td className="jm-c" data-th="인쇄 부수">
-                    <span className="jm-qty">
-                      <button onClick={() => setQty(i.p.id, Math.max(minQty(i.p), i.qty - 1))} disabled={i.qty <= minQty(i.p)} aria-label="줄이기"><Minus size={11} /></button>
-                      <span>{i.qty}</span>
-                      <button onClick={() => setQty(i.p.id, i.qty + 1)} aria-label="늘리기"><Plus size={11} /></button>
-                    </span>
-                  </td>
-                  <td className="jm-r" data-th="합계" style={{ fontWeight: 700, color: '#222' }}>{won(i.p.price * i.qty)}</td>
-                  <td className="jm-c" data-th="선택"><button className="jm-x" onClick={() => remove(i.p.id)}>삭제</button></td>
-                </tr>
+                <li key={i.p.id}>
+                  <button className="jo-th" onClick={() => go('detail', i.p.id)} tabIndex={-1} aria-hidden="true"><SongThumb p={i.p} w={52} mini /></button>
+                  <div className="jo-tx">
+                    <button onClick={() => go('detail', i.p.id)}>{i.p.title}</button>
+                    <span>{voiceKo(i.p.voice)}, {bookName(i.p)}</span>
+                    <span>1부 {won(i.p.price)}{minQty(i.p) > 1 ? `, ${minQty(i.p)}부부터` : ''}</span>
+                  </div>
+                  <QtyBox value={i.qty} min={minQty(i.p)} onChange={(q) => setQty(i.p.id, q)} label={`${i.p.title} 인쇄 부수`} />
+                  <strong>{won(i.p.price * i.qty)}</strong>
+                  <button className="jo-del" onClick={() => remove(i.p.id)} aria-label={`${i.p.title} 빼기`}><X size={17} /></button>
+                </li>
               ))}
-            </tbody>
-          </table>
-          <div className="jm-sum">
-            <span>
-              총 결제예정금액
-              <em>{cart.length}곡 · 총 {cart.reduce((a, i) => a + i.qty, 0)}부</em>
-            </span>
-            <b>{won(total)}</b>
+            </ul>
           </div>
-          <div className="jm-mid">
-            <button className="jm-bt" onClick={() => go('list')}>계속 쇼핑하기</button>
+          <aside className="jo-side">
+            <dl><div><dt>곡</dt><dd>{cart.length}곡</dd></div><div><dt>인쇄 부수</dt><dd>{copies}부</dd></div></dl>
+            <div className="jo-tot"><span>결제 예정 금액</span><b>{won(total)}</b></div>
             <button className="jm-bt jm-bt-main" onClick={onOrder}>주문하기</button>
-          </div>
-        </>
+            <button className="jo-more" onClick={() => go('list')}>계속 쇼핑하기</button>
+            <p className="jo-note">인쇄 부수는 인쇄해서 나눠 줄 수 있는 매수입니다. PDF는 곡마다 한 개를 받습니다.</p>
+          </aside>
+        </div>
       )}
     </div>
   );
@@ -9424,7 +9809,7 @@ function MyInfo({ user, linkedAt, go, onUnlink, onLogin }) {
 
 function Order({ items, user, onPay, go }) {
   const [copyOk, setCopyOk] = useState(false);
-  const [pay, setPay] = useState('신용카드');
+  const [pay, setPay] = useState('신용·체크카드');
   const [ok, setOk] = useState(false);
   const total = items.reduce((s, i) => s + i.p.price * i.qty, 0);
   return (
@@ -9433,30 +9818,18 @@ function Order({ items, user, onPay, go }) {
       <div className="jm-ttl"><h2>주문서 작성</h2></div>
       <div className="jm-steps"><span>01 장바구니</span><span>›</span><b>02 주문서 작성</b><span>›</span><span>03 주문 완료</span></div>
 
+      <div className="jo"><div>
       <div className="jm-sec">주문 상품</div>
-      <table className="jm-otb" style={{ marginTop: 0 }}>
-        <thead>
-          <tr>
-            <th style={{ textAlign: 'left', paddingLeft: 10 }}>상품정보</th>
-            <th className="jm-c" style={{ width: 110 }}>인쇄 부수</th>
-            <th className="jm-r" style={{ width: 130 }}>합계</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((i) => (
-            <tr key={i.p.id}>
-              <td data-th="상품정보">
-                <div className="jm-mini">
-                  <span className="jm-mth"><SongThumb p={i.p} w={46} mini /></span>
-                  <span><div className="jm-mnm">{i.p.title}</div><div className="jm-msb">{i.p.book} · {i.p.code}</div></span>
-                </div>
-              </td>
-              <td className="jm-c" data-th="인쇄 부수">{i.qty}부</td>
-              <td className="jm-r" data-th="합계" style={{ fontWeight: 700, color: '#222' }}>{won(i.p.price * i.qty)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ul className="jo-list is-read">
+        {items.map((i) => (
+          <li key={i.p.id}>
+            <span className="jo-th"><SongThumb p={i.p} w={44} mini /></span>
+            <div className="jo-tx"><b>{i.p.title}</b><span>{voiceKo(i.p.voice)}, {bookName(i.p)}</span></div>
+            <em>{i.qty}부</em>
+            <strong>{won(i.p.price * i.qty)}</strong>
+          </li>
+        ))}
+      </ul>
 
       <div className="jm-sec">주문자 정보</div>
       <table className="jm-ftb">
@@ -9476,7 +9849,7 @@ function Order({ items, user, onPay, go }) {
           </button>
         ))}
       </div>
-      <p className="jm-hint">기존 쇼핑몰과 동일하게 KG이니시스 결제창으로 연결할 예정입니다. 현재는 시연용 목록입니다.</p>
+      <p className="jm-hint">다음 단계에서 {pay} 결제창이 열립니다.</p>
 
       {/* 저작권 고지 — 약관 목록에 묻히지 않도록 독립된 자리에 둡니다 */}
       <div className="jm-copy">
@@ -9513,20 +9886,21 @@ function Order({ items, user, onPay, go }) {
         </span>
       </button>
 
-      <div className="jm-sum" style={{ marginTop: 28 }}><span>최종 결제금액</span><b>{won(total)}</b></div>
-      <div className="jm-mid">
-        <button className="jm-bt jm-bt-main" style={{ minWidth: 240 }}
-          disabled={!ok || !copyOk} onClick={() => onPay(pay)}>
-          {won(total)} 결제하기
-        </button>
       </div>
-      {!(ok && copyOk) && (
-        <p className="jm-hint" style={{ textAlign: 'center' }}>
-          {!copyOk && !ok ? '저작권 안내 확인과 청약철회 동의가 모두 필요합니다.'
-            : !copyOk ? '저작권 안내를 확인해 주세요.'
-            : '청약철회 안내에 동의하시면 결제가 진행됩니다.'}
-        </p>
-      )}
+      <aside className="jo-side">
+        <dl><div><dt>곡</dt><dd>{items.length}곡</dd></div><div><dt>인쇄 부수</dt><dd>{items.reduce((a, i) => a + i.qty, 0)}부</dd></div>
+          <div><dt>결제 수단</dt><dd>{pay}</dd></div></dl>
+        <div className="jo-tot"><span>결제 금액</span><b>{won(total)}</b></div>
+        <button className="jm-bt jm-bt-main" disabled={!ok || !copyOk} onClick={() => onPay(pay)}>{won(total)} 결제하기</button>
+        {!(ok && copyOk) && (
+          <p className="jo-need">
+            {!copyOk && !ok ? '저작권 안내 확인과 청약철회 동의가 모두 필요합니다.'
+              : !copyOk ? '저작권 안내를 확인해 주세요.'
+              : '청약철회 안내에 동의하시면 결제가 진행됩니다.'}
+          </p>
+        )}
+      </aside>
+      </div>
     </div>
   );
 }
@@ -9603,83 +9977,47 @@ function Library({ rows, go, onDown, user, onLogin, dlSeq = {} }) {
         </div>
       ) : (
         <>
-          <table className="jm-otb">
-            <thead>
-              <tr>
-                <th className="jm-c" style={{ width: 44 }}>
-                  <input type="checkbox" aria-label="전체 선택"
-                    checked={rows.length > 0 && pick.length === rows.length}
-                    onChange={(e) => setPick(e.target.checked ? rows.map(key) : [])} />
-                </th>
-                <th style={{ textAlign: 'left', paddingLeft: 10 }}>상품정보</th>
-                <th className="jm-c" style={{ width: 150 }}>주문</th>
-                <th className="jm-c" style={{ width: 80 }}>부수</th>
-                <th className="jm-c" style={{ width: 166 }}>다운로드</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.no + r.p.id} data-pick={pick.includes(key(r)) ? '1' : '0'}>
-                  <td className="jm-c" data-th="고르기">
-                    <input type="checkbox" aria-label={`${r.p.title} 고르기`}
-                      checked={pick.includes(key(r))} onChange={() => toggle(r)} />
-                  </td>
-                  <td data-th="상품정보">
-                    <div className="jm-mini">
-                      <span className="jm-mth"><SongThumb p={r.p} w={46} mini /></span>
-                      <span><div className="jm-mnm">{r.p.title}</div><div className="jm-msb"><code className="jm-cd">{r.p.code}</code>{bookName(r.p)} · {r.p.voice}</div></span>
-                    </div>
-                  </td>
-                  {/* 언제 산 것인지 · 몇 번 받았는지를 함께 둡니다 — 두 가지 모두 전화로 가장 많이 묻는 것입니다 */}
-                  <td className="jm-c" data-th="주문">
-                    <div className="jm-lb-no">{r.no}</div>
-                    {r.at && <div className="jm-lb-at">{String(r.at).slice(0, 10).replace(/-/g, '. ')} 구입</div>}
-                  </td>
-                  <td className="jm-c" data-th="부수">{r.qty}부</td>
-                  <td className="jm-c">
-                    {/* "PDF"만으로는 무엇이 일어날지 읽히지 않습니다 */}
-                    <button className="jm-bt jm-bt-main jm-bt-sm" onClick={() => onDown(r)}>
-                      <Download size={12} /> 다운로드
-                    </button>
-                    <div className="jm-lb-seq">
-                      {dlSeq[`${r.no}:${r.p.id}`]
-                        ? `${dlSeq[`${r.no}:${r.p.id}`]}번 받으셨습니다`
-                        : '아직 받지 않으셨습니다'}
-                    </div>
-                    {/* 산 곡을 연습하러 가는 길 — 악보를 받은 다음 할 일입니다 */}
-                    {practiceUrl(r.p) && (
-                      <a className="jm-lb-prac" href={practiceUrl(r.p)} target="_blank" rel="noopener noreferrer">
-                        <Headphones size={12} /> 파트연습 ↗
-                      </a>
-                    )}
-                    {/* 가사 — 교회 자막 프로그램에 넣는 TXT (2026.11) */}
+          {/* 12/22 — 표 → 목록. 받은 뒤에만 횟수를 쓰고, 보조 링크는 다운로드 옆 한 줄로.
+              기록: 줄마다 「아직 받지 않으셨습니다」가 반복됐고, 묶어 받기 막대는 늘 회색 버튼으로 떠 있었음 */}
+          <div className="jl-top">
+            <label><input type="checkbox" checked={rows.length > 0 && pick.length === rows.length}
+              onChange={(e) => setPick(e.target.checked ? rows.map(key) : [])} /> 전체 선택</label>
+            <span>두 곡 이상 고르면 한 파일로 묶어 받을 수 있습니다.</span>
+          </div>
+          <ul className="jl">
+            {rows.map((r) => {
+              const got = dlSeq[`${r.no}:${r.p.id}`];
+              return (
+                <li key={r.no + r.p.id} data-pick={pick.includes(key(r)) ? '1' : '0'}>
+                  <input type="checkbox" aria-label={`${r.p.title} 고르기`} checked={pick.includes(key(r))} onChange={() => toggle(r)} />
+                  <SongThumb p={r.p} w={52} mini />
+                  <div className="jl-tx">
+                    <button onClick={() => go('detail', r.p.id)}>{r.p.title}</button>
+                    <span>{r.qty}부, {voiceKo(r.p.voice)}, {bookName(r.p)}</span>
+                    <span>{r.at ? `${String(r.at).slice(0, 10).replace(/-/g, '. ')} 구입, ` : ''}주문 <span style={{ display: 'inline', whiteSpace: 'nowrap' }}>{r.no}</span></span>
+                  </div>
+                  <div className="jl-sub">
+                    {practiceUrl(r.p) && <a href={practiceUrl(r.p)} target="_blank" rel="noopener noreferrer"><Headphones size={15} /> 파트연습</a>}
                     {lyricsOf(r.p) && (
-                      <button className="jm-lb-ly" onClick={() => (LIVE.on && r.itemId ? fetchFile(`/api/v1/library/items/${r.itemId}/lyrics.txt`) : saveText(`${r.p.title}.txt`, lyricsText([r.p])))}>
-                        <FileText size={12} /> 가사 TXT
+                      <button onClick={() => (LIVE.on && r.itemId ? fetchFile(`/api/v1/library/items/${r.itemId}/lyrics.txt`) : saveText(`${r.p.title}.txt`, lyricsText([r.p])))}>
+                        <FileText size={15} /> 가사 TXT
                       </button>
                     )}
-                    {/* 가사가 없는 곡은 버튼 대신 이유를 — 기악 · 피아노 · 총보 (12/20) */}
-                    {!lyricsOf(r.p) && <span className="jm-lb-noly" title="가사 TXT는 노래가 있는 곡에만 있습니다">연주곡 · 가사 없음</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {/* 여러 곡을 고르면 한 파일로 묶어 받을 수 있습니다 */}
-          <div className="jm-mergebar" data-on={picked.length > 1 ? '1' : '0'}>
-            <div>
-              <b>{picked.length > 1
-                ? `${picked.length}곡을 한 파일로 묶어 받기`
-                : '여러 곡을 골라 한 파일로 받으실 수 있습니다'}</b>
-              <span>{picked.length > 1
-                ? `모두 ${pickPages}면 · 고른 순서대로 이어 붙입니다. 각 곡 첫 면에 곡명이 들어갑니다.`
-                : '그 주에 부를 곡을 한 번에 인쇄하실 때 편합니다. 왼쪽에서 두 곡 이상 골라 주세요.'}</span>
+                  </div>
+                  <div className="jl-dl">
+                    <button className="jm-bt jm-bt-main jm-bt-sm" onClick={() => onDown(r)}><Download size={15} /> 다운로드</button>
+                    {got && <em>{got}번 받았습니다</em>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {picked.length > 1 && (
+            <div className="jl-bar" role="status">
+              <div><b>{picked.length}곡을 한 파일로</b><span>모두 {pickPages}면, 고른 순서대로 이어 붙입니다</span></div>
+              <button className="jm-bt" onClick={() => onDown({ ...picked[0], merge: picked })}><FolderOpen size={16} /> 묶어서 다운로드</button>
             </div>
-            <button className="jm-bt jm-bt-main" disabled={picked.length < 2}
-              onClick={() => onDown({ ...picked[0], merge: picked })}>
-              <FolderOpen size={15} /> 묶어서 다운로드
-            </button>
-          </div>
+          )}
           <p className="jm-hint" style={{ marginTop: 16 }}>
 파일을 잃어버리셨거나 다시 인쇄하실 때 이용하세요.
             PDF 파일을 다른 분께 전달하시거나 구입 부수를 넘겨 인쇄하시면 저작권 침해에 해당합니다.
@@ -10144,11 +10482,12 @@ export default function JoongangArtDigitalSheet() {
       const q = new URLSearchParams(window.location.search).get('home');
       /* 12/19 — ?home=c 는 새 C(플레이어형)를 엽니다. 기록: 11월~12/18에는 옛 주소 ?home=c 를 B(매거진형)로 열었음 */
       if (q === 'b') return 'b';
+      if (q === 'p') return 'p';   /* 12/22 A+ */
       if (q === 'c') return 'c';
       if (q === 'store') return 'store';
       if (q === 'a') return 'a';
       const saved = localStorage.getItem('jm-home');
-      return saved === 'b' || saved === 'c' ? saved : 'a';
+      return ['b', 'c', 'p'].includes(saved) ? saved : 'a';
     } catch (e) { return 'a'; }
   });
   const pickHome = (k) => { setHomeV(k); try { localStorage.setItem('jm-home', k); } catch (e) {} window.scrollTo?.({ top: 0 }); };
@@ -10226,6 +10565,11 @@ export default function JoongangArtDigitalSheet() {
       return hit ? prev.map((i) => (i.p.id === prod.id ? { ...i, qty: i.qty + qty } : i))
         : [...prev, { p: prod, qty }];
     });
+    /* 알림에 쓸 말 — 이미 담긴 곡이면 합쳐진 부수를, 아니면 장바구니 전체를 알려 줍니다 */
+    const had = cart.find((i) => i.p.id === prod.id);
+    const sum = cart.reduce((t, i) => t + i.p.price * i.qty, 0) + prod.price * qty;
+    return had ? `이미 담긴 곡이라 ${had.qty}부에 더해 ${had.qty + qty}부가 되었습니다.`
+      : `담았습니다. 장바구니 ${cart.length + 1}곡, ${won(sum)}`;
   }
   function addMany(rows) {
     setCart((prev) => {
@@ -10257,19 +10601,20 @@ export default function JoongangArtDigitalSheet() {
     });
   }
   const wishCtx = { has: (id) => wish.some((x) => x.id === id), toggle: toggleWish };
-  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(null), 3200); return () => clearTimeout(t); }, [toast]);
+  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(null), toast.ms || 3200); return () => clearTimeout(t); }, [toast]);
   function orderCart() { if (!cart.length) return; setBuying(cart); setFromCart(true); need(() => go('order')); }
   function buyNow(prod, qty) { setBuying([{ p: prod, qty }]); setFromCart(false); need(() => go('order')); }
 
   /* 주문서에서 '결제하기'를 누르면 PG 결제창이 뜹니다 */
-  function pay() { setPgOpen(true); }
+  const [payM, setPayM] = useState('card');
+  function pay(name) { setPayM(PAY_KEY[name] || 'card'); setPgOpen(true); }
 
   /* PG에서 승인이 떨어진 뒤 우리 쪽 주문을 확정합니다 */
   async function onPaid(info) {
     setPgOpen(false);
     if (live) {
       try {
-        const o = await api('POST', '/api/v1/orders', { items: buying.map((i) => ({ code: i.p.code, copies: i.qty })), agree: { digitalNoRefundAfterDownload: true } }, { 'Idempotency-Key': idemKey() });
+        const o = await api('POST', '/api/v1/orders', { items: buying.map((i) => ({ code: i.p.code, copies: i.qty })), agree: { digitalNoRefundAfterDownload: true }, payMethod: payM }, { 'Idempotency-Key': idemKey() });
         await api('POST', `/api/dev/pay/${o.orderNo}`);   /* 개발용 결제 — 실서비스는 KG이니시스 결제창이 통지합니다 */
         const list = ordersFromApi(await api('GET', '/api/v1/orders'), user.name);
         setOrders(list); setLast({ ...list.find((x) => x.no === o.orderNo), method: info.method, card: info.card, inst: info.inst });
@@ -10326,6 +10671,8 @@ export default function JoongangArtDigitalSheet() {
 
       {view === 'home' && homeV === 'a' && <Home go={go} onPreview={setPreview} user={user} ownCount={rows.length}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
+      {view === 'home' && homeV === 'p' && <HomeP go={go} onPreview={setPreview} user={user} ownCount={rows.length}
+        onOpen={(id) => { setOpenId(id); go('detail'); }} />}
       {view === 'home' && homeV === 'store' && <HomeB go={go} onPreview={setPreview}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
       {view === 'home' && homeV === 'b' && <HomeC go={go} onPreview={setPreview}
@@ -10353,7 +10700,10 @@ export default function JoongangArtDigitalSheet() {
       {view === 'cart' && (
         <Cart cart={cart} go={go} onOrder={orderCart}
           setQty={(id, q) => setCart((prev) => prev.map((i) => (i.p.id === id ? { ...i, qty: q } : i)))}
-          remove={(id) => setCart((prev) => prev.filter((i) => i.p.id !== id))} />
+          remove={(id) => { const at = cart.findIndex((i) => i.p.id === id); const it = cart[at];
+            setCart((prev) => prev.filter((i) => i.p.id !== id));
+            /* 되돌리기(B-03 요소 3) — 뺀 자리에 그대로 */
+            setToast({ msg: `‘${it.p.title}’ 곡을 뺐습니다.`, act: '되돌리기', fn: () => setCart((prev) => (prev.some((i) => i.p.id === id) ? prev : [...prev.slice(0, at), it, ...prev.slice(at)])), ms: 5000 }); }} />
       )}
       {view === 'order' && <Order items={buying} user={user} onPay={pay} go={go} />}
       {view === 'done' && last && <Done order={last} go={go} />}
@@ -10369,7 +10719,7 @@ export default function JoongangArtDigitalSheet() {
       {toast && (
         <div className="jm-toast" role="status">
           {toast.msg}
-          {toast.act && <button className="jm-toast-a" onClick={() => { go(toast.to); setToast(null); }}>{toast.act}</button>}
+          {toast.act && <button className="jm-toast-a" onClick={() => { if (toast.fn) toast.fn(); else go(toast.to); setToast(null); }}>{toast.act}</button>}
           <button onClick={() => setToast(null)} aria-label="닫기"><X size={14} /></button>
         </div>
       )}
@@ -10404,8 +10754,8 @@ export default function JoongangArtDigitalSheet() {
           }} />
       )}
       {pgOpen && (
-        <PayWindow order={buying} onDone={onPaid} onFail={onPayFail}
-          onClose={() => { setPgOpen(false); setFailReason('결제창을 닫으셨습니다.'); go('fail'); }} />
+        <PayWindow order={buying} method={payM} onDone={onPaid} onFail={onPayFail}
+          onClose={() => { setPgOpen(false); setToast({ msg: '결제하지 않았습니다. 주문서는 그대로 있습니다.' }); }} />   /* 12/22 — 전: 닫으면 결제 실패 화면으로 */
       )}
       {preview && (
         <PreviewModal p={preview} onClose={() => setPreview(null)}

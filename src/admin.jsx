@@ -505,8 +505,8 @@ const DOWNLOADS = [
     qty: 18, cnt: 1, ip: '121.***.5.66', dev: 'Windows · Chrome', flag: null },
 ];
 
-const SETTLE = [
-  { m: '2026-11', label: '11월 (1일~14일)', orders: 142, gross: 1428000, fee: 48552,
+const SETTLE_RAW = [
+  { m: '2026-11', label: '11월 (1일~14일)', orders: 84, gross: 1428000, fee: 48552,
     refund: 20000, net: 1359448, st: '진행중', pay: '12월 10일 예정' },
   { m: '2026-10', label: '10월', orders: 198, gross: 1980000, fee: 67320,
     refund: 34000, net: 1878680, st: '지급완료', pay: '11월 10일' },
@@ -526,6 +526,13 @@ const adNow = () => {
   } catch (e) { /* 주소를 못 읽으면 실제 오늘 */ }
   return r;
 };
+/* 정산 예시의 달 — 오늘이 든 달부터 거꾸로(12/22). 지급일은 규칙대로 다음 달 10일 */
+const SETTLE = SETTLE_RAW.map((x, i) => {
+  const n = adNow(); const d = new Date(n.getFullYear(), n.getMonth() - i, 1); const pay = new Date(d.getFullYear(), d.getMonth() + 1, 10);
+  return { ...x, m: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+    label: i ? `${d.getMonth() + 1}월` : `${d.getMonth() + 1}월 (1일~${n.getDate()}일)`,
+    pay: `${pay.getMonth() + 1}월 10일${pay > n ? ' 예정' : ''}`, st: i && pay > n ? '지급예정' : x.st };
+});
 
 /* ══ 할 일 · 소식 (12/19 확정 — 상세 기획서 D-00 · D-07 「할 일 규칙」) ══
    할 일 = 관리자가 처리해야 사라지는 것(T-01~T-07). 저장하지 않고 그때그때 조건으로 셉니다(서버 GET /todo).
@@ -589,9 +596,10 @@ function todoGo(t) {
   if (filter) AD_FILTER[k] = filter;
   adGo(k, sub || undefined);
 }
+const SETTLE_PAID = SETTLE.find((x) => x.st === '지급완료');
 /* 소식 — 알려 주기만 합니다. 읽으면 배지에서 빠집니다 */
 const NEWS = [
-  { id: 'N-01', t: '10월 정산금이 지급되었습니다', d: '5,636,040원 · 기업 296-055823-04-015 · 11월 10일 입금', at: '11월 10일', go: 'settle' },
+  { id: 'N-01', t: `${SETTLE_PAID.label} 정산금이 지급되었습니다`, d: `${SETTLE_PAID.net.toLocaleString()}원 · 기업 296-055823-04-015 · ${SETTLE_PAID.pay} 입금`, at: SETTLE_PAID.pay, go: 'settle' },
   { id: 'N-02', t: '고난주간 컬렉션 조회가 지난주보다 늘었습니다', d: '「2027 PASSION WEEK · 갈보리로 가는 길」 조회 +64% · 지금 곡을 더 담을 수 있습니다', at: '11월 11일', go: 'colls' },
   { id: 'N-03', t: '노출 기간이 끝난 배너가 숨겨졌습니다', d: '「추수감사 찬양 모음」 배너 · 11월 9일까지 — 지우지 않았으니 기간만 바꾸면 다시 보입니다', at: '11월 10일', go: 'home' },
 ];
@@ -2125,7 +2133,101 @@ button.ad-pick{width:100%;text-align:left;font:inherit;cursor:pointer;}
 .ad-ly-foot{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap;}
 .ad-ly-file{cursor:pointer;}
 .ad-ly-file input{display:none;}
-
+/* ══ 12/22 저녁 — 관리자 화면 개선 ══
+   ① 왼쪽 메뉴를 밝게 — 파란 덩어리가 일하는 자리(표 · 숫자)보다 먼저 보이던 것을 뒤집습니다. 파랑은 지금 있는 곳에만.
+      기록: 12/22 전 --side-bg:#203BA1(CI 블루) · --side-on:rgba(255,255,255,.18)
+   ② 표 — 글자 14px, 줄 사이 여유, 회색 머리 바탕 없음, 주문번호 줄바꿈 없음
+   ③ 홈 — 할 일은 누르면 바로 그 일로, 매출은 한 판으로 */
+.ad-side{--side-bg:#EEF1F7;--side-tx:#3F5257;--side-mute:#5E6F73;--side-av:#203BA1;--side-on:#203BA1;color:var(--tx);border-right:1px solid #DFE4EC;}
+.ad-side :focus-visible{outline-color:var(--pt);}
+.ad-brand{border-bottom:0;padding:22px 20px 14px;}
+.ad-brand:hover b{color:var(--pt);}
+.ad-brand b{font-size:16px;font-weight:800;letter-spacing:-.04em;}
+.ad-brand span{letter-spacing:.4px;}
+.ad-nav{padding:10px 12px;}
+.ad-nav button{font-size:15px;min-height:44px;padding:0 12px;font-weight:500;}
+.ad-nav button:hover{background:#E0E6F2;color:var(--tx);}
+.ad-nav button[data-on="1"],.ad-nav .ad-sub button[data-on="1"]{background:var(--side-on);color:#fff;font-weight:700;}
+.ad-nav .ad-g-h[data-in="1"]{color:var(--tx);font-weight:700;}
+.ad-nav button.ad-g-h[data-on="1"]{color:#fff;}
+.ad-nav em{background:#D8DFEE;color:#29406B;font-weight:700;}
+.ad-nav button[data-on="1"] em{background:rgba(255,255,255,.22);color:#fff;}
+.ad-sub::before{background:#CFD7E6;}
+.ad-nav .ad-sub button{font-size:14px;min-height:38px;padding:0 12px;}
+.ad-me{border-top:1px solid #DFE4EC;}
+.ad-me b{font-size:14px;font-weight:700;}
+.ad-me span{font-size:12px;}
+.ad-top{height:68px;}
+.ad-crumb b{font-size:20px;font-weight:800;letter-spacing:-.045em;}
+.ad-crumb{font-size:14px;}
+.ad-body{padding:28px 32px 56px;}
+.ad-save{margin:var(--s4) -32px -56px;padding:var(--s3) 32px;}
+.ad{background:#fff;}
+.ad-ph b{font-size:17px;font-weight:700;letter-spacing:-.03em;}
+/* 표 */
+.ad-tbl th{background:none;color:var(--tx3);font-size:13px;font-weight:600;border-bottom:1px solid #C9D1D3;padding:12px 14px;}
+.ad-tbl td{font-size:14px;padding:15px 14px;}
+.ad-tbl .ad-tt{font-size:15px;font-weight:700;letter-spacing:-.025em;}
+.ad-tbl .ad-tsub{font-size:13px;}
+.ad-tbl .ad-code{white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums;}
+.ad-tbl td.r,.ad-tbl td.c{font-variant-numeric:tabular-nums;white-space:nowrap;}
+.ad-tbl tr:hover td{background:#F5F7FC;}
+.ad-tbl tr[data-need="1"] td{background:#FFF8EA;}
+.ad-tbl tr[data-need="1"] td:first-child{box-shadow:inset 4px 0 0 var(--warn);}
+.ad-bt{font-size:14px;}
+.ad-bt-sm{font-size:13px;min-height:34px;}
+/* 홈 */
+.ad-do{display:flex;flex-wrap:wrap;gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:8px;overflow:hidden;margin-bottom:36px;}
+.ad-do>button{flex:1 1 220px;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center;padding:18px 20px;background:#fff;border:0;text-align:left;color:var(--tx);}
+.ad-do>button:hover{background:var(--tint);}
+.ad-do>button>i{grid-row:1/3;font-style:normal;font-size:34px;font-weight:800;letter-spacing:-.05em;line-height:1;color:var(--pt);min-width:24px;}
+.ad-do>button[data-warn="1"]{background:#FFF8EA;}
+.ad-do>button[data-warn="1"]>i{color:#8F5A0E;}
+.ad-do b{font-size:15px;font-weight:700;letter-spacing:-.03em;}
+.ad-do span{font-size:13px;color:var(--tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ad-do-0{margin:0 0 32px;font-size:15px;color:var(--tx2);}
+.ad-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:22px;}
+.ad-hd h2{margin:0;font-size:26px;font-weight:800;letter-spacing:-.045em;line-height:1.35;word-break:keep-all;}
+.ad-hd h2 mark{background:none;color:var(--pt);}
+.ad-hd h2 mark[data-d="1"]{color:var(--rd);}
+.ad-hd p{margin:4px 0 0;font-size:13px;color:var(--tx3);}
+.ad-sales{display:grid;grid-template-columns:minmax(250px,.9fr) minmax(0,2fr);border-top:2px solid var(--tx);border-bottom:1px solid var(--ln);margin-bottom:44px;}
+.ad-sales-l{padding:26px 28px 20px 0;border-right:1px solid var(--ln);}
+.ad-sales-l>b{display:block;font-size:40px;font-weight:800;letter-spacing:-.055em;line-height:1.2;color:var(--tx);font-variant-numeric:tabular-nums;}
+.ad-sales-l>em{display:block;font-style:normal;font-size:14px;color:var(--tx2);margin-top:4px;}
+.ad-sales dl{margin:22px 0 0;}
+.ad-sales dl div{display:grid;grid-template-columns:1fr auto 52px;gap:8px;align-items:baseline;padding:11px 0;border-top:1px solid var(--ln2);font-size:14px;color:var(--tx2);}
+.ad-sales dd{margin:0;font-size:17px;font-weight:700;color:var(--tx);letter-spacing:-.03em;font-variant-numeric:tabular-nums;}
+.ad-sales dd+dd{font-size:13px;font-weight:600;color:var(--ok);text-align:right;}
+.ad-sales dd+dd[data-d="1"]{color:var(--rd);}
+.ad-sales-r{padding:26px 0 18px 28px;min-width:0;}
+.ad-sales-r h3,.ad-half h3{margin:0 0 18px;font-size:17px;font-weight:700;letter-spacing:-.03em;}
+.ad-half{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:56px;margin-bottom:44px;}
+.ad-half h3+p{margin:-12px 0 16px;font-size:14px;color:var(--tx3);}
+.ad-next{background:var(--tint);padding:26px 28px;border-radius:8px;}
+.ad-next h3{font-size:22px;font-weight:800;margin-bottom:8px;}
+.ad-next p{margin:0 0 18px;font-size:14px;line-height:1.75;color:var(--tx2);}
+.ad-next div{display:flex;gap:8px;flex-wrap:wrap;}
+.ad-barv b{font-size:14px;}.ad-barv-n{font-size:13px!important;}
+.ad-barh-n,.ad-barh-v{font-size:14px!important;}
+.ad-bars-note{font-size:13px;}
+@media (max-width:1100px){.ad-half{grid-template-columns:minmax(0,1fr);gap:32px;}}
+@media (max-width:900px){
+  .ad-body{padding:20px 16px 48px;}
+  .ad-save{margin:var(--s4) -16px -48px;padding:var(--s3) 16px;}
+  .ad-side{border-right:0;border-bottom:1px solid #DFE4EC;}
+  .ad-brand{padding:12px 14px;border-right-color:#DFE4EC;}
+  .ad-me{border-left-color:#DFE4EC;}
+  .ad-nav{padding:7px 8px;}
+  .ad-sales{grid-template-columns:minmax(0,1fr);}
+  .ad-sales-l{border-right:0;padding-right:0;}
+  .ad-sales-r{padding-left:0;border-top:1px solid var(--ln);}
+}
+@media (max-width:640px){
+  .ad-do>button{flex-basis:100%;padding:14px 16px;}
+  .ad-hd h2{font-size:22px;}
+  .ad-top{height:auto;min-height:60px;}
+}
 `;
 
 /* ── 로고 (중앙아트 CI 원본) ──
@@ -6437,7 +6539,7 @@ function Orders({ q0 = '', onClearQ }) {
         <div className="ad-ph">
           <div><b>주문 {list.length}건</b>
             <span>{only && ONLY[only] ? <>{ONLY[only][0]}만 보고 있습니다 <button className="ad-link-bt" onClick={() => setOnly(null)}>전체 보기</button></>
-              : q0 ? <>‘{q0}’으로 좁혀 보고 있습니다</> : <>최근 7일 (11/8 ~ 11/14) · 결제일 순</>}
+              : q0 ? <>‘{q0}’으로 좁혀 보고 있습니다</> : <>최근 주문, 결제일 순</>}
               {' · '}결제완료 {list.filter((o) => o.st === '결제완료').length}건</span></div>
           {q0 && <button className="ad-bt" onClick={onClearQ}><X size={13} /> 조건 지우기</button>}
           <button className="ad-bt" data-on={bare ? '1' : '0'} onClick={() => {
@@ -6452,7 +6554,7 @@ function Orders({ q0 = '', onClearQ }) {
         <table className="ad-tbl">
           <thead>
             <tr>
-              <th style={{ width: 140 }}>주문번호</th><th style={{ width: 76 }}>주문자</th>
+              <th style={{ width: 172 }}>주문번호</th><th style={{ width: 76 }}>주문자</th>
               <th>악보</th><th className="c" style={{ width: 60 }}>부수</th>
               <th className="r" style={{ width: 90 }}>결제금액</th>
               <th className="c" style={{ width: 76 }}>다운로드</th>
@@ -6462,7 +6564,7 @@ function Orders({ q0 = '', onClearQ }) {
           </thead>
           <tbody>
             {list.map((o) => (
-              <tr key={o.no} {...rowGo(() => setView(o), '주문 상세 보기')}>
+              <tr key={o.no} data-need={o.req && o.st === '결제완료' ? '1' : '0'} {...rowGo(() => setView(o), '주문 상세 보기')}>
                 <td className="ad-code">{o.no}</td>
                 <td>{who(o.who)}</td>
                 <td className="ad-tt">{o.t}</td>
@@ -6803,7 +6905,7 @@ function Settle() {
       <div className="ad-cards">
         <div className="ad-card">
           <span className="ad-card-n">이번 달 결제액</span>
-          <span className="ad-card-p">10월 17일 ~ 11월 14일</span>
+          <span className="ad-card-p">{AD_D.month}</span>
           <b>{won(cur.gross)}</b>
           <span className="ad-card-b">주문 {cur.orders}건</span>
         </div>
@@ -6815,13 +6917,13 @@ function Settle() {
         </div>
         <div className="ad-card">
           <span className="ad-card-n">환불액</span>
-          <span className="ad-card-p">10월 17일 ~ 11월 14일</span>
+          <span className="ad-card-p">{AD_D.month}</span>
           <b style={{ color: 'var(--rd)' }}>-{won(cur.refund)}</b>
           <span className="ad-card-b">1건 (다운로드 전 취소)</span>
         </div>
         <div className="ad-card" style={{ borderColor: 'var(--pt)', background: 'var(--tint)' }}>
           <span className="ad-card-n">정산 예정액</span>
-          <span className="ad-card-p">11월 26일 지급 예정</span>
+          <span className="ad-card-p">{cur.pay}</span>
           <b style={{ color: 'var(--pt)' }}>{won(cur.net)}</b>
           <span className="ad-card-b">기업 296-055823-04-015</span>
         </div>
@@ -8353,28 +8455,34 @@ function SettingsPage() {
 /* ══════════ 대시보드 ══════════ */
 /* 기간 버튼(오늘 · 이번 주 · 이번 달 · 올해)에 따라 카드 숫자가 같이 바뀝니다.
    버튼은 눌리는데 숫자가 그대로였습니다 (2026.11 수정). */
+/* 기간 표시는 오늘 기준으로 — 12/22 전에는 11월 14일에 고정돼 있어 위 시각과 어긋났습니다(숫자는 시안 예시) */
+const AD_D = (() => {
+  const n = adNow(); const f = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
+  const mon = new Date(n); mon.setDate(n.getDate() - ((n.getDay() + 6) % 7));
+  return { today: `${f(n)} (${'일월화수목금토'[n.getDay()]})`, week: `${f(mon)} ~ ${f(n)}`, month: `${n.getMonth() + 1}월 1일 ~ ${f(n)}`, year: `1월 1일 ~ ${f(n)}` };
+})();
 const DASH_RANGE = {
   '오늘': {
-    sale: { period: '11월 14일 (토)', v: '106,000원', d: '+12%', base: '어제 11월 13일 95,000원' },
-    down: { period: '11월 14일 (토)', v: '148회', d: '-6%', base: '어제 158회' },
+    sale: { period: AD_D.today, v: '106,000원', d: '+12%', base: '어제 95,000원' },
+    down: { period: AD_D.today, v: '148회', d: '-6%', base: '어제 158회' },
     ord: { v: '7건', d: '+2', base: '어제 5건' },
     newN: '오늘 신규 등록 1개',
   },
   '이번 주': {
-    sale: { period: '11월 9일 ~ 11월 14일', v: '438,000원', d: '+5%', base: '지난주 같은 기간 417,000원' },
-    down: { period: '최근 7일 (11/8 ~ 11/14)', v: '1,053회', d: '-4%', base: '직전 7일 1,097회' },
+    sale: { period: AD_D.week, v: '438,000원', d: '+5%', base: '지난주 같은 기간 417,000원' },
+    down: { period: AD_D.week, v: '1,053회', d: '-4%', base: '직전 7일 1,097회' },
     ord: { v: '38건', d: '+4', base: '지난주 같은 기간 34건' },
     newN: '이번 주 신규 등록 2개',
   },
   '이번 달': {
-    sale: { period: '11월 1일 ~ 11월 14일', v: '1,428,000원', d: '+8%', base: '지난달 같은 기간 1,322,000원' },
-    down: { period: '11월 1일 ~ 11월 14일', v: '2,186회', d: '+3%', base: '지난달 같은 기간 2,122회' },
+    sale: { period: AD_D.month, v: '1,428,000원', d: '+8%', base: '지난달 같은 기간 1,322,000원' },
+    down: { period: AD_D.month, v: '2,186회', d: '+3%', base: '지난달 같은 기간 2,122회' },
     ord: { v: '84건', d: '+9', base: '지난달 같은 기간 75건' },
     newN: '이번 달 신규 등록 3개',
   },
   '올해': {
-    sale: { period: '1월 1일 ~ 11월 14일', v: '16,742,000원', d: '+21%', base: '지난해 같은 기간 13,836,000원' },
-    down: { period: '1월 1일 ~ 11월 14일', v: '24,910회', d: '+18%', base: '지난해 같은 기간 21,110회' },
+    sale: { period: AD_D.year, v: '16,742,000원', d: '+21%', base: '지난해 같은 기간 13,836,000원' },
+    down: { period: AD_D.year, v: '24,910회', d: '+18%', base: '지난해 같은 기간 21,110회' },
     ord: { v: '971건', d: '+152', base: '지난해 같은 기간 819건' },
     newN: '올해 신규 등록 27개',
   },
@@ -8382,19 +8490,20 @@ const DASH_RANGE = {
 /* ══════════ 홈 — 확인할 일 한 줄 ══════════
    12/19: 홈 맨 위 「오늘 할 일」 목록(12/15)은 알림 판과 같은 내용을 두 번 보여 주어, 할 일이 있을 때만 한 줄로 줄였습니다.
    누르면 알림 판(할 일 탭)이 열립니다. 0건이면 이 줄은 없습니다. 긴급은 이 줄이 아니라 화면 맨 위 붉은 띠로 알립니다. */
+/* 할 일 — 12/22: 한 줄 요약 + 「모두 보기」를, 누르면 바로 그 일로 가는 칸으로 바꿨습니다(두 번 누르던 것을 한 번으로).
+   기록: 12/19에는 알림 판과 내용이 겹쳐 한 줄로 줄였음. 규칙(T-01~T-07) · 권한 · 0건이면 안 보임은 그대로 */
 function TodoLine() {
   const { mine } = useTodos();
   const list = mine.filter((t) => !t.urgent);
-  if (!list.length) return null;
-  const names = list.slice(0, 3).map((t) => `${t.short} ${t.n}`).join(' · ') + (list.length > 3 ? ` 외 ${list.length - 3}` : '');
+  if (!list.length) return <p className="ad-do-0">지금 처리할 일이 없습니다.</p>;
   return (
-    <button className="ad-todoline" data-warn={list.some((t) => t.warn) ? '1' : '0'}
-      onClick={() => { try { window.dispatchEvent(new CustomEvent('ad-alerts', { detail: 'todo' })); } catch (e) { /* 무시 */ } }}>
-      <ListChecks size={16} />
-      <b>확인할 일 {list.length}건</b>
-      <span>{names}</span>
-      <em>모두 보기<ChevronRight size={13} /></em>
-    </button>
+    <div className="ad-do" role="group" aria-label="처리할 일">
+      {list.map((t) => (
+        <button key={t.id} data-warn={t.warn ? '1' : '0'} onClick={() => todoGo(t)}>
+          <i>{t.n}</i><b>{t.short}</b><span>{t.warn ? '사흘이 지났습니다. 먼저 봐 주세요' : t.desc.split(' — ')[0]}</span>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -8422,78 +8531,73 @@ function UrgentBand() {
 
 function Dash({ go }) {
   const nw = adNow(); const hm = `${String(nw.getHours()).padStart(2, '0')}:${String(nw.getMinutes()).padStart(2, '0')}`;
-  const nowTxt = `${nw.getMonth() + 1}월 ${nw.getDate()}일 ${hm}`;
   const [range, setRange] = useState('이번 달');
   const r = DASH_RANGE[range] || DASH_RANGE['이번 달'];
   const onSale = SCORES.filter((x) => x.st === '판매중').length;
-  const cards = [
-    { n: range + ' 매출', period: r.sale.period, v: r.sale.v, d: r.sale.d, base: r.sale.base },
-    { n: range + ' 주문', period: r.sale.period, v: r.ord.v, d: r.ord.d, base: r.ord.base },
-    { n: '판매 중인 악보', period: `${nowTxt} 기준`, v: onSale + '개',
-      base: r.newN + ' · 숨김 · 작성중 ' + SCORES.filter((x) => x.st !== '판매중').length + '개' },
-    { n: '다운로드', period: r.down.period, v: r.down.v,
-      d: r.down.d, down: /^-/.test(r.down.d), base: r.down.base },
-  ];
+  const minus = /^-/.test(r.sale.d);
+  const base = { 오늘: '어제', '이번 주': '지난주 이맘때', '이번 달': '지난달 이맘때', 올해: '지난해 이맘때' }[range];
+  /* 최근 여섯 달 — 이번 달까지. 숫자는 시안 예시, 달 이름은 오늘 기준 */
+  const months = [1180000, 1245000, 1560000, 1710000, 1980000, 1428000].map((v, i, a) => {
+    const d = new Date(nw.getFullYear(), nw.getMonth() - (a.length - 1 - i), 1);
+    return { n: `${d.getMonth() + 1}월`, v, c: i === a.length - 1 ? 'var(--pt)' : '#B8C3E6' };
+  });
+  /* 다음 절기 — 고객 홈의 「연습 일정」과 같은 날짜 · 같은 규칙(8주 전 연습 시작) */
+  const season = [['부활절', 2027, 3, 28], ['성탄절', 2026, 12, 25], ['성탄절', 2027, 12, 25]]
+    .map(([k, y, m, d]) => ({ k, at: new Date(y, m - 1, d) }))
+    .filter((x) => x.at - nw > 14 * DAY_MS).sort((a, b) => a.at - b.at)[0];
+  const weeks = season ? Math.floor((season.at - nw) / DAY_MS / 7) : 0;
+  const start = season ? new Date(season.at - 56 * DAY_MS) : null;
   return (
     <>
       <TodoLine />
-      <div className="ad-dashbar">
-        <div className="ad-dash-t">
-          <b>{nw.getFullYear()}년 {nowTxt} 기준</b>
-          <span>매시 정각에 갱신됩니다. 결제 취소·환불은 반영까지 최대 1시간 걸릴 수 있습니다.</span>
+      <div className="ad-hd">
+        <div>
+          <h2>{range} 매출이 {base}보다 <mark data-d={minus ? '1' : '0'}>{r.sale.d.replace(/[+-]/, '')} {minus ? '줄었습니다' : '늘었습니다'}</mark></h2>
+          <p>{r.sale.period}, 오늘 {hm} 기준. 매시 정각에 갱신되고 환불은 한 시간쯤 늦게 반영됩니다.</p>
         </div>
         <div className="ad-seg">
-          {['오늘', '이번 주', '이번 달', '올해'].map((r) => (
-            <button key={r} data-on={range === r ? '1' : '0'} onClick={() => setRange(r)}>{r}</button>
+          {['오늘', '이번 주', '이번 달', '올해'].map((x) => (
+            <button key={x} data-on={range === x ? '1' : '0'} onClick={() => setRange(x)}>{x}</button>
           ))}
         </div>
       </div>
 
-      <div className="ad-cards">
-        {cards.map((c) => (
-          <div className="ad-card" key={c.n}>
-            <span className="ad-card-n">{c.n}</span>
-            <span className="ad-card-p">{c.period}</span>
-            <b>{c.v}</b>{c.d && <em data-d={c.down ? '1' : '0'}>{c.d}</em>}
-            <span className="ad-card-b">{c.base}</span>
-          </div>
-        ))}
-      </div>
-
-      <div className="ad-two">
-        <div className="ad-panel" style={{ margin: 0 }}>
-          <div className="ad-ph"><div><b>월별 매출</b><span>최근 6개월 · 결제액 기준</span></div></div>
-          <div className="ad-pb">
-            <AdBars dir="v" unit="" fmt={(v) => (v / 10000).toFixed(0) + '만'}
-              data={[{ n: '6월', v: 1180000 }, { n: '7월', v: 1245000 }, { n: '8월', v: 1560000 },
-                { n: '9월', v: 1710000 }, { n: '10월', v: 1980000 },
-                { n: '11월', v: 1428000, c: 'var(--tx3)' }]}
-              note="11월은 14일까지입니다(회색). 9~10월이 오른 것은 성탄 칸타타 준비가 시작된 영향으로 보입니다." />
-          </div>
+      <div className="ad-sales">
+        <div className="ad-sales-l">
+          <b>{r.sale.v}</b><em>{r.sale.base}</em>
+          <dl>
+            <div><dt>주문</dt><dd>{r.ord.v}</dd><dd data-d={/^-/.test(r.ord.d) ? '1' : '0'}>{r.ord.d}</dd></div>
+            <div><dt>다운로드</dt><dd>{r.down.v}</dd><dd data-d={/^-/.test(r.down.d) ? '1' : '0'}>{r.down.d}</dd></div>
+            <div><dt>판매 중인 악보</dt><dd>{onSale}개</dd><dd /></div>
+          </dl>
         </div>
-        <div className="ad-panel" style={{ margin: 0 }}>
-          <div className="ad-ph"><div><b>분류별 매출</b><span>최근 30일</span></div></div>
-          <div className="ad-pb">
-            <AdBars dir="h" unit="원"
-              data={[{ n: '찬양곡', v: 842000 }, { n: '성가곡(일반)', v: 591000 },
-                { n: '오케스트레이션', v: 318000 }, { n: '피아노', v: 142000 },
-                { n: '기악', v: 87000 }]}
-              note="부활절 · 성탄 칸타타가 든 찬양곡이 절기마다 크게 오르내립니다. 성가곡(일반)은 연중 고른 편입니다." />
-          </div>
+        <div className="ad-sales-r">
+          <h3>최근 여섯 달 매출</h3>
+          <AdBars dir="v" unit="" fmt={(v) => (v / 10000).toFixed(0) + '만'} data={months}
+            note={`${nw.getMonth() + 1}월은 ${nw.getDate()}일까지의 금액입니다.`} />
         </div>
       </div>
 
-      <AdNote>
-        <Calendar size={14} />
-        <span>
-          <b>부활절(2027년 3월 28일)까지 19주 남았습니다.</b> 지난해 같은 시기부터 고난주간 · 부활절 칸타타 문의가
-          늘기 시작했습니다. 컬렉션 기획전을 미리 열어두시면 연습 기간이 긴 수요를 받으실 수 있습니다.
-        </span>
-      </AdNote>
+      <div className="ad-half">
+        <div>
+          <h3>무엇이 팔렸나요</h3>
+          <p>최근 30일, 분류별 매출</p>
+          <AdBars dir="h" unit="원"
+            data={[{ n: '찬양곡', v: 842000 }, { n: '성가곡(일반)', v: 591000 },
+              { n: '오케스트레이션', v: 318000 }, { n: '피아노', v: 142000 }, { n: '기악', v: 87000 }]} />
+        </div>
+        {season && (
+          <div className="ad-next">
+            <h3>{season.k}까지 {weeks}주</h3>
+            <p>여덟 주를 연습하는 성가대는 {start.getMonth() + 1}월 {start.getDate()}일 무렵 곡을 정합니다. 그 전에 기획전과 배너를 열어 두세요.</p>
+            <div><button className="ad-bt ad-bt-p" onClick={() => adGo('colls')}>기획전 보기</button><button className="ad-bt" onClick={() => adGo('home')}>홈 편성 보기</button></div>
+          </div>
+        )}
+      </div>
 
       <div className="ad-panel">
         <div className="ad-ph">
-          <div><b>최근 등록한 악보</b><span>최근 30일 (10월 16일 ~ 11월 14일) · 등록일 순</span></div>
+          <div><b>최근 등록한 악보</b><span>최근 30일, 등록일 순</span></div>
           <button className="ad-bt ad-bt-p" onClick={() => go('scores')}>
             <Plus size={13} /> 악보 등록
           </button>

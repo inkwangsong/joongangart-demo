@@ -13,7 +13,7 @@ const newPw = () => String(randomInt(0, 1e6)).padStart(6, '0');
 const safeName = (s) => String(s).replace(/[\\/:*?"<>|]/g, '_');
 /* C안 곡 그림의 음자리표 (12/21) — 관리자가 정하지 않았으면(null) 편성으로: 남성 합창 TTBB · 오케스트라 총보는 낮은음, 나머지 높은음 */
 export const clefOf = (s) => s.clef || (s.voice === 'TTBB' || s.voice === '총보' ? 'bass' : 'treble');
-const card = (s) => ({ clef: clefOf(s), code: s.code, title: s.title, arr: s.arr, book: s.book_code, cat: s.cat, voice: s.voice, price: s.price, minCopies: s.min_copies, status: s.status, pages: s.pages, hasLyrics: !!s.has_lyrics });
+const card = (s) => ({ clef: clefOf(s), code: s.code, title: s.title, arr: s.arr, book: s.book_code, cat: s.cat, voice: s.voice, acc: s.acc, season: s.season || [], level: s.level, price: s.price, minCopies: s.min_copies, status: s.status, pages: s.pages, hasLyrics: !!s.has_lyrics });
 const SCORE_SQL = 'select s.*, (l.score_code is not null) as has_lyrics from score s left join score_lyrics l on l.score_code = s.code';
 
 /* 고객 검색 규칙 (12/21) — 시안 searchHit과 같은 정규화 */
@@ -26,6 +26,14 @@ const codeable = (t) => !/^[a-z0-9]{1,2}$/.test(t);
 const NORM_SQL = (e) => `regexp_replace(lower(coalesce(${e}, '')), '[[:space:]_.·,()-]', '', 'g')`;
 const HAY_SQL = `${NORM_SQL(`concat_ws('|', s.title, s.arr, b.name, s.cat, s.voice, array_to_string(s.season, ' '),
   (select string_agg(pp.name, ' ') from score_right rr join payee pp on pp.id = rr.payee_id where rr.score_code = s.code))`)}`;
+
+/* 목록 정렬 (12/22) — popular는 홈 순위와 같은 기준: 최근 3개월에 결제된 부수(환불한 곡 빼고, H-11) */
+const SORTS = {
+  new: 's.created_at desc, s.code', price: 's.price, s.code', easy: 's.level nulls last, s.code', title: 's.title, s.code',
+  popular: `(select coalesce(sum(i.copies), 0) from order_item i join orders o on o.order_no = i.order_no
+    where i.score_code = s.code and i.status = 'active' and o.paid_at >= now() - interval '3 months') desc, s.created_at desc, s.code`,
+};
+const PAY_METHODS = ['card', 'bank', 'kakao', 'naver', 'toss', 'paypal'];
 
 export function customerRoutes(app, { db, cfg, adapters }, h) {
   const { storage, pg, cafe24 } = adapters;
@@ -64,11 +72,16 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
   // ── 둘러보기 ──
   app.get('/api/v1/scores', async (c) => {
     const { page, size, offset } = h.page(c); const w = ["s.status = 'on_sale'"]; const p = [];
-    for (const k of ['cat', 'voice']) if (c.req.query(k)) { p.push(c.req.query(k)); w.push(`s.${k} = $${p.length}`); }
+    // 12/22 — 절기 · 반주 · 난이도 · 정렬을 처리합니다. 기록: 명세에는 있었는데 서버는 분류 · 편성만 보고 나머지를 조용히 무시했음(홈 A+ 맞춤 찾기가 이 조건을 씀)
+    for (const k of ['cat', 'voice', 'acc']) if (c.req.query(k)) { p.push(c.req.query(k)); w.push(`s.${k} = $${p.length}`); }
+    if (c.req.query('season')) { p.push(c.req.query('season')); w.push(`$${p.length} = any(s.season)`); }
+    if (c.req.query('level')) { if (!/^[1-3]$/.test(c.req.query('level'))) throw E.validation('난이도는 1 · 2 · 3입니다', 'level'); p.push(Number(c.req.query('level'))); w.push(`s.level = $${p.length}`); }
+    const sort = c.req.query('sort') || 'new';
+    if (!SORTS[sort]) throw E.validation('정렬은 new · popular · price · easy · title입니다', 'sort');
     // 12/21 — 검색을 시안(src/shop.jsx searchHit)과 같은 규칙으로(외부 검토 반영). 기록: 전에는 곡명 · 편곡자 ilike 한 덩어리
     //   부분일치 · 띄어쓰기/대소문자/하이픈/가운뎃점 무시 · 낱말이 여럿이면 모두 들어간 곡(AND) · 곡명 · 편곡자 · 곡집 · 분류 · 편성 · 절기 · 만든 사람 · 악보번호.
     //   영문 · 숫자만 1~2자(「0」 「JA」)는 악보번호에는 대 보지 않음(모든 곡이 걸리는 것 방지). 순서: 악보번호 그대로 > 악보번호 앞부분 > 곡명 앞부분 > 나머지
-    let order = 's.created_at desc, s.code'; const op = [];   // 순서에만 쓰는 값은 건수 세기 쿼리에 넣지 않음
+    let order = SORTS[sort]; const op = [];   // 순서에만 쓰는 값은 건수 세기 쿼리에 넣지 않음
     const q = searchTerms(c.req.query('q'));
     if (q) {
       const ph = (v) => { p.push(v); return `$${p.length}`; };
@@ -112,6 +125,13 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     await db.query('insert into cart_item(member_id,score_code,copies) values($1,$2,$3) on conflict (member_id,score_code) do update set copies=excluded.copies', [m.id, s.code, copies]);
     return h.ok(c, await cartOf(m.id));
   });
+  // 모든 곡을 같은 부수로 (12/22, B-03) — 최소 부수가 더 큰 곡은 그 최소 부수로. 판매가 멈춘 곡은 건드리지 않습니다
+  app.put('/api/v1/cart/copies', async (c) => {
+    const m = await h.member(c); const { copies } = await h.body(c);
+    if (!Number.isInteger(copies) || copies < 1 || copies > 999) throw E.validation('부수는 1~999입니다', 'copies');
+    await db.query("update cart_item c set copies = greatest($2::int, s.min_copies) from score s where s.code = c.score_code and c.member_id = $1 and s.status = 'on_sale'", [m.id, copies]);
+    return h.ok(c, await cartOf(m.id));
+  });
   app.delete('/api/v1/cart/items/:code', async (c) => {
     const m = await h.member(c); await db.query('delete from cart_item where member_id=$1 and score_code=$2', [m.id, c.req.param('code')]);
     return h.ok(c, await cartOf(m.id));
@@ -124,6 +144,7 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     const [dup] = await db.query('select response from idempotency where scope=$1 and key=$2', [`order:${m.id}`, key]);
     if (dup) return h.ok(c, dup.response, 201);
     if (b?.agree?.digitalNoRefundAfterDownload !== true) throw E.validation('다운로드 후 환불 제한에 동의해 주세요', 'agree.digitalNoRefundAfterDownload');
+    if (b.payMethod != null && !PAY_METHODS.includes(b.payMethod)) throw E.validation('결제 수단을 확인해 주세요', 'payMethod');   // 주문서에서 고른 수단으로 결제창을 바로 엽니다 (12/22)
     if (!Array.isArray(b.items) || !b.items.length) throw E.validation('주문할 곡이 없습니다', 'items');
     if (new Set(b.items.map((x) => x.code)).size !== b.items.length) throw E.validation('같은 곡이 두 번 들어 있습니다', 'items');
     const scores = await db.query('select * from score where code = any($1)', [b.items.map((x) => x.code)]);
@@ -135,10 +156,10 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     const out = await h.once(`order:${m.id}`, key, () => db.tx(async (q) => {
       const [{ n }] = await q.query("select nextval('order_seq')::int n");
       const orderNo = `${kstDate().replace(/-/g, '')}-${String(n).padStart(7, '0')}`;
-      await q.query('insert into orders(order_no,member_id,amount,agree_digital_at,buyer_name,buyer_email,pdf_pw) values($1,$2,$3,now(),$4,$5,$6)', [orderNo, m.id, amount, m.name, m.email, newPw()]);
+      await q.query('insert into orders(order_no,member_id,amount,agree_digital_at,buyer_name,buyer_email,pdf_pw,pay_method) values($1,$2,$3,now(),$4,$5,$6,$7)', [orderNo, m.id, amount, m.name, m.email, newPw(), b.payMethod || null]);
       for (const l of lines) await q.query('insert into order_item(order_no,score_code,title_at_order,arr_at_order,unit_price,copies,amount) values($1,$2,$3,$4,$5,$6,$7)', [orderNo, l.code, l.title, l.arr, l.unitPrice, l.copies, l.amount]);
       const goodname = lines.length > 1 ? `${lines[0].title} 외 ${lines.length - 1}곡` : lines[0].title;
-      const res = { orderNo, amount, items: lines.map(({ arr, ...x }) => x), pg: pg.checkout({ orderNo, amount, goodname }) };
+      const res = { orderNo, amount, items: lines.map(({ arr, ...x }) => x), pg: pg.checkout({ orderNo, amount, goodname, payMethod: b.payMethod || null }) };
       await q.query('insert into idempotency(scope,key,response) values($1,$2,$3)', [`order:${m.id}`, key, JSON.stringify(res)]);
       return res;
     }));
@@ -176,7 +197,7 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
         await q.query("update orders set status='failed' where order_no=$1", [n.orderNo]);
         return { mismatch: true };
       }
-      await q.query("update orders set status='paid', paid_at=now(), pg_tid=$2, pay_method=$3, checking_at=null where order_no=$1", [n.orderNo, n.tid, n.payMethod || null]);   // 상태와 악보함 권한(order_item.active)이 한 묶음
+      await q.query("update orders set status='paid', paid_at=now(), pg_tid=$2, pay_method=coalesce($3, pay_method), checking_at=null where order_no=$1", [n.orderNo, n.tid, n.payMethod || null]);   // 상태와 악보함 권한(order_item.active)이 한 묶음
       await q.query("insert into payment_event(order_no,pg_tid,kind,raw,result) values($1,$2,'approve',$3,'ok')", [n.orderNo, n.tid, JSON.stringify(n)]);
       await q.query('delete from cart_item where member_id=$1 and score_code in (select score_code from order_item where order_no=$2)', [o.member_id, n.orderNo]);
       return { result: 'ok' };

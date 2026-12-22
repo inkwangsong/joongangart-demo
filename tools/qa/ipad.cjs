@@ -26,9 +26,8 @@ const clickText = (p, re, sel = 'button') => p.evaluate(([re, sel]) => { const r
     await clickText(p, '자동 입력'); await W(200); await clickText(p, '^로그인$', '.c2 button'); await W(1500); await shot('afterlogin');
     await clickText(p, '아래 내용에 모두 동의'); await W(200); await clickText(p, '동의하고 시작하기'); await W(1000); await clickText(p, '^바로 구매'); await W(1000); await shot('order');
     await p.click('.jm-copy-ck'); await p.click('.jm-agree'); await W(200);
-    await p.evaluate(() => { const e = [...document.querySelectorAll('.jm-mid button')].pop(); e.scrollIntoView(); e.click(); }); await W(900); await shot('pg');
-    await clickText(p, '^다음$', '.jm-pw button'); await W(500); await shot('pg2');
-    for (let i = 0; i < 4; i++) { const ok = await clickText(p, '결제|인증|확인|다음', '.jm-pw button'); await W(900); if (!(await p.$('.jm-pw'))) break; }
+    if (!(await clickText(p, '원 결제하기$|^결제하기|결제하기'))) throw new Error('결제 버튼을 찾지 못했습니다'); await W(900); await shot('pg');
+        for (let i = 0; i < 4; i++) { const ok = await clickText(p, '결제|인증|확인|다음', '.jm-pw button'); await W(900); if (!(await p.$('.jm-pw'))) break; }
     await shot('done');
     await p.evaluate(() => { location.hash = '#/library'; }); await W(1000); await shot('lib');
     await clickText(p, '^다운로드'); await W(900); await shot('down');

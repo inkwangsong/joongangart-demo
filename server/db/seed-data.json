@@ -9,7 +9,12 @@
    "arr": "arr. 진선미",
    "voice": "SATB",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "부활절"
+   ],
+   "acc": "반주",
+   "level": 2
   },
   {
    "code": "JA052004",
@@ -19,7 +24,12 @@
    "arr": "arr. 시경환",
    "voice": "SATB",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "일반예배"
+   ],
+   "acc": "반주",
+   "level": 3
   },
   {
    "code": "JA052011",
@@ -29,7 +39,12 @@
    "arr": "arr. 김재훈",
    "voice": "SATB",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "일반예배"
+   ],
+   "acc": "무반주",
+   "level": 1
   },
   {
    "code": "JA501012",
@@ -39,7 +54,12 @@
    "arr": "arr. 시경환",
    "voice": "SATB",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "일반예배"
+   ],
+   "acc": "반주",
+   "level": 2
   },
   {
    "code": "JA501019",
@@ -49,7 +69,12 @@
    "arr": "arr. 조성은",
    "voice": "SAB",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "일반예배"
+   ],
+   "acc": "반주",
+   "level": 1
   },
   {
    "code": "JA503006",
@@ -59,7 +84,12 @@
    "arr": "arr. 진선미",
    "voice": "SATB",
    "price": 1000,
-   "minCopies": 10
+   "minCopies": 10,
+   "season": [
+    "부활절"
+   ],
+   "acc": "반주",
+   "level": 3
   },
   {
    "code": "JA502007",
@@ -69,7 +99,12 @@
    "arr": "arr. 홍지형",
    "voice": "SATB",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "일반예배"
+   ],
+   "acc": "반주",
+   "level": 2
   },
   {
    "code": "JA504002",
@@ -79,7 +114,12 @@
    "arr": "arr. 손진혁",
    "voice": "SATB",
    "price": 1000,
-   "minCopies": 10
+   "minCopies": 10,
+   "season": [
+    "부활절"
+   ],
+   "acc": "반주",
+   "level": 2
   },
   {
    "code": "JA507001",
@@ -89,7 +129,12 @@
    "arr": "arr. 김성호",
    "voice": "총보",
    "price": 5000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "일반예배"
+   ],
+   "acc": "오케스트라",
+   "level": 3
   },
   {
    "code": "JA507004",
@@ -99,7 +144,12 @@
    "arr": "arr. 김성호",
    "voice": "총보",
    "price": 5000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "부활절"
+   ],
+   "acc": "오케스트라",
+   "level": 3
   },
   {
    "code": "JA508002",
@@ -109,7 +159,12 @@
    "arr": "arr. 이한나",
    "voice": "독주",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "일반예배"
+   ],
+   "acc": "피아노 반주",
+   "level": 1
   },
   {
    "code": "JA508007",
@@ -119,7 +174,12 @@
    "arr": "arr. 이한나",
    "voice": "독주",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "일반예배"
+   ],
+   "acc": "무반주",
+   "level": 1
   },
   {
    "code": "JA509003",
@@ -129,7 +189,12 @@
    "arr": "arr. 박수민",
    "voice": "피아노",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "일반예배"
+   ],
+   "acc": "독주",
+   "level": 2
   },
   {
    "code": "JA509008",
@@ -139,7 +204,12 @@
    "arr": "arr. 박수민",
    "voice": "피아노",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "부활절"
+   ],
+   "acc": "독주",
+   "level": 1
   },
   {
    "code": "JA052015",
@@ -149,7 +219,12 @@
    "arr": "arr. 진선미",
    "voice": "SATB",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "부활절"
+   ],
+   "acc": "반주",
+   "level": 2
   },
   {
    "code": "JA501024",
@@ -159,7 +234,12 @@
    "arr": "arr. 조성은",
    "voice": "SAB",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "부활절"
+   ],
+   "acc": "반주",
+   "level": 1
   },
   {
    "code": "JA502012",
@@ -169,7 +249,12 @@
    "arr": "arr. 홍지형",
    "voice": "SATB",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "부활절"
+   ],
+   "acc": "무반주",
+   "level": 2
   },
   {
    "code": "JA507009",
@@ -179,7 +264,12 @@
    "arr": "arr. 김성호",
    "voice": "총보",
    "price": 5000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "부활절"
+   ],
+   "acc": "오케스트라",
+   "level": 3
   },
   {
    "code": "JA509011",
@@ -189,7 +279,12 @@
    "arr": "arr. 박수민",
    "voice": "피아노",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "부활절"
+   ],
+   "acc": "독주",
+   "level": 1
   },
   {
    "code": "JA503003",
@@ -199,7 +294,12 @@
    "arr": "arr. 진선미",
    "voice": "SATB",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "부활절"
+   ],
+   "acc": "반주",
+   "level": 2
   },
   {
    "code": "JA503001",
@@ -209,7 +309,12 @@
    "arr": "arr. 진선미",
    "voice": "SATB",
    "price": 1000,
-   "minCopies": 10
+   "minCopies": 10,
+   "season": [
+    "부활절"
+   ],
+   "acc": "반주",
+   "level": 1
   },
   {
    "code": "JA504004",
@@ -219,7 +324,12 @@
    "arr": "arr. 손진혁",
    "voice": "SATB",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "부활절"
+   ],
+   "acc": "반주",
+   "level": 2
   },
   {
    "code": "JA504006",
@@ -229,7 +339,12 @@
    "arr": "arr. 손진혁",
    "voice": "SAB",
    "price": 1000,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "부활절"
+   ],
+   "acc": "반주",
+   "level": 1
   },
   {
    "code": "JA505003",
@@ -239,7 +354,12 @@
    "arr": "arr. 윤태흠",
    "voice": "SATB",
    "price": 1200,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "일반예배"
+   ],
+   "acc": "피아노",
+   "level": 2
   },
   {
    "code": "JA505007",
@@ -249,7 +369,12 @@
    "arr": "arr. 윤태흠",
    "voice": "SSA",
    "price": 1200,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "일반예배"
+   ],
+   "acc": "피아노",
+   "level": 1
   },
   {
    "code": "JA505011",
@@ -259,7 +384,12 @@
    "arr": "arr. 조성은",
    "voice": "SATB",
    "price": 1200,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "일반예배"
+   ],
+   "acc": "피아노",
+   "level": 3
   },
   {
    "code": "JA506002",
@@ -269,7 +399,12 @@
    "arr": "arr. 김재훈",
    "voice": "SATB",
    "price": 1200,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "일반예배"
+   ],
+   "acc": "무반주",
+   "level": 3
   },
   {
    "code": "JA506005",
@@ -279,7 +414,12 @@
    "arr": "arr. 손진혁",
    "voice": "TTBB",
    "price": 1200,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "일반예배"
+   ],
+   "acc": "피아노",
+   "level": 2
   },
   {
    "code": "JA506009",
@@ -289,7 +429,12 @@
    "arr": "arr. 김재훈",
    "voice": "SAB",
    "price": 1200,
-   "minCopies": 1
+   "minCopies": 1,
+   "season": [
+    "일반예배"
+   ],
+   "acc": "피아노",
+   "level": 1
   }
  ],
  "lyrics": {

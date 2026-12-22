@@ -156,12 +156,17 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
   const scoreOut = async (code) => {
     const [s] = await db.query('select s.*, l.text lyrics from score s left join score_lyrics l on l.score_code=s.code where s.code=$1', [code]); if (!s) throw E.notFound('없는 악보입니다');
     const rights = await db.query('select r.payee_id "payeeId", p.name, r.role, r.rate::float rate, r.note from score_right r join payee p on p.id=r.payee_id where r.score_code=$1 order by r.rate desc', [code]);
-    return { code: s.code, title: s.title, arr: s.arr, book: s.book_code, cat: s.cat, voice: s.voice, clef: clefOf(s), clefSetting: s.clef ?? null, price: s.price, minCopies: s.min_copies, status: s.status, fileVersion: s.file_version, pages: s.pages, lyrics: s.lyrics || '', rights };
+    return { code: s.code, title: s.title, arr: s.arr, book: s.book_code, cat: s.cat, voice: s.voice, acc: s.acc, season: s.season || [], level: s.level, clef: clefOf(s), clefSetting: s.clef ?? null, price: s.price, minCopies: s.min_copies, status: s.status, fileVersion: s.file_version, pages: s.pages, lyrics: s.lyrics || '', rights };
   };
   app.get(`${P}/scores`, async (c) => { await h.admin(c); return h.ok(c, await db.query('select code, title, price, min_copies "minCopies", status, file_version "fileVersion" from score order by created_at desc, code')); });
   app.get(`${P}/scores/:code`, async (c) => { await h.admin(c); return h.ok(c, await scoreOut(c.req.param('code'))); });
+  /* 절기 · 난이도 확인 (12/22) — 화면 입력칸은 있었는데 받는 곳이 없었습니다 */
+  const facets = (b) => {
+    if (b.season != null && !(Array.isArray(b.season) && b.season.every((x) => typeof x === 'string' && x))) throw E.validation('절기는 이름 목록으로 보내 주세요', 'season');
+    if (b.level != null && ![1, 2, 3].includes(b.level)) throw E.validation('난이도는 1 · 2 · 3입니다', 'level');
+  };
   app.post(`${P}/scores`, async (c) => {
-    const a = await h.admin(c, 'manager'); const b = await h.body(c);
+    const a = await h.admin(c, 'manager'); const b = await h.body(c); facets(b);
     if (!b.title) throw E.validation('곡명을 적어 주세요', 'title');
     // 12/20 — 상품코드 = JA + 곡집번호 3자리 + 순번 3자리(낱곡은 곡집번호 000). 기록: 전에는 곡집 코드 2자 + 숫자 5자리(JA52001)
     // 12/21 외부 검토 반영 — code를 비워 보내면 서버가 그 곡집의 다음 번호를 매깁니다(관리자 화면의 번호는 미리보기).
@@ -174,8 +179,8 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
       if (!b.code.startsWith(pre)) throw E.validation(book ? `이 곡집의 상품코드는 ${pre}로 시작합니다` : '곡집이 없는 낱곡은 JA000으로 시작합니다', 'code');
     }
     const clef = clefIn(b.clef);
-    const vals = (code) => [code, book, b.title, b.arr || null, b.cat || null, b.voice || null, b.price ?? 1000, b.minCopies ?? 1, clef];
-    const put = async (code) => (await db.query('insert into score(code,book_code,title,arr,cat,voice,price,min_copies,clef) values($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict (code) do nothing returning code', vals(code)))[0];
+    const vals = (code) => [code, book, b.title, b.arr || null, b.cat || null, b.voice || null, b.price ?? 1000, b.minCopies ?? 1, clef, b.acc || null, b.season || [], b.level ?? null];
+    const put = async (code) => (await db.query('insert into score(code,book_code,title,arr,cat,voice,price,min_copies,clef,acc,season,level) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) on conflict (code) do nothing returning code', vals(code)))[0];
     let code = null;
     if (b.code) { if (!(await put(b.code))) throw E.conflict('IN_USE', '이미 있는 상품코드입니다'); code = b.code; }
     else {
@@ -191,8 +196,8 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
   });
   app.patch(`${P}/scores/:code`, async (c) => {
     const a = await h.admin(c, 'manager'); const b = await h.body(c); const code = c.req.param('code'); const before = await scoreOut(code);
-    if ('clef' in b) b.clef = clefIn(b.clef);
-    const map = { title: 'title', arr: 'arr', cat: 'cat', voice: 'voice', clef: 'clef', price: 'price', minCopies: 'min_copies', openPages: 'open_pages' }; const sets = []; const vals = [code];
+    if ('clef' in b) b.clef = clefIn(b.clef); facets(b);
+    const map = { title: 'title', arr: 'arr', cat: 'cat', voice: 'voice', acc: 'acc', season: 'season', level: 'level', clef: 'clef', price: 'price', minCopies: 'min_copies', openPages: 'open_pages' }; const sets = []; const vals = [code];
     for (const k of Object.keys(map)) if (k in b) { vals.push(b[k]); sets.push(`${map[k]}=$${vals.length}`); }
     if ('price' in b && !(Number.isInteger(b.price) && b.price >= 0)) throw E.validation('판매가를 확인해 주세요', 'price');
     if ('minCopies' in b && !(Number.isInteger(b.minCopies) && b.minCopies >= 1 && b.minCopies <= 999)) throw E.validation('최소 부수는 1~999입니다', 'minCopies');

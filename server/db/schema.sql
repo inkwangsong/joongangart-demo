@@ -26,6 +26,7 @@ create table score (
   title        text not null,
   arr          text,                            -- 화면 표기용 크레딧 (예: arr. 진선미)
   cat          text, voice text, acc text, season text[],
+  level        smallint check (level between 1 and 3),   -- 난이도 1 쉬움 · 2 보통 · 3 어려움 (12/22 — 화면에만 있고 저장할 칸이 없었음)
   price        int  not null check (price >= 0),
   min_copies   int  not null default 1 check (min_copies between 1 and 999),   -- P-03
   clef         text check (clef in ('treble','bass')),   -- C안 곡 그림의 음자리표. null = 자동(남성 합창 TTBB · 오케스트라 총보는 낮은음, 나머지 높은음) (12/21)

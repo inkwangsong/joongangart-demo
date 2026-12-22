@@ -705,3 +705,48 @@ test('C안 곡 그림 음자리표 — 자동(편성) · 관리자 지정 · 되
   r = await m.post('/api/admin/v1/scores', { json: { title: '남성 합창 시험', voice: 'TTBB' } }); assert.equal(r.json.data.clef, 'bass', 'TTBB는 자동 낮은음'); assert.equal(r.json.data.clefSetting, null);
   await m.del(`/api/admin/v1/scores/${r.json.data.code}`);
 });
+
+test('맞춤 찾기 — 절기 · 편성 · 반주 · 난이도 · 정렬이 실제로 걸린다 (12/22, 홈 A+ · A-02)', async () => {
+  const list = async (q) => { const r = await client().get(`/api/v1/scores?size=100&${q}`); assert.equal(r.status, 200, JSON.stringify(r.json)); return r.json; };
+  const all = (await list('')).meta.total;
+  const fit = await list(`season=${encodeURIComponent('부활절')}&voice=SATB`);
+  assert.ok(fit.data.length > 0 && fit.data.length < all); assert.ok(fit.data.every((x) => x.voice === 'SATB' && x.season.includes('부활절')));
+  assert.equal(fit.meta.total, fit.data.length, '건수도 같은 조건으로 센다');
+  const easy = await list('level=1'); assert.ok(easy.data.length > 0 && easy.data.every((x) => x.level === 1));
+  const a = await list(`acc=${encodeURIComponent('무반주')}`); assert.ok(a.data.length > 0 && a.data.every((x) => x.acc === '무반주'));
+  const price = (await list('sort=price')).data.map((x) => x.price); assert.deepEqual(price, [...price].sort((x, y) => x - y));
+  const m = await member(1); const code = (await list('sort=title')).data.at(-1).code;
+  for (let i = 0; i < 4; i++) await paidOrder(m, [{ code, copies: 999 }]); assert.equal((await list('sort=popular')).data[0].code, code, '석 달 안에 가장 많이 팔린 곡이 맨 앞');
+  assert.equal((await client().get('/api/v1/scores?sort=zzz')).status, 400); assert.equal((await client().get('/api/v1/scores?level=9')).status, 400);
+});
+
+test('장바구니 — 모든 곡을 같은 부수로, 최소 부수가 큰 곡은 최소 부수로 (12/22, B-03)', async () => {
+  const c = await member(2); const mg = await admin('manager');
+  const [x, y] = (await client().get('/api/v1/scores?size=2')).json.data.map((s) => s.code);
+  await mg.patch(`/api/admin/v1/scores/${y}`, { json: { minCopies: 30 } });
+  await c.put(`/api/v1/cart/items/${x}`, { json: { copies: 5 } }); await c.put(`/api/v1/cart/items/${y}`, { json: { copies: 40 } });
+  const r = await c.put('/api/v1/cart/copies', { json: { copies: 24 } }); assert.equal(r.status, 200);
+  const by = Object.fromEntries(r.json.data.items.map((i) => [i.code, i.copies])); assert.equal(by[x], 24); assert.equal(by[y], 30);
+  assert.equal(r.json.data.amount, r.json.data.items.reduce((a, i) => a + i.amount, 0));
+  for (const bad of [0, 1000, 2.5, '24']) assert.equal((await c.put('/api/v1/cart/copies', { json: { copies: bad } })).status, 400);
+  await mg.patch(`/api/admin/v1/scores/${y}`, { json: { minCopies: 1 } });
+  for (const k of [x, y]) await c.del(`/api/v1/cart/items/${k}`);
+});
+
+test('주문서에서 고른 결제 수단으로 결제창을 연다 · 관리자 절기 · 난이도 저장 · 홈 숫자 (12/22)', async () => {
+  const c = await member(3); const code = (await client().get('/api/v1/scores?size=1')).json.data[0].code;
+  const body = { items: [{ code, copies: 20 }], agree: { digitalNoRefundAfterDownload: true } };
+  let r = await c.post('/api/v1/orders', { json: { ...body, payMethod: 'toss' }, headers: idem() }); assert.equal(r.status, 201); assert.equal(r.json.data.pg.payMethod, 'toss');
+  assert.equal((await db.query('select pay_method from orders where order_no=$1', [r.json.data.orderNo]))[0].pay_method, 'toss');
+  r = await c.post('/api/v1/orders', { json: { ...body, payMethod: 'cash' }, headers: idem() }); assert.equal(r.status, 400); assert.equal(r.json.error.field, 'payMethod');
+  const mg = await admin('manager');
+  r = await mg.post('/api/admin/v1/scores', { json: { title: '조건 시험곡', voice: 'SAB', acc: '무반주', season: ['성탄절'], level: 1 } });
+  assert.equal(r.status, 201); assert.deepEqual([r.json.data.acc, r.json.data.season, r.json.data.level], ['무반주', ['성탄절'], 1]); const nc = r.json.data.code;
+  r = await mg.patch(`/api/admin/v1/scores/${nc}`, { json: { season: ['부활절', '일반예배'], level: 3 } }); assert.deepEqual(r.json.data.season, ['부활절', '일반예배']);
+  assert.equal((await mg.patch(`/api/admin/v1/scores/${nc}`, { json: { level: 7 } })).status, 400); await mg.del(`/api/admin/v1/scores/${nc}`);
+  const d = (await mg.get('/api/admin/v1/dashboard?period=month')).json.data;
+  assert.equal(d.months.length, 6); assert.equal(d.months.at(-1).month, kstDate().slice(0, 7)); assert.ok(d.months.at(-1).sales >= 0 && d.onSale > 0 && Array.isArray(d.byCat)); assert.equal(typeof d.prev.downloads, 'number');
+  /* 달력 기준 — 이번 달 매출은 이번 달 막대와 같아야 한다. 지난달 1일 직전 주문은 견주는 값에 안 들어간다 */
+  assert.equal(d.sales, d.months.at(-1).sales);
+  for (const pd of ['today', 'week', 'year']) assert.equal((await mg.get(`/api/admin/v1/dashboard?period=${pd}`)).status, 200);
+});
