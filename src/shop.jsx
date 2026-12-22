@@ -3853,9 +3853,6 @@ html,body{overflow-anchor:none;}
    기록: 12/22 전 A는 「신규 · 베스트 · 곡집」 작은 알약 라벨, 줄 없는 머리, 흰 바탕만, 순위 숫자 20px, 연한 D-day 상자 */
 .jm-hx .jm-sect{margin:96px 0 28px;padding-bottom:18px;border-bottom:2px solid var(--tx);}
 .jm-hx .jm-sect-l{gap:16px;}
-.jm-hx .jm-sect .jm-sect-n{display:inline-block!important;}   /* 아래 「영문 라벨 숨김」 규칙보다 앞서게 */
-.jm-hx .jm-sect-n{background:var(--tx);color:#fff;font-family:var(--mono);font-size:13px;font-weight:700;
-  border-radius:4px;padding:6px 9px;margin-top:9px;letter-spacing:.5px;}
 .jm-hx .jm-sect h3{font-size:clamp(28px,3.2vw,40px);font-weight:800;letter-spacing:-1.8px;margin:0 0 6px;}
 .jm-hx .jm-sect p{font-size:14px;}
 .jm-hx .jm-card .jm-nm{font-size:17px;font-weight:700;letter-spacing:-.4px;}
@@ -5678,7 +5675,7 @@ function Best({ go, onOpen, onPreview }) {
     <>
       <div className="jm-sect">
         <div className="jm-sect-l">
-          <span className="jm-sect-n">02</span>
+          <span className="jm-sect-n">베스트</span>
           <div>
             <h3>성가대가 많이 부른 곡</h3>
             {sb ? (
@@ -5784,14 +5781,14 @@ function Home({ go, onOpen, onPreview, user, ownCount }) {
     <>
       <Hero go={go} onPreview={onPreview} />
       {/* 12/22 A안 가시성 업그레이드(jm-hx) — 대표님이 좋게 본 B(매거진형)의 구조 요소를 A에 담음:
-          섹션 번호 · 큰 제목 · 굵은 줄, 순위 띠 배경, 큰 순위 숫자, 진한 절기 D-day. A의 카탈로그 구조는 그대로 */}
+          큰 제목 · 굵은 줄, 순위 띠 배경, 큰 순위 숫자, 진한 절기 D-day. A의 카탈로그 구조는 그대로 */}
       <div className="jm-w jm-hx" style={{ paddingBottom: 'var(--s8)' }}>
         {user && <Welcome user={user} go={go} count={ownCount} />}
 
         {HOME_LAYOUT.season && <SeasonNow go={go} onOpen={onOpen} onPreview={onPreview} />}
 
         {/* 새 곡을 순위보다 위로 — 순위만 이어지지 않게(2026.11) */}
-        <Section index="01" title="새로 올라온 곡" sub="이번 달 등록된 악보입니다"
+        <Section index="신규" title="새로 올라온 곡" sub="이번 달 등록된 악보입니다"
           items={newestSongs().slice(0, 4)}
           onOpen={onOpen} onPreview={onPreview} onMore={() => go('list', '찬양곡')} />
 
@@ -5802,7 +5799,7 @@ function Home({ go, onOpen, onPreview, user, ownCount }) {
 
         <div className="jm-sect">
           <div className="jm-sect-l">
-            <span className="jm-sect-n">03</span>
+            <span className="jm-sect-n">곡집</span>
             <div><h3>곡집으로 찾기</h3><p>익숙한 곡집에서 필요한 곡만 골라보세요</p></div>
           </div>
         </div>
