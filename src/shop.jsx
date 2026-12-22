@@ -3849,6 +3849,47 @@ html,body{overflow-anchor:none;}
 .jm p{text-wrap:pretty;}
 /* 한글은 낱말 중간에서 줄을 바꾸지 않습니다 */
 .jm{word-break:keep-all;}
+/* ══ 12/22 A안 가시성 업그레이드(.jm-hx) — B(매거진형)의 구조 요소 ══
+   기록: 12/22 전 A는 「신규 · 베스트 · 곡집」 작은 알약 라벨, 줄 없는 머리, 흰 바탕만, 순위 숫자 20px, 연한 D-day 상자 */
+.jm-hx .jm-sect{margin:96px 0 28px;padding-bottom:18px;border-bottom:2px solid var(--tx);}
+.jm-hx .jm-sect-l{gap:16px;}
+.jm-hx .jm-sect .jm-sect-n{display:inline-block!important;}   /* 아래 「영문 라벨 숨김」 규칙보다 앞서게 */
+.jm-hx .jm-sect-n{background:var(--tx);color:#fff;font-family:var(--mono);font-size:13px;font-weight:700;
+  border-radius:4px;padding:6px 9px;margin-top:9px;letter-spacing:.5px;}
+.jm-hx .jm-sect h3{font-size:clamp(28px,3.2vw,40px);font-weight:800;letter-spacing:-1.8px;margin:0 0 6px;}
+.jm-hx .jm-sect p{font-size:14px;}
+.jm-hx .jm-card .jm-nm{font-size:17px;font-weight:700;letter-spacing:-.4px;}
+/* 순위 — 띠 배경으로 섹션을 구획하고, 숫자를 크게 */
+.jm-hx-band{margin:96px calc(50% - 50vw) 0;padding:1px calc(50vw - 50%) 72px;background:#EEF1FA;}
+.jm-hx-band .jm-sect{margin-top:64px;}
+.jm-hx-band .jm-best{background:#fff;border-top:0;border-radius:var(--r3);padding:6px 18px;box-shadow:var(--sh1);}
+.jm-hx .jm-best li{padding:18px 8px;}
+.jm-hx .jm-best li:last-child{border-bottom:0;}
+.jm-hx .jm-best-r{width:56px;font-family:'Pretendard Variable',Pretendard,sans-serif;font-size:38px;font-weight:800;
+  letter-spacing:-1.5px;color:#B9BECC;line-height:1;}
+.jm-hx .jm-best-r[data-top="1"]{color:var(--pt);}
+.jm-hx .jm-best-tx b{font-size:18px;font-weight:700;}
+.jm-hx .jm-best-tx em{font-size:13px;}
+.jm-hx .jm-best-p{font-size:17px;font-weight:800;}
+/* 이번 절기 D-day — 화면에서 가장 크게 보일 한 점 */
+.jm-hx .jm-up[data-tone="easter"]{background:var(--easter);border-color:var(--easter);}
+.jm-hx .jm-up[data-tone="xmas"]{background:var(--red);border-color:var(--red);}
+.jm-hx .jm-up .jm-up-d{color:var(--lime)!important;font-size:clamp(56px,7.4vw,104px);}
+.jm-hx .jm-up .jm-up-tag{color:rgba(255,255,255,.82)!important;}
+.jm-hx .jm-up-l b{color:#fff;font-size:clamp(20px,2.4vw,30px);}
+.jm-hx .jm-up-l em{color:rgba(255,255,255,.84);}
+.jm-hx .jm-up .jm-up-bt{background:#fff!important;color:var(--tx)!important;}
+.jm-hx .jm-up .jm-up-bt:hover{background:var(--lime)!important;}
+.jm-hx .jm-up-bg{opacity:.16;}
+@media (max-width:720px){
+  .jm-hx .jm-sect{margin-top:64px;}
+  .jm-hx-band{margin-top:64px;padding-bottom:48px;}
+  .jm-hx-band .jm-sect{margin-top:44px;}
+  .jm-hx-band .jm-best{padding:2px 10px;}
+  .jm-hx .jm-best-r{font-size:26px;width:auto;}
+  .jm-hx .jm-best-tx b{font-size:16px;}
+  .jm-hx .jm-best-p{font-size:15px;}
+}
 .jm-up-bg{opacity:.75;}
 @media (max-width:640px){.jm-up-bg{display:none;}}
 .jm h1,.jm h2,.jm h3,.jm h4,.jm p,.jm-sect h3{word-break:keep-all;overflow-wrap:break-word;}
@@ -5637,7 +5678,7 @@ function Best({ go, onOpen, onPreview }) {
     <>
       <div className="jm-sect">
         <div className="jm-sect-l">
-          <span className="jm-sect-n">베스트</span>
+          <span className="jm-sect-n">02</span>
           <div>
             <h3>성가대가 많이 부른 곡</h3>
             {sb ? (
@@ -5653,7 +5694,7 @@ function Best({ go, onOpen, onPreview }) {
             )}
           </div>
         </div>
-
+        <button className="jm-sect-more" onClick={() => go('filter', 'best')}>전체 보기 <span>→</span></button>
       </div>
 
       {list.length === 0 ? (
@@ -5742,24 +5783,26 @@ function Home({ go, onOpen, onPreview, user, ownCount }) {
   return (
     <>
       <Hero go={go} onPreview={onPreview} />
-      <div className="jm-w" style={{ paddingBottom: 'var(--s8)' }}>
+      {/* 12/22 A안 가시성 업그레이드(jm-hx) — 대표님이 좋게 본 B(매거진형)의 구조 요소를 A에 담음:
+          섹션 번호 · 큰 제목 · 굵은 줄, 순위 띠 배경, 큰 순위 숫자, 진한 절기 D-day. A의 카탈로그 구조는 그대로 */}
+      <div className="jm-w jm-hx" style={{ paddingBottom: 'var(--s8)' }}>
         {user && <Welcome user={user} go={go} count={ownCount} />}
 
         {HOME_LAYOUT.season && <SeasonNow go={go} onOpen={onOpen} onPreview={onPreview} />}
 
         {/* 새 곡을 순위보다 위로 — 순위만 이어지지 않게(2026.11) */}
-        <Section index="신규" title="새로 올라온 곡" sub="이번 달 등록된 악보입니다"
+        <Section index="01" title="새로 올라온 곡" sub="이번 달 등록된 악보입니다"
           items={newestSongs().slice(0, 4)}
           onOpen={onOpen} onPreview={onPreview} onMore={() => go('list', '찬양곡')} />
 
-        <Best go={go} onOpen={onOpen} onPreview={onPreview} />
+        <div className="jm-hx-band"><Best go={go} onOpen={onOpen} onPreview={onPreview} /></div>
 
         {/* 컬렉션 레일은 홈에서 뺐습니다. 이번 절기의 컬렉션은 위 '이번 절기 준비'에 들어가고,
             그 외 컬렉션은 상단 메뉴 '컬렉션'에서 봅니다. 홈에 같은 절기 이야기가 두 번 나오지 않게. */}
 
         <div className="jm-sect">
           <div className="jm-sect-l">
-            <span className="jm-sect-n">곡집</span>
+            <span className="jm-sect-n">03</span>
             <div><h3>곡집으로 찾기</h3><p>익숙한 곡집에서 필요한 곡만 골라보세요</p></div>
           </div>
         </div>
