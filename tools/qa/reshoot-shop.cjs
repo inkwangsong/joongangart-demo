@@ -6,7 +6,7 @@ const buy=async(p,h)=>{for(const c of ['JA504004','JA052004','JA505011']){await 
 const order=async(p,h)=>{await buy(p,h);await h.click('.jo-side .jm-bt','주문하기');await h.click('button','자동 입력');await h.click('.c2-go',null,1);await W(1600);await h.click('button','모두 동의');await h.click('.c2-go',null,1);await W(1300);};
 const paid=async(p,h)=>{await order(p,h);await h.click('.jm-copy-ck');await h.click('.jm-agree');await h.click('.jo-side .jm-bt');await W(400);await h.click('.jm-pw-go');await W(2200);await h.click('button','내 악보함 가기');await W(500);};
 const SPEC={
- 'A-11':{q:'?home=p',prep:async()=>{},m:{1:['.jp-ask h1'],2:['.jp-strip'],3:['.jp-res ul'],4:['.jp-all'],5:['.jp-plan > header'],6:['.jp-tl'],7:['.jp-picks'],8:['.jp-best ol'],9:['.jp-new ul'],10:['.jp-books ul']}},
+ 'A-11':{q:'?home=p',prep:async()=>{},m:{1:['.jp-ask h1'],2:['.jp-cur'],3:['.jp-res ul'],4:['.jp-all'],5:['.jp-plan h2'],6:['.jp-plan dl'],7:['.jp-picks'],8:['.jp-best ol'],9:['.jp-cards'],10:['.jp-books ul'],11:['.jp-conds'],12:['.jp-ban']}},
  'B-03':{prep:buy,m:{1:['.jo-list'],2:['.jo-list .jq'],3:['.jo-del'],4:['.jo-tot'],5:['.jo-more'],6:['.jo-side .jm-bt'],7:['.jo-bulk']}},
  'B-04':{prep:order,m:{1:['.jo-list'],2:['.jm-ftb'],3:['.jm-pays'],4:['.jm-copy'],5:['.jm-agree'],6:['.jo-side .jm-bt'],7:['.jo-need']}},
  'B-05':{prep:async(p,h)=>{await order(p,h);await h.click('.jm-copy-ck');await h.click('.jm-agree');await h.click('.jo-side .jm-bt');await W(600);},el:'.jm-pw',m:{1:['.jm-pw-now'],2:['.jm-pw-cards'],3:['.jm-pw-go'],4:['.jm-pw-h button']}},

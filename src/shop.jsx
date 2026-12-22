@@ -3861,9 +3861,12 @@ html,body{overflow-anchor:none;}
 .jp ul,.jp ol{list-style:none;margin:0;padding:0;}
 .jp-hero{background:var(--pt);color:#fff;}
 .jp-hero :focus-visible{outline-color:var(--lime);}
-.jp-hero-in{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center;padding-top:64px;padding-bottom:72px;}
-.jp-ask h1{font-size:clamp(38px,5.1vw,68px);line-height:1.34;letter-spacing:-.05em;}
+.jp-hero-in{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,4vw,56px);align-items:center;padding-top:64px;padding-bottom:72px;}
+.jp-ask h1{font-size:clamp(38px,3.95vw,56px);line-height:1.34;letter-spacing:-.05em;}
 .jp-ask p{margin:28px 0 0;max-width:27em;font-size:16px;line-height:1.75;color:#D5DCF5;}
+.jp-ph{display:block;}
+.jp-row b,.jp-pick-t b,.jp-best-t b{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}
+.jp-row em i{font-style:normal;font-weight:700;color:var(--pt);margin-right:6px;}
 .jp-sel{position:relative;display:inline-flex;align-items:center;gap:.08em;color:var(--lime);border-bottom:3px solid var(--lime);line-height:1.14;}
 .jp-sel b{font-weight:800;}
 .jp-sel svg{width:.5em;height:.5em;stroke-width:3;flex:none;}
@@ -3877,70 +3880,77 @@ html,body{overflow-anchor:none;}
 .jp-res-h{display:flex;justify-content:space-between;align-items:baseline;gap:16px;}
 .jp-res-h b{font-size:19px;font-weight:800;letter-spacing:-.03em;}
 .jp-res-h span{font-size:13px;color:var(--tx3);}
-.jp .jp-strip{display:block;width:100%;margin:18px 0 8px;cursor:pointer;}
-.jp-inc{display:block;overflow:hidden;aspect-ratio:352/89;background:#FFFEFB;}
-.jp-inc svg{display:block;width:119.32%;max-width:none;margin:-31.8% 0 0 -12.3%;}
-.jp-res li{display:flex;align-items:center;gap:14px;border-top:1px solid var(--ln);}
+.jp-conds{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:18px;}
+.jp .jp-conds button{min-height:40px;font-size:15px;font-weight:600;color:#fff;text-decoration:underline;text-decoration-color:rgba(255,255,255,.45);text-underline-offset:6px;}
+.jp .jp-conds button:hover{color:var(--lime);text-decoration-color:var(--lime);}
+.jp-res-b{display:grid;grid-template-columns:236px minmax(0,1fr);gap:24px;margin-top:18px;}
+.jp .jp-cur-th{position:relative;display:block;width:100%;padding:22px 20px 58px;border-radius:4px;cursor:pointer;}
+.jp-cur-th>span:last-child{position:absolute;left:0;right:0;bottom:0;min-height:42px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--tx);text-decoration:underline;text-underline-offset:5px;}
+.jp-cur p{margin:12px 0 0;font-size:13px;line-height:1.65;color:var(--tx2);}
+.jp-cur p b{display:block;font-size:13px;font-weight:700;color:var(--tx);letter-spacing:.01em;}
+.jp-cur p span{display:block;}
+.jp .jp-mth{flex:none;line-height:0;border-radius:2px;}
+.jp-res li .jp-mth{display:none;}
+.jp-res li{display:flex;align-items:center;gap:12px;border-top:1px solid var(--ln);}
+.jp-res li:first-child{border-top:0;}
 .jp-res li[data-on="1"] .jp-row b{color:var(--pt);}
 .jp .jp-play{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--pt-tint);color:var(--pt);transition:background .15s,color .15s;}
 .jp .jp-play svg{fill:currentColor;margin-left:2px;}
 .jp .jp-play:hover{background:var(--pt);color:#fff;}
-.jp .jp-row{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px 0;}
-.jp-row span{min-width:0;}
+.jp .jp-row{flex:1;min-width:0;padding:13px 0;}
 .jp-row b{display:block;font-size:17px;font-weight:700;letter-spacing:-.03em;line-height:1.4;}
 .jp-row em{display:block;font-size:13px;color:var(--tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.jp-row strong{flex:none;font-size:16px;font-weight:700;letter-spacing:-.02em;}
+.jp-row strong{display:block;margin-top:2px;font-size:15px;font-weight:700;letter-spacing:-.02em;}
 .jp .jp-all{width:100%;margin-top:14px;min-height:50px;background:var(--tx);color:#fff;text-align:center;font-weight:700;font-size:15px;border-radius:4px;}
 .jp .jp-all:hover{background:var(--pt);}
 .jp .jp-line-bt{min-height:44px;font-size:15px;font-weight:700;color:var(--pt);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;}
 .jp .jp-line-bt:hover{text-decoration-thickness:2px;}
-/* 연습 일정 */
+/* 절기 */
 .jp-plan{padding:88px 0 0;}
 .jp-plan>header{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:8px 24px;}
-.jp-plan>header p{margin:0;font-size:17px;color:var(--tx2);}
-.jp .jp-tl{position:relative;height:150px;margin:28px 34px 0;}
-.jp-tl::before{content:'';position:absolute;left:0;right:0;top:74px;height:2px;background:var(--ln);}
-.jp-tl-band{position:absolute;right:0;top:70px;height:10px;background:var(--easter);}
-.jp-tl-m{position:absolute;top:75px;}
-.jp-tl-m i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--tx);}
-.jp-tl-m[data-k="go"] i,.jp-tl-m[data-k="end"] i{width:22px;height:22px;left:-11px;top:-11px;background:var(--lime);}
-.jp-tl-m span{position:absolute;left:0;top:18px;transform:translateX(-50%);white-space:nowrap;text-align:center;line-height:1.4;}
-.jp-tl-m[data-up="1"] span{top:auto;bottom:18px;}
-.jp-tl-m b{display:block;font-size:15px;font-weight:700;letter-spacing:-.02em;}
-.jp-tl-m[data-k="go"] b,.jp-tl-m[data-k="end"] b{font-size:18px;font-weight:800;}
-.jp-tl-m em{font-size:13px;color:var(--tx3);}
+.jp-plan dl{display:flex;flex-wrap:wrap;gap:4px 26px;margin:0;}
+.jp-plan dl div{display:flex;gap:8px;font-size:16px;}
+.jp-plan dt{color:var(--tx2);}
+.jp-plan dd{margin:0;font-weight:700;color:var(--tx);}
 .jp-picks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr);gap:32px;margin-top:20px;padding-top:26px;border-top:1px solid var(--ln);}
 .jp-picks-h b{display:block;font-size:20px;font-weight:800;letter-spacing:-.03em;}
-.jp-picks-h span{display:block;margin-top:6px;font-size:14px;line-height:1.65;color:var(--tx2);}
-.jp-picks-h em{display:inline-block;margin-top:10px;font-size:14px;font-weight:700;color:var(--pt);}
-.jp-picks ul{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;}
-.jp-picks li button{display:flex;flex-direction:column;justify-content:flex-start;width:100%;height:100%;padding:2px 0 2px 16px;border-left:1px solid var(--ln);}
-.jp-picks li b{display:block;font-size:17px;font-weight:700;letter-spacing:-.03em;line-height:1.4;}
-.jp-picks li button:hover b,.jp-best-t:hover b,.jp-new li button:hover b,.jp-books li button:hover b,.jp-row:hover b{color:var(--pt);}
-.jp-picks li em{display:block;margin-top:4px;font-size:13px;color:var(--tx3);}
-/* 순위 */
-.jp-best{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:48px;padding:112px 0;}
-.jp-best header p{margin:16px 0 10px;font-size:15px;line-height:1.7;color:var(--tx2);}
-.jp-best li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:center;padding:20px 0;border-top:1px solid var(--ln);}
-.jp-best li:first-child{border-top:0;padding-top:0;}
+.jp-picks-h span{display:block;margin:6px 0 4px;font-size:14px;line-height:1.65;color:var(--tx2);}
+.jp-picks ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;}
+.jp-picks li{display:flex;align-items:center;gap:18px;padding:14px 0;border-bottom:1px solid var(--ln);}
+.jp-picks li:nth-last-child(-n+2){border-bottom:0;}
+.jp .jp-pick-t{flex:1;min-width:0;}
+.jp-pick-t b{display:block;font-size:18px;font-weight:700;letter-spacing:-.03em;line-height:1.4;}
+.jp-pick-t em{display:block;font-size:13px;color:var(--tx3);}
+.jp-pick-t strong{display:block;margin-top:3px;font-size:15px;font-weight:700;}
+.jp-pick-t:hover b,.jp-best-t:hover b,.jp-books li button:hover b,.jp-row:hover b{color:var(--pt);}
+.jp-ban{margin-top:88px;}
+/* 새 곡 · 순위 */
+.jp-new{padding-top:88px;padding-bottom:88px;}
+.jp-new header,.jp-books header,.jp-best header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:8px 24px;margin-bottom:30px;}
+.jp-new header p,.jp-best header p{margin:0;font-size:15px;color:var(--tx2);}
+.jp-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;}
+.jp-cards .jm-card{height:100%;}
+.jp-cards .jm-thumb{background:var(--tint)!important;}
+/* 긴 곡명 — 띄어쓰기가 없어도 옆 칸으로 넘치지 않게, 카드는 두 줄까지 */
+.jm-nm{overflow-wrap:anywhere;}
+.jp-cards .jm-nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.jp-cards .jm-nm{font-size:18px;font-weight:700;letter-spacing:-.03em;}
+.jp-best{background:#E9EDF8;padding:80px 0 72px;}
+.jp-best li{display:grid;grid-template-columns:64px 62px minmax(0,1fr) 56px auto 48px;align-items:center;gap:20px;padding:16px 0;border-top:1px solid #CFD7EA;}
+.jp-best li:first-child{border-top:2px solid var(--tx);}
 .jp-rk{font-size:46px;font-weight:800;letter-spacing:-.05em;line-height:1;color:var(--pt);}
-.jp-best li:nth-child(n+4) .jp-rk{color:#A9B3B8;}
-.jp-best-t b{display:block;font-size:clamp(20px,2.1vw,26px);font-weight:700;letter-spacing:-.04em;line-height:1.35;}
-.jp-best-t em{display:block;margin-top:3px;font-size:14px;color:var(--tx3);}
-.jp .jp-best .jp-play{width:48px;height:48px;}
-/* 새 악보 */
-.jp-new{background:#E9EDF8;padding:80px 0 88px;}
-.jp-new header,.jp-books header{display:flex;justify-content:space-between;align-items:baseline;gap:20px;margin-bottom:30px;}
-.jp-new ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;}
-.jp-new li button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 14px;align-items:end;width:100%;height:100%;background:#fff;padding:22px 22px 20px;}
-.jp-new .jp-inc{grid-column:1/-1;}
-.jp-new li b{display:block;font-size:20px;font-weight:700;letter-spacing:-.035em;line-height:1.35;}
-.jp-new li em{display:block;margin-top:3px;font-size:13.5px;color:var(--tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.jp-new li span{min-width:0;}
-.jp-new li strong{font-size:17px;font-weight:700;}
+.jp-best li:nth-child(n+4) .jp-rk{color:#7E8AA8;}
+.jp-best-t b{display:block;font-size:clamp(19px,1.9vw,24px);font-weight:700;letter-spacing:-.04em;line-height:1.35;}
+.jp-best-t em{display:block;margin-top:2px;font-size:14px;color:var(--tx2);}
+.jp-mv{font-size:14px;font-weight:700;text-align:center;color:var(--tx3);}
+.jp-mv[data-k="up"],.jp-mv[data-k="new"]{color:var(--red);}
+.jp-mv[data-k="dn"]{color:var(--pt);}
+.jp-best li strong{font-size:18px;font-weight:700;letter-spacing:-.02em;}
+.jp .jp-best .jp-play{width:48px;height:48px;background:#fff;}
+.jp .jp-best .jp-play:hover{background:var(--pt);}
+.jp-best-note{margin:20px 0 0;font-size:13px;line-height:1.7;color:var(--tx2);}
 /* 곡집 */
 .jp-books{padding-top:88px;padding-bottom:112px;}
-.jp-books header{justify-content:flex-start;gap:24px;}
 .jp-books header p{margin:0;font-size:16px;color:var(--tx2);}
 .jp-books ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;}
 .jp-books li button{width:100%;}
@@ -3952,26 +3962,28 @@ html,body{overflow-anchor:none;}
   .jp-hero-in{grid-template-columns:minmax(0,1fr);padding-top:40px;padding-bottom:44px;gap:32px;}
   .jp-plan>header{grid-template-columns:minmax(0,1fr);gap:6px;}
   .jp-picks{grid-template-columns:minmax(0,1fr);gap:22px;}
-  .jp-best{grid-template-columns:minmax(0,1fr);gap:28px;padding:80px 0;}
-  .jp-best header br{display:none;}
-  .jp-new ul{grid-template-columns:minmax(0,1fr);gap:14px;}
+  .jp-new header,.jp-books header,.jp-best header{grid-template-columns:minmax(0,1fr);gap:4px;margin-bottom:22px;}
+  .jp-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px;}
 }
 @media (max-width:640px){
   .jp-res{padding:22px 18px 18px;}
   .jp-ask p{margin-top:20px;font-size:15px;}
   .jp-plan{padding-top:60px;}
-  /* 좁은 화면에서는 일정 줄을 세로로 — 이름이 겹치지 않게 */
-  .jp .jp-tl{height:auto;margin:24px 0 0;padding-left:11px;}
-  .jp-tl::before{left:17px;right:auto;top:14px;bottom:14px;width:2px;height:auto;}
-  .jp-tl-band{display:none;}
-  .jp-tl-m{position:relative;left:auto!important;top:auto;padding:8px 0 8px 34px;}
-  .jp-tl-m i{left:0;top:12px;}
-  .jp-tl-m[data-k="go"] i,.jp-tl-m[data-k="end"] i{left:-4px;top:10px;}
-  .jp-tl-m span,.jp-tl-m[data-up="1"] span{position:static;transform:none;display:flex;gap:10px;align-items:baseline;text-align:left;}
-  .jp-picks ul{grid-template-columns:repeat(2,1fr);gap:20px 14px;}
-  .jp-best li{grid-template-columns:50px minmax(0,1fr) auto;padding:16px 0;}
-  .jp-rk{font-size:34px;}
-  .jp-new{padding:56px 0 60px;}
+  .jp-cur{display:none;}
+  .jp-res-b{grid-template-columns:minmax(0,1fr);margin-top:8px;}
+  .jp-res li .jp-mth{display:block;}
+  .jp-picks ol{grid-template-columns:minmax(0,1fr);}
+  .jp-picks li:nth-last-child(2){border-bottom:1px solid var(--ln);}
+  .jp-ban{margin-top:56px;}
+  .jp-new{padding-top:56px;padding-bottom:56px;}
+  .jp-best{padding:56px 0 48px;}
+  .jp-best li{grid-template-columns:30px 48px minmax(0,1fr) 44px;gap:4px 12px;}
+  .jp-best .jp-mth .jm-sth{width:48px!important;height:68px!important;}
+  .jp-rk{font-size:28px;}
+  .jp-best li .jp-mv{grid-column:1;grid-row:2;font-size:12px;}
+  .jp-best li strong{grid-column:3;grid-row:2;font-size:16px;}
+  .jp .jp-best .jp-play{grid-column:4;grid-row:1/3;width:44px;height:44px;}
+  .jp-best .jp-mth{grid-row:1/3;grid-column:2;}
   .jp-books{padding-top:60px;padding-bottom:80px;}
   .jp-books header{display:block;}.jp-books header p{margin-top:8px;}
   .jp-books ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 18px;}
@@ -4408,7 +4420,7 @@ const HERO_SLIDES = [
   {
     id: 'h-easter', tone: 'sky', kicker: 'EASTER SUNDAY · 부활주일 칸타타',
     t1: '새벽에서 할렐루야까지,', t2: '칸타타 「새벽의 노래」',
-    sub: '부활주일 새벽예배부터 낮 예배까지. 칸타타 연습은 보통 8주 — 부활절까지 {부활절}주 남았습니다.',
+    sub: '부활주일 새벽예배부터 낮 예배까지. 부활절까지 {부활절}주 남았습니다.',
     cta: '새벽의 노래 수록곡 보기', go: ['book', '새벽의 노래 부활절 칸타타'],
     art: 'cantata', cover: 'teal', song: 8, img: null,
   },
@@ -5255,7 +5267,7 @@ function SeasonNow({ go, onOpen, onPreview }) {
               <b>{next.k} 준비, 지금 시작하세요</b>
               <em>
                 {xmas
-                  ? `칸타타는 보통 8주 이상 연습합니다. ${next.w}주 남았습니다.`
+                  ? `대림절 순서까지 준비하시려면 지금부터 살펴보세요. ${next.w}주 남았습니다.`
                   : `사순절 순서까지 준비하시려면 지금부터 살펴보세요. ${next.w}주 남았습니다.`}
               </em>
             </div>
@@ -5367,7 +5379,7 @@ function HeroArt({ kind, s: sl }) {
   );
 }
 
-function Hero({ go, onPreview }) {
+function Hero({ go, onPreview, quick = true }) {
   const [n, setN] = useState(0);
   const [play, setPlay] = useState(true);
   const list = HERO_SLIDES;
@@ -5440,7 +5452,7 @@ function Hero({ go, onPreview }) {
       {/* 바로 찾기 — 길 찾기 도구입니다. 콘텐츠가 아니라 '이정표'라서 한 줄로 얇게 둡니다.
           예전에는 큰 카드 3장이었고, 아래 '이번 절기 준비'와 같은 성탄 이야기를 반복했습니다.
           관리자 > 홈 편성 > '바로 찾기'에서 끌 수 있습니다. */}
-      {HOME_LAYOUT.pick && (
+      {quick && HOME_LAYOUT.pick && (
       <div className="jm-quick">
         <div className="jm-w jm-quick-in">
           <span className="jm-quick-q">바로 찾기</span>
@@ -5944,7 +5956,7 @@ function Best({ go, onOpen, onPreview }) {
         </p>
       ) : (
         <p className="jm-best-note">
-          판매 부수가 많은 곡은 그만큼 여러 성가대에서 검증된 곡입니다. 처음 고르실 때 참고하세요.
+          최근 석 달 동안 판매 부수가 많은 순서입니다.
           순위는 <b>매주 주일</b>에 새로 집계되며, 다음 갱신은 {BEST_META.next}입니다.{' '}
           <span>순위 옆 표시는 지난주 대비 변동입니다.</span>
         </p>
@@ -6721,12 +6733,21 @@ function HomeD({ go, onOpen, onPreview, user, onMega }) {
 /* ══════════ 홈 시안 A+ (12/22 저녁) ══════════
    A안(카탈로그)의 정보는 그대로, 첫 화면을 「배너」에서 「찾는 도구」로 바꾼 안입니다.
    · 지휘자가 실제로 묻는 말 — 언제 · 몇 명이 · 어떤 편성으로 — 을 문장 그대로 고르게 하고, 곡과 총액을 바로 보여 줍니다.
-   · 곡의 얼굴은 표지가 아니라 악보 첫 단(Incipit). 흰 표지가 흐려 보이던 문제를 풉니다.
-   · 절기는 D-day 숫자 대신 연습 일정 줄. 순위 · 새 곡은 태그 · 악보번호 · 버튼을 덜어 냈습니다. */
+   · 곡 그림은 정해 둔 표지형 썸네일(H-09)만 씁니다. 실제 악보는 미리보기를 눌러야 보입니다.
+     흰 종이가 흐려 보이던 문제는 바탕을 곡집 표지 색으로 옅게 깔아 풉니다(tintOf) — 관리자가 더 넣을 것이 없습니다.
+   · 절기는 남은 날과 교회력 날짜(계산되는 사실)만.
+   (기록 12/22 20:11 전: 곡 그림을 악보 첫 단으로 잘라 썼음 — 시안에서는 가짜 음표였고, 실제로는 PDF 규격이 곡마다 달라 자를 위치를 알 수 없음.
+    악보번호 · 편곡자 · 관심 · 집계 기간 · 메인 배너 · 조건 찾기도 함께 빠졌던 것을 되돌림 — 인광님 지적) */
 const CHOIR_KEY = 'jm-choir';
 const choirGet = () => { try { const n = Number(localStorage.getItem(CHOIR_KEY)); return n >= 1 && n <= 999 ? n : null; } catch (e) { return null; } };
 const choirSet = (n) => { try { localStorage.setItem(CHOIR_KEY, String(n)); } catch (e) { /* 저장 못 하는 곳 */ } };
-const FIT_SEASON = [['부활절', '부활절'], ['성탄절', '성탄절'], ['일반예배', '주일예배']];
+/* 찾기 선택지 — 운영에서 늘어나는 값이라 화면에 박아 두지 않습니다.
+   절기: 관리자 > 분류 > 절기(SEASON_INFO) 가운데 합창곡이 한 곡이라도 있는 것. 날짜가 가까운 순, 날짜 없는 것은 뒤.
+   편성: 관리자 > 분류 > 편성 가운데 「함께 부르는」 편성만(FIT_VOICE). 피아노 · 기악 · 총보는 「N명이 부를」이 성립하지 않아 조건 링크로 보냅니다. */
+const seasonsOf = (p) => [].concat(p.season || []);   /* 서버는 절기를 여러 개 가질 수 있음(text[]) */
+const seasonSay = (k) => (k === '일반예배' ? '주일예배' : k);
+/* 조사 로/으로 — 편성 이름이 늘어도 문장이 어색하지 않게 */
+const josaRo = (w) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xAC00; if (c < 0 || c > 11171) return '로'; const j = c % 28; return j && j !== 8 ? '으로' : '로'; };
 const FIT_VOICE = [['SATB', '혼성 4부'], ['SAB', '혼성 3부'], ['SSA', '여성 3부'], ['TTBB', '남성 4부']];
 const voiceKo = (v) => (FIT_VOICE.find((x) => x[0] === v) || [v, v])[1];
 
@@ -6751,85 +6772,115 @@ function QtyBox({ value, onChange, min = 1, label = '부수', unit = '' }) {
   );
 }
 
-/* 악보 첫 단 — 1면에서 첫 단만 잘라 보여 줍니다(미리보기와 같은 그림이라 따로 올릴 것이 없음) */
-function Incipit({ p }) {
-  return <span className="jp-inc" aria-hidden="true"><ScorePage p={p} page={1} /></span>;
+/* 썸네일 바탕 — 곡집 표지 색을 흰색에 옅게 섞습니다. 낱곡은 CI 블루. 흰 악보 종이가 바탕에서 또렷이 떠 보입니다 */
+function tintOf(p, a = 0.2) {
+  const h = thumbAccent(p).replace('#', '');
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  const c = [0, 2, 4].map((k) => Math.round(255 - (255 - parseInt(f.slice(k, k + 2), 16)) * a));
+  return `rgb(${c.join(',')})`;
 }
+const specKo = (p) => [voiceKo(p.voice), p.acc, LEVELS[p.level]].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
 
-/* 절기까지의 연습 일정 — 오늘부터 절기까지를 날짜 비율 그대로 한 줄에 놓습니다 */
-function seasonPlan(next) {
+/* 절기 날짜 — 달력으로 계산되는 사실만 씁니다(재의 수요일 = 부활주일 46일 전, 종려주일 = 7일 전, 대림절 첫 주일 = 성탄절 앞 네 번째 주일).
+   기록 12/22 20:18 전: 「여덟 주 전 = 연습 시작」을 그렸으나 근거가 없는 숫자라 뺐습니다(인광님). 연습 기간은 성가대마다 다르고 쇼핑몰이 정할 일이 아닙니다.
+   길목 날짜가 없는 절기(감사절 · 새로 더한 절기)는 그 날짜만 나옵니다. */
+function seasonDates(next) {
   const end = localDay(next.date);
   const at = (d) => { const x = new Date(end); x.setDate(x.getDate() - d); return x; };
-  const total = next.days;
-  const marks = next.k === '부활절'
-    ? [[46, '사순절 시작'], [7, '종려주일', 'up']]
-    : [[end.getDay() + 21, '대림절 첫 주일']];
-  const list = [{ d: total, n: '오늘', k: 'now' }, { d: 56, n: '연습 시작', k: 'go', up: true },
-    ...marks.map(([d, n, up]) => ({ d, n, up: !!up })), { d: 0, n: next.k === '부활절' ? '부활주일' : '성탄절', k: 'end' }];
-  return list.filter((m) => m.d <= total).sort((a, b) => b.d - a.d)
-    .map((m) => ({ ...m, x: total ? ((total - m.d) / total) * 100 : 100, date: at(m.d) }));
+  const marks = next.k === '부활절' ? [[46, '사순절 시작'], [7, '종려주일']]
+    : next.k === '성탄절' ? [[(end.getDay() || 7) + 21, '대림절 첫 주일']] : [];
+  return { end, marks: marks.filter(([d]) => d <= next.days).map(([d, n]) => ({ n, date: at(d) })) };
 }
 
 function HomeP({ go, onOpen, onPreview, user, ownCount }) {
   const next = upcomingSeason();
-  const [season, setSeason] = useState(next ? next.k : '일반예배');
-  const [voice, setVoice] = useState('SATB');
+  const choir = PRODUCTS.filter((p) => FIT_VOICE.some((v) => v[0] === p.voice));
+  const cnt = (s, v) => choir.filter((p) => (!s || seasonsOf(p).includes(s)) && (!v || p.voice === v)).length;
+  const far = (x) => (x.date && daysUntil(x.date) >= 0 ? daysUntil(x.date) : 9999);
+  const seasons = SEASON_INFO.filter((x) => cnt(x.k)).sort((a, b) => far(a) - far(b)).map((x) => x.k);
+  const voices = FIT_VOICE.filter((x) => cnt(null, x[0]));
+  const [season, setSeason] = useState(next && seasons.includes(next.k) ? next.k : seasons.includes('일반예배') ? '일반예배' : seasons[0]);
+  const [voice, setVoice] = useState((voices[0] || ['SATB'])[0]);
   const [n, setN] = useState(() => choirGet() || 20);
   const [focus, setFocus] = useState(null);
   const setCount = (v) => { setN(v); choirSet(v); };
-  const bySales = (a, b) => (b.sales || 0) - (a.sales || 0);
-  const hit = PRODUCTS.filter((p) => p.season === season && p.voice === voice).sort(bySales);
+  /* 많이 팔린 순, 같으면 새 곡 먼저 — 판매가 0인 오픈 첫날에는 저절로 「새 곡 순」이 됩니다 */
+  const bySales = (a, b) => (b.sales || 0) - (a.sales || 0) || b.id - a.id;
+  const hit = choir.filter((p) => seasonsOf(p).includes(season) && p.voice === voice).sort(bySales);
   /* 맞는 곡이 없으면 편성을 지키고 절기를 풉니다 — 부를 수 없는 편성을 권하는 것보다 낫습니다 */
-  const alt = hit.length ? [] : PRODUCTS.filter((p) => p.voice === voice).sort(bySales);
-  const rows = (hit.length ? hit : alt).slice(0, 4);
+  const pool = hit.length ? hit : choir.filter((p) => p.voice === voice).sort(bySales);
+  /* 넷째 줄은 새 곡 자리 — 인기순만 쓰면 곡이 많아질수록 같은 곡만 나오고 새 악보가 첫 화면에 못 오릅니다 */
+  const fresh = pool.length > 4 ? pool.slice(3).filter((p) => p.badges.includes('new')).sort((a, b) => b.id - a.id)[0] : null;
+  const rows = fresh ? [...pool.slice(0, 3), fresh] : pool.slice(0, 4);
   const cur = rows.find((p) => p.id === focus) || rows[0];
-  const plan = next ? seasonPlan(next) : [];
-  const start = plan.find((m) => m.k === 'go');
+  /* 순위는 석 달 안에 팔린 곡이 다섯 곡 넘을 때만 — 0부 팔린 곡에 순위를 매기지 않습니다 */
+  const best = bestN(5).filter((p) => p.sales > 0);
+  const news = newestSongs().slice(0, 4);
+  const dates = next ? seasonDates(next) : null;
   const coll = next && COLLECTIONS.find((c) => c.season === next.k && (!c.open || daysUntil(c.open) <= 0));
   const md = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
   const copies = (p) => Math.max(n, minQty(p));
 
   return (
+    <>
     <div className="jp">
       <section className="jp-hero">
         <div className="jm-w jp-hero-in">
           <div className="jp-ask">
             <h1>
-              <span className="jp-sel"><select aria-label="언제 부르시나요" value={season} onChange={(e) => { setSeason(e.target.value); setFocus(null); }}>
-                {FIT_SEASON.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-              </select><b aria-hidden="true">{FIT_SEASON.find((x) => x[0] === season)[1]}</b><ChevronDown aria-hidden="true" /></span>에<br />
-              <span className="jp-num"><input aria-label="성가대 인원" inputMode="numeric" value={n || ''}
+              <span className="jp-ph"><span className="jp-sel"><select aria-label="언제 부르시나요" value={season} onChange={(e) => { setSeason(e.target.value); setFocus(null); }}>
+                {seasons.map((k) => <option key={k} value={k}>{seasonSay(k)} ({cnt(k).toLocaleString()}곡)</option>)}
+              </select><b aria-hidden="true">{seasonSay(season)}</b><ChevronDown aria-hidden="true" /></span>에</span>
+              <span className="jp-ph"><span className="jp-num"><input aria-label="성가대 인원" inputMode="numeric" value={n || ''}
                 style={{ width: `${Math.max(2, String(n || '').length) * 0.64}em` }}
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => setN(Number(e.target.value.replace(/\D/g, '').slice(0, 3)))}
-                onBlur={() => setCount(Math.max(1, n || 1))} /></span>명이<br />
-              <span className="jp-sel"><select aria-label="편성" value={voice} onChange={(e) => { setVoice(e.target.value); setFocus(null); }}>
-                {FIT_VOICE.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-              </select><b aria-hidden="true">{voiceKo(voice)}</b><ChevronDown aria-hidden="true" /></span>로 부를 곡
+                onBlur={() => setCount(Math.max(1, n || 1))} /></span>명이</span>
+              <span className="jp-ph"><span className="jp-sel"><select aria-label="편성" value={voice} onChange={(e) => { setVoice(e.target.value); setFocus(null); }}>
+                {voices.map(([k, t]) => <option key={k} value={k}>{t} ({cnt(season, k) ? `${cnt(season, k).toLocaleString()}곡` : '없음'})</option>)}
+              </select><b aria-hidden="true">{voiceKo(voice)}</b><ChevronDown aria-hidden="true" /></span>{josaRo(voiceKo(voice))}</span>
+              <span className="jp-ph">부를 곡</span>
             </h1>
             <p>밑줄 친 곳을 우리 성가대에 맞게 바꿔 보세요. 결제하면 바로 PDF를 받고, 산 부수만큼 인쇄합니다.</p>
+            {HOME_LAYOUT.pick && (
+              <div className="jp-conds" role="group" aria-label="다른 조건으로 찾기">
+                {QUICK_CONDS.filter((c) => c.on && !(c.k === 'voice' && FIT_VOICE.some((v) => v[0] === c.v)) && quickCount(c)).slice(0, 5).map((c) => (
+                  <button key={c.k + c.v} onClick={() => go('filter', [c.k, c.v])}>{c.n}</button>
+                ))}
+                <button onClick={() => go('filter', 'all')}>조건 더 보기</button>
+              </div>
+            )}
           </div>
 
           <div className="jp-res" aria-live="polite">
             <div className="jp-res-h">
-              {hit.length ? <b>{hit.length}곡이 있습니다</b>
-                : <b>{voiceKo(voice)} {FIT_SEASON.find((x) => x[0] === season)[1]} 곡은 아직 없습니다</b>}
+              {hit.length ? <b>{hit.length.toLocaleString()}곡이 있습니다</b>
+                : <b>{voiceKo(voice)} {seasonSay(season)} 곡은 아직 없습니다</b>}
               <span>{hit.length ? `${n}부 총액` : `다른 절기의 ${voiceKo(voice)} 곡입니다`}</span>
             </div>
-            {cur && <button className="jp-strip" onClick={() => onPreview(cur)} aria-label={`${cur.title} 악보 미리보기`}><Incipit p={cur} /></button>}
-            <ul>
-              {rows.map((p) => (
-                <li key={p.id} data-on={cur && cur.id === p.id ? '1' : '0'} onMouseEnter={() => setFocus(p.id)} onFocus={() => setFocus(p.id)}>
-                  <button className="jp-play" onClick={() => onPreview({ ...p, _play: true })} aria-label={`${p.title} 듣기`}><Play size={14} /></button>
-                  <button className="jp-row" onClick={() => onOpen(p.id)}>
-                    <span><b>{p.title}</b><em>{bookName(p)}</em></span>
-                    <strong>{won(p.price * copies(p))}</strong>
+            <div className="jp-res-b">
+              {cur && (
+                <div className="jp-cur">
+                  <button className="jp-cur-th" style={{ background: tintOf(cur, 0.24) }} onClick={() => onPreview(cur)} aria-label={`${cur.title} 실제 악보 미리보기`}>
+                    <SongThumb p={cur} w={196} /><span>실제 악보 미리보기</span>
                   </button>
-                </li>
-              ))}
-            </ul>
+                  <p><b>{cur.code}</b>{cur.arr && <span>{cur.arr}</span>}<span>{specKo(cur)}</span></p>
+                </div>
+              )}
+              <ul>
+                {rows.map((p) => (
+                  <li key={p.id} data-on={cur && cur.id === p.id ? '1' : '0'} onMouseEnter={() => setFocus(p.id)} onFocus={() => setFocus(p.id)}>
+                    <button className="jp-mth" onClick={() => onPreview(p)} aria-label={`${p.title} 실제 악보 미리보기`}><SongThumb p={p} w={46} mini /></button>
+                    <button className="jp-row" onClick={() => onOpen(p.id)}>
+                      <b>{p.title}</b><em>{p === fresh ? <i>새 곡</i> : null}{bookName(p)}</em><strong>{won(p.price * copies(p))}</strong>
+                    </button>
+                    <button className="jp-play" onClick={() => onPreview({ ...p, _play: true })} aria-label={`${p.title} 듣기`}><Play size={14} /></button>
+                  </li>
+                ))}
+              </ul>
+            </div>
             {hit.length > rows.length && (
-              <button className="jp-all" onClick={() => go('filter', ['fit', `${season}|${voice}`])}>{hit.length}곡 모두 보기</button>
+              <button className="jp-all" onClick={() => go('filter', ['fit', `${season}|${voice}`])}>{hit.length.toLocaleString()}곡 모두 보기</button>
             )}
           </div>
         </div>
@@ -6839,69 +6890,79 @@ function HomeP({ go, onOpen, onPreview, user, ownCount }) {
         {user && <Welcome user={user} go={go} count={ownCount} />}
 
         {next && (
-          <section className="jp-plan" aria-label={`${next.k} 연습 일정`}>
+          <section className="jp-plan" aria-label={`${next.k} 준비`}>
             <header>
               <h2>{next.k}까지 {next.days}일</h2>
-              <p>{start ? `여덟 주를 연습하려면 ${md(start.date)}에는 시작해야 합니다.` : '남은 날이 여덟 주보다 짧습니다. 쉬운 곡부터 살펴보세요.'}</p>
+              <dl>
+                {[...dates.marks, { n: next.k === '부활절' ? '부활주일' : next.k, date: dates.end }].map((m) => (
+                  <div key={m.n}><dt>{m.n}</dt><dd>{md(m.date)}({'일월화수목금토'[m.date.getDay()]})</dd></div>
+                ))}
+              </dl>
               <button className="jp-line-bt" onClick={() => go('season', next.k)}>{next.k} 악보 {PRODUCTS.filter((p) => p.season === next.k).length}곡 보기</button>
             </header>
-            <ol className="jp-tl">
-              {start && <li className="jp-tl-band" aria-hidden="true" style={{ left: `${start.x}%` }} />}
-              {plan.map((m) => (
-                <li key={m.n} className="jp-tl-m" data-k={m.k || ''} data-up={m.up ? '1' : '0'} style={{ left: `${m.x}%` }}>
-                  <i /><span><b>{m.n}</b><em>{md(m.date)}</em></span>
-                </li>
-              ))}
-            </ol>
             {coll && (
               <div className="jp-picks">
-                <button className="jp-picks-h" onClick={() => go('collection', coll.id)}><b>{coll.ko}</b><span>{coll.lead}</span><em>고른 이유 보기</em></button>
-                <ul>
+                <div className="jp-picks-h">
+                  <b>중앙아트가 고른 {next.k} 곡</b><span>{coll.lead}</span>
+                  <button className="jp-line-bt" onClick={() => go('collection', coll.id)}>고른 이유와 부를 순서 보기</button>
+                </div>
+                <ol>
                   {songsOf(coll.ids).slice(0, 4).map((p) => (
                     <li key={p.id}>
-                      <button onClick={() => onOpen(p.id)}><b>{p.title}</b><em>{voiceKo(p.voice)}, {LEVELS[p.level]}</em></button>
+                      <button className="jp-mth" onClick={() => onPreview(p)} aria-label={`${p.title} 실제 악보 미리보기`}><SongThumb p={p} w={62} mini /></button>
+                      <button className="jp-pick-t" onClick={() => onOpen(p.id)}><b>{p.title}</b><em>{voiceKo(p.voice)}, {LEVELS[p.level]}</em><strong>{won(p.price)}</strong></button>
+                      <button className="jp-play" onClick={() => onPreview({ ...p, _play: true })} aria-label={`${p.title} 듣기`}><Play size={14} /></button>
                     </li>
                   ))}
-                </ul>
+                </ol>
               </div>
             )}
           </section>
         )}
+      </div>
 
-        <section className="jp-best">
+    </div>
+
+    {/* 메인 배너 — 관리자 > 메인 배너에서 관리하는 그 배너. A안과 같은 부품이고 자리만 절기 아래입니다. 켜진 배너가 없으면 칸도 없습니다 */}
+    {HERO_SLIDES.length > 0 && <div className="jp-ban"><Hero go={go} onPreview={onPreview} quick={false} /></div>}
+
+    {news.length > 0 && (
+      <section className="jm-w jp-new">
+        <div className="jp"><header><h2>새로 올라온 곡</h2><p>최근에 등록한 순서입니다.</p><button className="jp-line-bt" onClick={() => go('list', '찬양곡')}>모두 보기</button></header></div>
+        <div className="jp-cards">
+          {news.map((p) => (
+            <div key={p.id} style={{ '--tint': tintOf(p) }}><ProductCard p={p} onOpen={onOpen} onPreview={onPreview} /></div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <div className="jp">
+      {best.length >= 5 && (
+      <section className="jp-best">
+        <div className="jm-w">
           <header>
-            <h2>성가대가{' '}<br />많이 부른 곡</h2>
-            <p>최근 석 달 판매 기준입니다.{' '}<br />매주 주일에 새로 셉니다.</p>
+            <h2>성가대가 많이 부른 곡</h2>
+            <p>{BEST_META.from} ~ {BEST_META.to} 판매 부수 기준, {BEST_META.updated} 집계</p>
             <button className="jp-line-bt" onClick={() => go('filter', 'best')}>순위 더 보기</button>
           </header>
           <ol>
-            {bestN(5).map((p, i) => (
+            {best.map((p, i) => (
               <li key={p.id}>
                 <span className="jp-rk">{i + 1}</span>
-                <button className="jp-best-t" onClick={() => onOpen(p.id)}><b>{p.title}</b><em>{voiceKo(p.voice)}, {bookName(p)}</em></button>
+                <button className="jp-mth" onClick={() => onPreview(p)} aria-label={`${p.title} 실제 악보 미리보기`}><SongThumb p={p} w={62} mini /></button>
+                <button className="jp-best-t" onClick={() => onOpen(p.id)}><b>{p.title}</b><em>{bookName(p)}{p.arr ? `, ${p.arr}` : ''}</em><em>{specKo(p)}</em></button>
+                <span className="jp-mv" data-k={p.move === 'new' ? 'new' : p.move.startsWith('▲') ? 'up' : p.move.startsWith('▼') ? 'dn' : 'same'}
+                  aria-label={p.move === 'new' ? '새로 순위에 오름' : `지난주 대비 ${p.move}`}>{p.move === 'new' ? 'NEW' : p.move}</span>
+                <strong>{won(p.price)}</strong>
                 <button className="jp-play" onClick={() => onPreview({ ...p, _play: true })} aria-label={`${p.title} 듣기`}><Play size={16} /></button>
               </li>
             ))}
           </ol>
-        </section>
-      </div>
-
-      <section className="jp-new">
-        <div className="jm-w">
-          <header><h2>새로 올라온 악보</h2><button className="jp-line-bt" onClick={() => go('list', '찬양곡')}>모두 보기</button></header>
-          <ul>
-            {newestSongs().slice(0, 3).map((p) => (
-              <li key={p.id}>
-                <button onClick={() => onOpen(p.id)}>
-                  <Incipit p={p} />
-                  <span><b>{p.title}</b><em>{voiceKo(p.voice)}, {bookName(p)}</em></span>
-                  <strong>{won(p.price)}</strong>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <p className="jp-best-note">순위는 매주 주일에 새로 집계합니다. 다음 갱신은 {BEST_META.next}입니다. 화살표는 지난주와 견준 변동입니다.</p>
         </div>
       </section>
+      )}
 
       <section className="jm-w jp-books">
         <header><h2>곡집에서 한 곡씩</h2><p>곡집을 통째로 사지 않아도 됩니다. 부를 곡만 고르세요.</p></header>
@@ -6917,6 +6978,7 @@ function HomeP({ go, onOpen, onPreview, user, ownCount }) {
         </ul>
       </section>
     </div>
+    </>
   );
 }
 
@@ -7419,6 +7481,14 @@ function thumbLines(t) {
     const a = w.slice(0, i).join(' '); const b = w.slice(i).join(' ');
     const d = Math.abs(a.length - b.length);
     if (d < diff) { diff = d; best = [a, b]; }
+  }
+  /* 12/22 — 긴 곡명: 두 줄이 종이 폭(한 줄 약 11자)을 넘으면 세 줄까지 나누고, 그래도 넘치면 말줄임. 전체 곡명은 옆 글자에 있습니다 */
+  const MAX = 11;
+  if (best.some((x) => x.length > MAX)) {
+    const out = ['']; w.forEach((x) => { const cur = out[out.length - 1]; if (!cur) out[out.length - 1] = x; else if ((cur + ' ' + x).length <= MAX) out[out.length - 1] = cur + ' ' + x; else out.push(x); });
+    const cut = out.slice(0, 3).map((x) => (x.length > MAX ? x.slice(0, MAX - 1) + '…' : x));
+    if (out.length > 3 && !cut[2].endsWith('…')) cut[2] = cut[2].slice(0, MAX - 1) + '…';
+    return cut;
   }
   return best;
 }
@@ -8569,7 +8639,7 @@ function List({ cat, season, preset, onOpen, onPreview, go, skin = 'a' }) {
     인기: (a, b) => (b.sales || 0) - (a.sales || 0),   /* 실서비스: 최근 3개월 · 주문한 교회 수 */
   };
   const list = base.filter((p) =>
-    (!f.season.length || f.season.includes(p.season)) &&
+    (!f.season.length || seasonsOf(p).some((x) => f.season.includes(x))) &&
     (!f.voice.length || f.voice.includes(p.voice)) &&
     (!f.acc.length || f.acc.includes(p.acc)) &&
     (!f.level.length || f.level.includes(LEVELS[p.level]))
@@ -9095,10 +9165,7 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
               <section className="jc-card jc-dt-sec">
                 <header className="jc-sec-h"><div><p className="jc-sec-k">FROM THE DESK</p><h2>{p.tipBy || '지휘자'}의 메모</h2></div></header>
                 <p className="jc-dt-q">{p.tip}</p>
-                <p className="jc-dt-p">난이도 <b>{LEVELS[p.level]}</b> — {p.level === 1
-                  ? '악보를 처음 보는 단원도 한두 번 맞춰보면 따라옵니다.'
-                  : p.level === 2 ? '4부 합창 경험이 있다면 두세 번 연습으로 소화하실 수 있습니다.'
-                  : '음역과 화성 변화가 있어 충분한 연습 기간을 두시길 권합니다.'}</p>
+                <p className="jc-dt-p">난이도 <b>{LEVELS[p.level]}</b></p>
               </section>
             </div>
 
@@ -9391,11 +9458,7 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
           <div className="jm-st-b">
             <p className="jm-st-q">{p.tip}</p>
             <p>
-              난이도는 <b>{LEVELS[p.level]}</b>입니다. {p.level === 1
-                ? '악보를 처음 보는 단원도 한두 번 맞춰보면 따라옵니다.'
-                : p.level === 2
-                ? '4부 합창 경험이 있는 성가대라면 두세 번 연습으로 소화하실 수 있습니다.'
-                : '음역과 화성 변화가 있어 충분한 연습 기간을 두시길 권합니다.'}
+              난이도는 <b>{LEVELS[p.level]}</b>입니다.
             </p>
           </div>
         </section>

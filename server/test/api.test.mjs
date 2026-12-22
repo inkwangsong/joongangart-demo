@@ -720,6 +720,20 @@ test('맞춤 찾기 — 절기 · 편성 · 반주 · 난이도 · 정렬이 실
   assert.equal((await client().get('/api/v1/scores?sort=zzz')).status, 400); assert.equal((await client().get('/api/v1/scores?level=9')).status, 400);
 });
 
+test('찾기 선택지 곡 수 — 목록 건수와 맞고, 절기 · 편성이 빈 곡은 선택지에 빈 값으로 새지 않는다 (12/22, A-11)', async () => {
+  const mg = await admin('manager'); const get = async () => (await client().get('/api/v1/scores/counts')).json.data;
+  const d = await get(); const total = async (q) => (await client().get(`/api/v1/scores?size=1&${q}`)).json.meta.total;
+  assert.equal(d.total, await total(''));
+  for (const x of d.season) assert.equal(x.n, await total(`season=${encodeURIComponent(x.value)}`));
+  for (const x of d.fit) assert.equal(x.n, await total(`season=${encodeURIComponent(x.season)}&voice=${encodeURIComponent(x.voice)}`));
+  const s = (await client().get('/api/v1/scores?size=1&voice=SATB')).json.data[0]; const was = d.season.map((x) => x.value);
+  await mg.patch(`/api/admin/v1/scores/${s.code}`, { json: { season: ['시험절기 하나', '시험절기 둘'] } });
+  const e = await get(); assert.equal(e.total, d.total); assert.deepEqual(e.season.filter((x) => x.value.startsWith('시험절기')).map((x) => x.n), [1, 1], '절기가 둘이면 둘 다에서 찾힌다');
+  await mg.patch(`/api/admin/v1/scores/${s.code}`, { json: { season: [] } });
+  const f = await get(); assert.ok(f.season.every((x) => x.value) && f.season.every((x) => was.includes(x.value))); assert.equal(f.total, d.total);
+  await mg.patch(`/api/admin/v1/scores/${s.code}`, { json: { season: s.season } });
+});
+
 test('장바구니 — 모든 곡을 같은 부수로, 최소 부수가 큰 곡은 최소 부수로 (12/22, B-03)', async () => {
   const c = await member(2); const mg = await admin('manager');
   const [x, y] = (await client().get('/api/v1/scores?size=2')).json.data.map((s) => s.code);

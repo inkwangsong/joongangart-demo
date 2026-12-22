@@ -268,6 +268,43 @@ paths:
           type: string
       x-policy: H-06
       x-screen: A-01 A-02 A-07
+  /api/v1/scores/counts:
+    get:
+      summary: 찾기 선택지와 곡 수
+      description: |
+        홈 「바로 찾기」와 A+ 「맞춤 찾기」의 선택지를 만듭니다. 판매 중인 곡만 세며, 곡이 없는 값은 나오지 않습니다.
+        절기를 여러 개 가진 곡은 절기마다 한 번씩 세므로 season의 합은 total보다 클 수 있습니다. 절기나 편성이 비어 있는 곡은 season · voice · fit에 들어가지 않습니다.
+        5분 캐시(Cache-Control).
+      tags:
+      - 고객 · 둘러보기
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      total: { type: integer, description: 판매 중인 곡 수 }
+                      season: { type: array, items: { $ref: '#/components/schemas/ValueCount' } }
+                      voice: { type: array, items: { $ref: '#/components/schemas/ValueCount' } }
+                      acc: { type: array, items: { $ref: '#/components/schemas/ValueCount' } }
+                      level: { type: array, items: { $ref: '#/components/schemas/ValueCount' } }
+                      fit:
+                        type: array
+                        description: 절기 × 편성
+                        items:
+                          type: object
+                          properties:
+                            season: { type: string }
+                            voice: { type: string }
+                            n: { type: integer }
+      security: []
+      x-policy: H-06
+      x-screen: A-01 A-11
   /api/v1/scores/{code}:
     get:
       summary: 악보 상세
@@ -507,7 +544,7 @@ paths:
     put:
       summary: 모든 곡을 같은 부수로
       description: |
-        장바구니 「모든 곡을 같은 부수로」(12/22). 성가대는 보통 모든 곡을 인원수만큼 삽니다.
+        장바구니 「모든 곡을 같은 부수로」(12/22). 모든 곡을 성가대 인원수만큼 살 때 한 번에 맞춥니다.
         곡의 최소 부수(minCopies)가 더 크면 그 곡은 최소 부수로 맞춥니다. 판매가 멈춘 곡은 바꾸지 않습니다.
       tags:
       - 고객 · 관심 · 장바구니
@@ -2975,6 +3012,11 @@ components:
               code: PG_ERROR
               message: 결제사 응답이 없습니다
   schemas:
+    ValueCount:
+      type: object
+      properties:
+        value: { description: 값(난이도는 1~3 숫자), oneOf: [{ type: string }, { type: integer }] }
+        n: { type: integer, description: 곡 수 }
     Error:
       type: object
       required:

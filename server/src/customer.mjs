@@ -93,6 +93,16 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     const rows = await db.query(`${SCORE_SQL} left join book b on b.code = s.book_code where ${w.join(' and ')} order by ${order} limit ${size} offset ${offset}`, [...p, ...op]);
     return h.ok(c, rows.map(card), 200, { total: n, page, size });
   });
+  // 12/22 — 찾기 선택지(홈 「바로 찾기」 · A+ 맞춤 찾기). 판매 중인 곡만 세고, 곡이 없는 값은 아예 나오지 않습니다. 절기가 여러 개인 곡은 절기마다 한 번씩 셉니다.
+  app.get('/api/v1/scores/counts', async (c) => {
+    const group = (col) => db.query(`select ${col} as value, count(*)::int n from score where status='on_sale' and ${col} is not null group by 1 order by 2 desc, 1`);
+    const [voice, acc, level] = [await group('voice'), await group('acc'), await group('level')];
+    const season = await db.query("select x as value, count(*)::int n from score, unnest(season) x where status='on_sale' group by 1 order by 2 desc, 1");
+    const fit = await db.query("select x as season, voice, count(*)::int n from score, unnest(season) x where status='on_sale' and voice is not null group by 1,2 order by 3 desc, 1, 2");
+    const [{ n }] = await db.query("select count(*)::int n from score where status='on_sale'");
+    c.header('Cache-Control', 'public, max-age=300');
+    return h.ok(c, { total: n, season, voice, acc, level, fit });
+  });
   app.get('/api/v1/scores/:code', async (c) => {
     const [s] = await db.query(`${SCORE_SQL} where s.code=$1 and s.status <> 'draft'`, [c.req.param('code')]); if (!s) throw E.notFound('없는 악보입니다');
     const people = await db.query('select r.role, p.name, r.note from score_right r join payee p on p.id=r.payee_id where r.score_code=$1', [s.code]);

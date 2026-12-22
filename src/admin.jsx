@@ -617,7 +617,7 @@ const HERO_BANNERS = [
     img: null, pc: null, mo: null, alt: '', open: '2026-11-01', close: '2027-03-26', click: 0 },
   { id: 'h-easter', on: true, kind: 'text', tone: 'sky', kicker: 'EASTER SUNDAY · 부활주일 칸타타',
     t1: '새벽에서 할렐루야까지,', t2: '칸타타 「새벽의 노래」',
-    sub: '부활주일 새벽예배부터 낮 예배까지. 칸타타 연습은 보통 8주 — 부활절까지 {부활절}주 남았습니다.',
+    sub: '부활주일 새벽예배부터 낮 예배까지. 부활절까지 {부활절}주 남았습니다.',
     cta: '새벽의 노래 수록곡 보기', link: '곡집 · 새벽의 노래 부활절 칸타타', art: 'cantata', book: '새벽의 노래 부활절 칸타타',
     img: null, pc: null, mo: null, alt: '', open: '2026-11-01', close: '2027-03-29', click: 0 },
   { id: 'h1', on: true, kind: 'text', tone: 'blue', kicker: '',
@@ -8171,7 +8171,7 @@ function SettingsPage() {
 
             <div className="ad-panel">
               <div className="ad-ph"><div><b>여러 곡 묶어 받기</b>
-                <span>성가대는 보통 한 주에 서너 곡을 함께 연습합니다</span></div></div>
+                <span>여러 곡을 한 번에 인쇄할 때 씁니다</span></div></div>
               <div className="ad-pb">
                 <div className="ad-row">
                   <span className="ad-lb">묶어 받기</span>
@@ -8314,7 +8314,7 @@ function SettingsPage() {
                   바꾸시면 다운로드 이력 판정이 바로 다시 매겨집니다</span></div></div>
               <div className="ad-pb">
                 <div className="ad-row">
-                  <span className="ad-lb">다운로드 횟수<Tip>구입 부수와 상관없이 한 주문의 한 곡을 이 횟수보다 많이 받으면 표시됩니다. 성가대는 보통 1~3번 받습니다.</Tip></span>
+                  <span className="ad-lb">다운로드 횟수<Tip>구입 부수와 상관없이 한 주문의 한 곡을 이 횟수보다 많이 받으면 표시됩니다.</Tip></span>
                   <div>
                     <SegPick opts={['3회', '5회', '10회']} init={`${cfg.watchMax}회`}
                       onPick={(v) => setAdCfg({ watchMax: Number(String(v).replace(/\D/g, '')) })} />
@@ -8541,12 +8541,11 @@ function Dash({ go }) {
     const d = new Date(nw.getFullYear(), nw.getMonth() - (a.length - 1 - i), 1);
     return { n: `${d.getMonth() + 1}월`, v, c: i === a.length - 1 ? 'var(--pt)' : '#B8C3E6' };
   });
-  /* 다음 절기 — 고객 홈의 「연습 일정」과 같은 날짜 · 같은 규칙(8주 전 연습 시작) */
+  /* 다음 절기 — 고객 홈의 절기 칸과 같은 날짜 */
   const season = [['부활절', 2027, 3, 28], ['성탄절', 2026, 12, 25], ['성탄절', 2027, 12, 25]]
     .map(([k, y, m, d]) => ({ k, at: new Date(y, m - 1, d) }))
     .filter((x) => x.at - nw > 14 * DAY_MS).sort((a, b) => a.at - b.at)[0];
   const weeks = season ? Math.floor((season.at - nw) / DAY_MS / 7) : 0;
-  const start = season ? new Date(season.at - 56 * DAY_MS) : null;
   return (
     <>
       <TodoLine />
@@ -8589,7 +8588,7 @@ function Dash({ go }) {
         {season && (
           <div className="ad-next">
             <h3>{season.k}까지 {weeks}주</h3>
-            <p>여덟 주를 연습하는 성가대는 {start.getMonth() + 1}월 {start.getDate()}일 무렵 곡을 정합니다. 그 전에 기획전과 배너를 열어 두세요.</p>
+            <p>{season.at.getFullYear()}년 {season.at.getMonth() + 1}월 {season.at.getDate()}일입니다. 기획전과 배너를 미리 확인해 두세요.</p>
             <div><button className="ad-bt ad-bt-p" onClick={() => adGo('colls')}>기획전 보기</button><button className="ad-bt" onClick={() => adGo('home')}>홈 편성 보기</button></div>
           </div>
         )}
