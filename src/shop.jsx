@@ -1428,6 +1428,16 @@ html,body{overflow-anchor:none;}
 .jc-hist li button:hover{background:#F8F8FB;}
 .jc-hist li button:hover .jc-hist-ic{color:var(--jc-ink);}
 .jc-hist-n{margin:14px 0 0;font-size:12px;color:#9A9DB0;}
+.jc-conds li button{display:flex;align-items:center;gap:10px;width:100%;padding:12px 8px;border:none;border-bottom:1px solid #F0F0F5;background:none;cursor:pointer;text-align:left;color:inherit;}
+.jc-conds li:last-child button{border-bottom:none;}
+.jc-conds li button span{flex:1;min-width:0;}
+.jc-conds li button b{font-size:14px;font-weight:700;}
+.jc-conds li button em{font-style:normal;font-size:12px;color:var(--jc-sub);}
+.jc-conds li button:hover{background:#F8F8FB;}
+.jc-conds li button:hover .jc-hist-ic{color:var(--jc-ink);}
+.jc-hist-clr{border:none;background:none;padding:4px 2px;font-size:12px;color:#9A9DB0;cursor:pointer;}
+.jc-hist-clr:hover{color:var(--jc-ink);text-decoration:underline;}
+.jc-sec-sub{margin:4px 0 0;font-size:12px;color:#9A9DB0;}
 
 /* ④ 곡집 */
 .jc-books{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px;}
@@ -6285,13 +6295,23 @@ function HomeD({ go, onOpen, onPreview, user, onMega }) {
     .sort((x, y) => y.n - x.n).slice(0, 6);
 
   const [now, setNow] = useState(() => picks[0] || top[0]);
-  const [played, setPlayed] = useState(() => fresh.slice(0, 4));
+  /* 최근 들은 곡 (12/22) — 이 기기에서 미리듣기를 누른 곡, 최근 4곡. 브라우저에만 두고 서버로 보내지 않습니다.
+     기록: 12/22 전에는 처음부터 새 악보 4곡을 들은 것처럼 채워 두었고 「로그인하면 다른 기기에서도」 문구가 있었음 */
+  const [played, setPlayed] = useState(() => {
+    try { return (JSON.parse(localStorage.getItem('jc_played') || '[]') || []).map((id) => PRODUCTS.find((x) => x.id === id)).filter(Boolean).slice(0, 4); }
+    catch (e) { return []; }
+  });
+  const savePlayed = (arr) => { try { localStorage.setItem('jc_played', JSON.stringify(arr.map((x) => x.id))); } catch (e) { /* 저장 못 하는 곳 */ } };
   const [likes, setLikes] = useState([]);
   const listen = (p) => {
     setNow(p);
-    setPlayed((prev) => [p, ...prev.filter((x) => x.id !== p.id)].slice(0, 4));
+    setPlayed((prev) => { const next = [p, ...prev.filter((x) => x.id !== p.id)].slice(0, 4); savePlayed(next); return next; });
     onPreview({ ...p, _play: true });
   };
+  /* 들은 곡이 없으면(처음 온 분) 같은 칸에 「조건으로 찾기」 — 바로 위 「새로 올라온 악보」와 겹치지 않게.
+     관리자 > 홈 편성의 조건 버튼(QUICK_CONDS)을 그대로 씁니다. 하나라도 들으면 「최근 들은 곡」으로 바뀝니다 */
+  const histMode = played.length ? 'recent' : 'start';
+  const conds = QUICK_CONDS.filter((c) => c.on).map((c) => ({ ...c, cnt: quickCount(c) })).filter((c) => c.cnt > 0).slice(0, 5);
   const like = (id) => setLikes((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   const all = [...picks, ...top];
   const step = (d) => { const i = all.findIndex((x) => x.id === now.id); setNow(all[(i + d + all.length) % all.length]); };
@@ -6379,8 +6399,9 @@ function HomeD({ go, onOpen, onPreview, user, onMega }) {
           <div className="jc-mid-row">
             <section className="jc-card jc-top">
               <header className="jc-sec-h">
-                <div><p className="jc-sec-k">TOP 6</p><h2>많이 찾는 곡</h2></div>
-                <button className="jc-more" onClick={() => go('list', '찬양곡')}>모두 보기 <ChevronRight size={15} /></button>
+                {/* 12/22 — 이름을 기준(판매)에 맞춤. 기록: 「많이 찾는 곡」, 모두 보기 = 찬양곡 목록 */}
+                <div><p className="jc-sec-k">TOP 6</p><h2>많이 부른 곡</h2><p className="jc-sec-sub">최근 3개월 · 주문한 교회 수 기준</p></div>
+                <button className="jc-more" onClick={() => go('filter', 'best')}>모두 보기 <ChevronRight size={15} /></button>
               </header>
               <ol className="jc-tracks">
                 {top.map((p, i) => (
@@ -6401,15 +6422,32 @@ function HomeD({ go, onOpen, onPreview, user, onMega }) {
               </ol>
             </section>
             <section className="jc-card jc-hist" id="jc-hist">
-              <header className="jc-sec-h"><div><p className="jc-sec-k">RECENT</p><h2>최근 들은 곡</h2></div></header>
-              <ul>
-                {played.map((p) => (
-                  <li key={p.id}>
-                    <button onClick={() => listen(p)}><JcArt p={p} size="s" /><span><b>{p.title}</b><em>{p.book || p.voice}</em></span><Play size={13} className="jc-hist-ic" /></button>
-                  </li>
-                ))}
-              </ul>
-              {!user && <p className="jc-hist-n">로그인하면 다른 기기에서도 이어서 볼 수 있어요</p>}
+              <header className="jc-sec-h">
+                {histMode === 'recent'
+                  ? <div><p className="jc-sec-k">RECENT</p><h2>최근 들은 곡</h2></div>
+                  : <div><p className="jc-sec-k">START</p><h2>조건으로 찾기</h2></div>}
+                {histMode === 'recent' && (
+                  <button className="jc-hist-clr" onClick={() => { setPlayed([]); savePlayed([]); }}>지우기</button>
+                )}
+              </header>
+              {histMode === 'recent' ? (
+                <ul>
+                  {played.map((p) => (
+                    <li key={p.id}>
+                      <button onClick={() => listen(p)}><JcArt p={p} size="s" /><span><b>{p.title}</b><em>{p.book || p.voice}</em></span><Play size={13} className="jc-hist-ic" /></button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ul className="jc-conds">
+                  {conds.map((c) => (
+                    <li key={c.k + c.v}>
+                      <button onClick={() => go('filter', [c.k, c.v])}><span><b>{c.n}</b></span><em>{c.cnt}곡</em><ChevronRight size={15} className="jc-hist-ic" /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="jc-hist-n">{histMode === 'recent' ? '이 기기에서 들은 곡입니다' : '▶를 누르면 들은 곡이 여기 모입니다'}</p>
             </section>
           </div>
 
@@ -8044,7 +8082,9 @@ function JcCatHero({ cat, count, go }) {
 }
 
 function List({ cat, season, preset, onOpen, onPreview, go, skin = 'a' }) {
-  const [sort, setSort] = useState('신상품');
+  /* 홈 「많이 부른 곡 — 모두 보기」(preset 'best')로 오면 인기순으로 엽니다 (12/22) */
+  const [sort, setSort] = useState(() => (preset === 'best' ? '인기' : '신상품'));
+  useEffect(() => { if (preset === 'best') setSort('인기'); }, [preset]);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState('grid');   /* C안 — grid 그림 카드 · rows 목록 */
   /* 조건 칩(무반주·SAB·쉬움)으로 들어오면 그 조건이 이미 걸린 채로 엽니다.
@@ -8077,18 +8117,26 @@ function List({ cat, season, preset, onOpen, onPreview, go, skin = 'a' }) {
   const [sub, setSub] = useState(null);
   const subIt = snb.find((it) => it.id === sub);
   const base = subIt ? catAll.filter((p) => navMatch(p, subIt.to)) : catAll;
+  /* 정렬 — 12/22 전에는 정렬 버튼이 눌리기만 하고 목록 순서는 그대로였습니다 */
+  const SORT_FN = {
+    신상품: (a, b) => (b.badges.includes('new') - a.badges.includes('new')) || b.id - a.id,
+    낮은가격: (a, b) => a.price - b.price || a.id - b.id,
+    쉬운순: (a, b) => a.level - b.level || a.id - b.id,
+    인기: (a, b) => (b.sales || 0) - (a.sales || 0),   /* 실서비스: 최근 3개월 · 주문한 교회 수 */
+  };
   const list = base.filter((p) =>
     (!f.season.length || f.season.includes(p.season)) &&
     (!f.voice.length || f.voice.includes(p.voice)) &&
     (!f.acc.length || f.acc.includes(p.acc)) &&
     (!f.level.length || f.level.includes(LEVELS[p.level]))
-  );
+  ).slice().sort(SORT_FN[sort] || SORT_FN['신상품']);
+  const presetTitle = preset === 'best' ? '많이 부른 곡' : '조건으로 찾기';
 
   return (
     <>
       {skin === 'c'
-        ? <JcCatHero cat={season || (preset ? '조건으로 찾기' : cat)} count={preset ? list.length : catAll.length} go={go} />
-        : <CatHero cat={season || (preset ? '조건으로 찾기' : cat)} count={preset ? list.length : catAll.length} go={go} />}
+        ? <JcCatHero cat={season || (preset ? presetTitle : cat)} count={preset ? list.length : catAll.length} go={go} />
+        : <CatHero cat={season || (preset ? presetTitle : cat)} count={preset ? list.length : catAll.length} go={go} />}
       <div className="jm-w jm-page" style={{ paddingTop: 'var(--s5)' }} data-skin={skin}>
         {snb.length > 0 && (
           <nav className="jm-snb" aria-label={`${cat} 하위 분류`}>
@@ -9945,6 +9993,7 @@ function routeOf(st) {
   if (view === 'search') return `#/search/${enc(q || '')}`;
   if (view === 'list') {
     if (season) return `#/season/${enc(season)}`;
+    if (preset === 'best') return '#/best';
     if (preset === 'all') return '#/filter';
     if (Array.isArray(preset)) return `#/filter/${enc(preset[0])}/${enc(preset[1])}`;
     return `#/cat/${enc(cat)}`;
@@ -9959,6 +10008,7 @@ function parseRoute(hash) {
   if (a === 'cat') return { v: 'list', cat: b };
   if (a === 'season') return { v: 'season', season: b };
   if (a === 'filter') return { v: 'filter', preset: b ? [b, c] : 'all' };
+  if (a === 'best') return { v: 'filter', preset: 'best' };
   if (a === 'book') return { v: 'book', book: b };
   if (a === 'collection') return { v: 'collection', coll: b };
   if (a === 'search') return { v: 'search', q: b || '' };
