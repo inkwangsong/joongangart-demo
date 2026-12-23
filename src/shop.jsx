@@ -932,10 +932,10 @@ const CSS = `
 /* ── 본 헤더 ── */
 .jm-hd{background:#fff;position:sticky;top:0;z-index:40;border-bottom:1px solid var(--ln);}
 html,body{overflow-anchor:none;}
-.jm-hd-in{max-width:1200px;margin:0 auto;padding:0 var(--pad);height:80px;
+.jm-hd-in{max-width:1200px;margin:0 auto;padding:0 var(--pad);height:98px;   /* 12/23 — 검색창을 키우며 80 → 98 */
   display:flex;align-items:center;gap:var(--s5);
   transition:height .26s cubic-bezier(.2,.7,.2,1);}
-.jm-hd[data-shrink="1"] .jm-hd-in{height:62px;}
+.jm-hd[data-shrink="1"] .jm-hd-in{height:70px;}
 .jm-hd-cat{display:none;}
 @media (min-width:901px){
   .jm-hd[data-shrink="1"] .jm-hd-cat{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;height:38px;padding:0 12px 0 10px;margin-right:4px;
@@ -957,11 +957,10 @@ html,body{overflow-anchor:none;}
 .jm-hd[data-shrink="1"] .jm-lg-tx em{max-height:0;opacity:0;margin-top:0;}
 
 /* 검색 */
-.jm-hd[data-shrink="1"] .jm-srch{height:42px;}
 .jm-srch-sc{position:relative;flex-shrink:0;}
 .jm-srch-sc>button{height:100%;background:none;border:none;padding:0 14px 0 20px;
-  display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--tx);
-  white-space:nowrap;border-radius:24px 0 0 24px;}
+  display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;color:var(--tx);
+  white-space:nowrap;border-radius:26px 0 0 26px;}
 .jm-srch-sc>button:hover{color:var(--pt);}
 .jm-srch-sc::after{content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);
   width:1px;height:18px;background:var(--ln);}
@@ -974,24 +973,25 @@ html,body{overflow-anchor:none;}
 .jm-srch-menu button:hover{background:var(--paper);color:var(--tx);}
 .jm-srch-menu button[data-on="1"]{color:var(--pt);font-weight:700;background:var(--pt-tint);}
 .jm-srch input{flex:1;border:none;outline:none;background:none;padding:0 14px;
-  font-size:15px;font-family:inherit;color:var(--tx);cursor:pointer;min-width:0;}
-.jm-srch input::placeholder{color:var(--tx3);}
-.jm-srch-go{flex-shrink:0;width:50px;background:none;border:none;display:flex;
+  font-size:16px;font-family:inherit;color:var(--tx);cursor:pointer;min-width:0;}
+.jm-srch input::placeholder{color:var(--tx3);} .jm-srch input{text-overflow:ellipsis;}
+.jm-srch-go{flex-shrink:0;width:58px;background:none;border:none;display:flex;
   align-items:center;justify-content:center;color:var(--pt);
-  border-radius:0 24px 24px 0;}
+  border-radius:0 26px 26px 0;}
+.jm-srch-go svg{width:21px;height:21px;}
 .jm-srch-go:hover{background:var(--pt-tint);}
 
 /* 기능 */
-.jm-hd-ac{display:flex;align-items:center;gap:var(--s1);flex-shrink:0;}
-.jm-hd-ic{width:40px;height:40px;background:none;border:none;border-radius:50%;
+.jm-hd-ac{display:flex;align-items:center;gap:var(--s1);flex-shrink:0;margin-left:auto;}
+.jm-hd-ic{width:44px;height:44px;background:none;border:none;border-radius:50%;
   position:relative;display:flex;align-items:center;justify-content:center;color:var(--tx2);
   transition:background .16s,color .16s;}
 .jm-hd-ic:hover{background:var(--paper);color:var(--pt);}
 .jm-hd-ic em{position:absolute;top:2px;right:1px;font-style:normal;background:var(--red);
   color:#fff;font-size:11px;font-weight:700;min-width:17px;height:17px;
   border-radius:var(--pill);display:flex;align-items:center;justify-content:center;padding:0 5px;}
-.jm-hd-login{background:var(--pt);color:#fff;border:none;font-size:14px;font-weight:600;
-  padding:11px 20px;border-radius:var(--pill);margin-left:var(--s2);transition:background .16s;}
+.jm-hd-login{background:var(--pt);color:#fff;border:none;font-size:15px;font-weight:600;
+  padding:13px 22px;border-radius:var(--pill);margin-left:var(--s2);transition:background .16s;}
 .jm-hd-login:hover{background:var(--pt2);}
 .jm-hd-me{display:flex;align-items:center;gap:var(--s2);margin-left:var(--s2);}
 .jm-hd-me span{font-size:13px;color:var(--tx);font-weight:600;white-space:nowrap;}
@@ -1042,20 +1042,21 @@ html,body{overflow-anchor:none;}
    자리(jm-srchwrap)는 검색창 높이만 차지하고,
    테두리를 지닌 박스(jm-srch-box)가 그 위에 떠서 아래로 펼쳐집니다.
    이렇게 해야 패널이 열려도 헤더 높이가 변하지 않습니다. ── */
-.jm-srchwrap{flex:1;max-width:600px;position:relative;height:44px;
+/* 12/23 — 44 → 54px(스크롤 뒤 38 → 46). 큰 배너 · 굵은 제목 옆에서 얇아 보인다는 인광님 의견 */
+.jm-srchwrap{flex:1;max-width:620px;position:relative;height:54px;
   transition:height .26s;}
-.jm-hd[data-shrink="1"] .jm-srchwrap{height:38px;}
-.jm-srchwrap[data-open="1"]{height:44px;transition:none;}
+.jm-hd[data-shrink="1"] .jm-srchwrap{height:46px;}
+.jm-srchwrap[data-open="1"]{height:54px;transition:none;}
 .jm-srch-box{position:absolute;top:0;left:0;right:0;z-index:52;
-  border:2px solid var(--pt);border-radius:var(--r4);background:#fff;
+  border:2px solid var(--pt);border-radius:27px;background:#fff;
   box-shadow:0 0 0 rgba(18,41,45,0);
   transition:border-radius .28s cubic-bezier(.2,.75,.25,1),
     box-shadow .3s ease;}
-.jm-srchwrap[data-open="1"] .jm-srch-box{border-radius:26px 26px 20px 20px;
+.jm-srchwrap[data-open="1"] .jm-srch-box{border-radius:27px 27px 20px 20px;
   box-shadow:0 18px 40px rgba(18,41,45,.16);}
-.jm-srch{display:flex;align-items:stretch;height:40px;background:none;}
-.jm-hd[data-shrink="1"] .jm-srch{height:34px;}
-.jm-srchwrap[data-open="1"] .jm-srch{height:40px;}
+.jm-srch{display:flex;align-items:stretch;height:50px;background:none;}
+.jm-hd[data-shrink="1"] .jm-srch{height:42px;}
+.jm-srchwrap[data-open="1"] .jm-srch{height:50px;}
 .jm-srch-x{flex-shrink:0;width:34px;background:none;border:none;display:flex;
   align-items:center;justify-content:center;color:var(--tx3);}
 .jm-srch-x:hover{color:var(--tx);}
@@ -1466,9 +1467,9 @@ html,body{overflow-anchor:none;}
 /* C안 헤더 (12/20 6차) — A와 같은 세 줄 구조를 쓰고, 검색창 · 분류 버튼 모양만 C 카드 느낌으로 둥글게.
    인광님: 한 줄 + 아래 검색은 영역이 어색하고 A 헤더가 안정적. 아래 slim 규칙은 지금 쓰지 않음(기록으로 둠) */
 .jm[data-skin="c"] .jm-hd{border-bottom:1px solid #E9E9F0;}
-.jm[data-skin="c"] .jm-srch-box{border:2px solid #DADDE6;border-radius:24px;background:#F6F6F9;}   /* 12/20 — 1.5px는 둥근 아래 모서리에서 선이 끊겨 보였습니다(인광님) → A와 같은 2px */
+.jm[data-skin="c"] .jm-srch-box{border:2px solid #DADDE6;border-radius:27px;background:#F6F6F9;}   /* 12/20 — 1.5px는 둥근 아래 모서리에서 선이 끊겨 보였습니다(인광님) → A와 같은 2px */
 .jm[data-skin="c"] .jm-srch-box:hover{border-color:#C3C7D3;}
-.jm[data-skin="c"] .jm-srchwrap[data-open="1"] .jm-srch-box{border-color:var(--pt);background:#fff;border-radius:24px 24px 20px 20px;}   /* 아래 모서리는 안쪽 패널(18px) + 선 2px에 맞춤 */
+.jm[data-skin="c"] .jm-srchwrap[data-open="1"] .jm-srch-box{border-color:var(--pt);background:#fff;border-radius:27px 27px 20px 20px;}   /* 아래 모서리는 안쪽 패널(18px) + 선 2px에 맞춤 */
 .jm[data-skin="c"] .jm-hd-r2{border-top-color:#EFEFF4;}
 .jm[data-skin="c"] .jm-gnb button[data-on="1"]{background:#EEF0FB;}
 @media (min-width:901px){ .jm[data-skin="c"] .jm-svc-in,.jm[data-skin="c"] .jm-hd-in,.jm[data-skin="c"] .jm-gnb{padding-left:24px;padding-right:24px;} } .jm[data-skin="c"] .jm-hd-ac{margin-left:auto;}   /* C 본문(1200 · 좌우 24)과 양쪽 끝을 맞춤 */
@@ -4537,7 +4538,8 @@ html,body{overflow-anchor:none;}
   .jm-hd-in{height:auto;padding:12px var(--pad);flex-wrap:wrap;gap:10px;}
   .jm-hd[data-shrink="1"] .jm-hd-in{height:auto;}
   .jm-lg-tx b{font-size:17px;}
-  .jm-srchwrap{order:3;flex-basis:100%;max-width:none;}
+  .jm-srchwrap,.jm-srchwrap[data-open="1"]{order:3;flex-basis:100%;max-width:none;height:50px;} .jm-srch,.jm-srchwrap[data-open="1"] .jm-srch{height:46px;}
+  .jm-hd[data-shrink="1"] .jm-srchwrap{height:44px;} .jm-hd[data-shrink="1"] .jm-srch{height:40px;}
   .jm-hd-div{display:none;}
 
   .jm-gnb{height:46px;gap:0;}
