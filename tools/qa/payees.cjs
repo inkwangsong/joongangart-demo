@@ -28,7 +28,7 @@ await p.selectOption('.ad-roy-merge select','진선미');await btn('님으로 �
 // edit 진선미 stop
 await p.evaluate(()=>{const tr=[...document.querySelectorAll('.ad-roy-pt tbody tr')].find(x=>x.innerText.startsWith('진선미'));tr.click()});await W(500);
 await p.evaluate(()=>{[...document.querySelectorAll('.ad-drw .ad-seg button')].find(x=>x.innerText==='중지').click()});await p.click('.ad-drw-f .ad-bt-p');await W(400);console.log('stop:',await toast());
-await sub('이번 달');await btn('메일로 보내기');await W(400);console.log('send list has stop:',await p.evaluate(()=>[...document.querySelectorAll('.ad-roy-list label')].find(x=>x.innerText.includes('진선미')).innerText));
+/* 12/23 — 확정한 뒤에만 보냅니다: 권리자 없는 곡 정리 → 확정 → 보내기 */await sub('이번 달');await btn('저작권료 없는 곡');await btn('확정하고 명세서');await btn('확정합니다');await btn('명에게 보내기');await W(400);console.log('send list has stop:',await p.evaluate(()=>[...document.querySelectorAll('.ad-roy-list label')].find(x=>x.innerText.includes('진선미')).innerText));
 await p.keyboard.press('Escape');await W(300);await sub('받는 사람');
 await p.evaluate(()=>document.getElementById('roy-payees').scrollIntoView({block:'start'}));await W(300);await p.screenshot({path:'pay5.jpg',type:'jpeg',quality:70});
 await p.setViewportSize({width:390,height:844});await W(400);await p.evaluate(()=>document.getElementById('roy-payees').scrollIntoView({block:'start'}));await W(300);await p.screenshot({path:'pay6.jpg',type:'jpeg',quality:70});

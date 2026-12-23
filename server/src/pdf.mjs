@@ -122,7 +122,7 @@ export async function statementPdf({ company, month, issued, payee, lines, total
   // 이월 상계(12/19) — 계산액 · 이월 차감 · 지급액을 따로 적어 어디서 얼마가 빠졌는지 남깁니다
   const linesPay = lines.reduce((n, l) => n + l.pay, 0); const sumRows = adjustments.length ? [['곡별 합계', linesPay], ['금액 조정', adjustments.reduce((n, x) => n + x.amount, 0)]] : [];
   sumRows.push(['이번 달 계산액', gross]);
-  if (carryIn < 0) sumRows.push([`이월 차감 (${carryFrom}부터 남은 금액)`, carryIn]);
+  if (carryIn < 0) sumRows.push([`이월 차감 (${carryFrom}에 남은 금액)`, carryIn]);
   sumRows.push(['지급액', total]);
   if (carryOut < 0) sumRows.push(['다음 수익 달로 이월', carryOut]);
   if (y < BOTTOM + 16 * sumRows.length + 30) { pg = doc.addPage([595.28, 841.89]); y = 790; }

@@ -35,11 +35,11 @@ if(vw===1440){
  await p.evaluate(()=>document.querySelectorAll('.ad-sh-b').forEach(b=>b.click()));await W(400);console.log('editor open h',await H());
  // help toggle
  await nav('악보');const n1=await p.evaluate(()=>document.querySelectorAll('.ad-note-x').length);
- await nav('정산');await tab('저작권료');const n1b=await p.evaluate(()=>document.querySelectorAll('.ad-note-x').length);console.log('roy notes',n1b);await p.click('.ad-help-b');await W(300);const n2=await p.evaluate(()=>document.querySelectorAll('.ad-note-x').length);
+ await nav('악보');await tab('곡집');const n1b=await p.evaluate(()=>document.querySelectorAll('.ad-note-x').length);console.log('book notes',n1b);await p.click('.ad-help-b');await W(300);const n2=await p.evaluate(()=>document.querySelectorAll('.ad-note-x').length);
  await p.click('.ad-help-b');await W(300);const n3=await p.evaluate(()=>document.querySelectorAll('.ad-note-x').length);
  console.log('help notes',n1,n2,n3);
  await p.click('.ad-note-x');await W(300);console.log('after close',await p.evaluate(()=>document.querySelectorAll('.ad-note-x').length));
- await nav('주문');await nav('정산');await tab('저작권료');console.log('stays closed',await p.evaluate(()=>document.querySelectorAll('.ad-note-x').length));
+ await nav('주문');await nav('악보');await tab('곡집');console.log('stays closed',await p.evaluate(()=>document.querySelectorAll('.ad-note-x').length));
 }else{await nav('홈');await p.screenshot({path:'shots_ux/m_home.png'});}
 console.log('errors',errs);await p.close();}
 await b.close();})();

@@ -634,7 +634,7 @@ const COLLECTIONS = [
   {
     id: 'youth27', season: '일반예배',
     en: 'YOUNG CHOIR', ko: '청년부 특송',
-    lead: '익숙한 CCM 선율로, 연습 두 번이면 서는 곡을 모았습니다.',
+    lead: '익숙한 CCM 선율의 곡을 청년부 특송으로 묶었습니다.',
     body: '청년부 · 찬양팀이 주일 특송으로 바로 쓸 수 있게 반주가 단순하고 음역이 넓지 않은 곡을 골랐습니다.',
     ids: [4, 13, 7], tone: 'night', open: '2026-11-01',
   },

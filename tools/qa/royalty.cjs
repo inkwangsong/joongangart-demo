@@ -12,20 +12,15 @@ const btn=async t=>{await p.evaluate(t=>{const e=[...document.querySelectorAll('
 await nav('정산/저작권료');
 await p.screenshot({path:'roy1.jpg',type:'jpeg',quality:70});
 // zip
-const [dl]=await Promise.all([p.waitForEvent('download'),btn('사람별 파일')]);await dl.saveAs(E.OUT+'/roy.zip');
-await btn('메일로 보내기');await W(400);await p.screenshot({path:'roy2.jpg',type:'jpeg',quality:70});
-await p.evaluate(()=>{const g=document.querySelector('.ad-roy-gate input');if(g&&!g.checked)g.click()});await W(200);/* 12/19 확정 동의 */await p.evaluate(()=>{const e=[...document.querySelectorAll('.ad-drw-f button')].pop();e.click()});await W(1500);
-await sub('발송 기록');
-await p.screenshot({path:'roy3.jpg',type:'jpeg',quality:70});
-// fix address and resend
-await sub('발송 기록');await btn('주소 고치기');await p.fill('.ad-drw input[inputmode=email]','jiyeol.hong@example.com');await p.click('.ad-drw-f .ad-bt-p');await W(400);
-await p.evaluate(()=>{const tr=[...document.querySelectorAll('tr')].find(x=>x.innerText.includes('홍지열')&&x.innerText.includes('다시 보내기'));[...tr.querySelectorAll('button')].pop().click()});await W(500);
-await p.evaluate(()=>{const g=document.querySelector('.ad-roy-gate input');if(g&&!g.checked)g.click()});await W(200);/* 12/19 확정 동의 */await p.evaluate(()=>{const e=[...document.querySelectorAll('.ad-drw-f button')].pop();e.click()});await W(1500);
-await sub('발송 기록');
-await p.screenshot({path:'roy4.jpg',type:'jpeg',quality:70,fullPage:false});
+const [dl]=await Promise.all([p.waitForEvent('download'),(async()=>{await btn('파일 다운로드');await btn('사람별 파일')})()]);await dl.saveAs(E.OUT+'/roy.zip');
+// 12/23 — 점검(권리자 없는 곡) → 확정 · 발행 → 보내기 → 실패한 분 주소 고쳐 다시. 전(기록): 확정 없이 바로 「메일로 보내기」
+await btn('저작권료 없는 곡');await btn('확정하고 명세서');await btn('확정합니다');await btn('명에게 보내기');await W(400);await p.screenshot({path:'roy2.jpg',type:'jpeg',quality:70});
+await p.evaluate(()=>{const e=[...document.querySelectorAll('.ad-drw-f button')].pop();e.click()});await W(1500);
+await p.fill('.ad-flow-fix[data-k=fail] input','jiyeol.hong@example.com');await btn('고치고 다시 보내기');await W(1500);
+await sub('발송 기록');await p.screenshot({path:'roy4.jpg',type:'jpeg',quality:70,fullPage:false});
 // one person row expand
 await sub('이번 달');
 await p.evaluate(()=>{const tr=[...document.querySelectorAll('.ad-roy-r')][0];tr.click()});await W(400);
 await p.evaluate(()=>document.querySelector('.ad-roy-one').scrollIntoView({block:'center'}));await W(300);await p.screenshot({path:'roy5.jpg',type:'jpeg',quality:70});
-await p.setViewportSize({width:390,height:844});await btn('메일로 보내기');await W(400);await p.screenshot({path:'roy6.jpg',type:'jpeg',quality:70});
+await p.setViewportSize({width:390,height:844});await W(400);await p.screenshot({path:'roy6.jpg',type:'jpeg',quality:70});
 console.log('errs',errs);await b.close();})();

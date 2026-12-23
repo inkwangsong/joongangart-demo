@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useReducer } from 'react';
+import { statementNo, statementMail, STATEMENT_MAIL, MAIL_VARS, unknownVars } from '../lib/statement.mjs';
 import {
   LayoutDashboard, Music, Library, FolderTree, ShoppingBag, Download, Receipt,
   Home, HelpCircle, FileText, Users, Settings, Search, Bell, Plus, X, Check,
@@ -18,7 +19,7 @@ import {
 const NAV = [
   { k: 'dash', n: '홈', i: LayoutDashboard, tabs: [['dash', '오늘']] },
   { k: 'scores', n: '악보', i: Music,
-    tabs: [['scores', '악보'], ['books', '곡집'], ['cats', '분류'], ['colls', '기획전']] },
+    tabs: [['scores', '악보'], ['books', '곡집'], ['cats', '분류'], ['colls', '컬렉션']] },
   { k: 'orders', n: '주문', i: ShoppingBag,
     tabs: [['orders', '주문'], ['downloads', '다운로드 이력']] },
   /* 저작권료: 작곡 · 편곡자에게 나가는 돈. 발급 기록이 그대로 원장이 됩니다 (2026.11 대표님 요청) */
@@ -114,7 +115,10 @@ const ROY_PAYEES = {
 /* 받는 사람 저장소 — 저작권료 정산과 악보 등록이 같은 명단을 씁니다.
    st : 'ok' 보낼 수 있음 · 'stop' 보내기 중지(지급 이력이 있는 사람은 지우지 않고 멈춥니다)
    src : 어디서 생겼는지 — 시작 명단 · 악보 등록 · 직접 추가 · 엑셀 */
-Object.values(ROY_PAYEES).forEach((x) => { x.st = x.st || 'ok'; x.memo = x.memo || ''; x.src = x.src || '시작 명단'; });
+Object.values(ROY_PAYEES).forEach((x, i) => { x.id = i + 1; x.st = x.st || 'ok'; x.memo = x.memo || ''; x.src = x.src || '시작 명단'; });
+/* 새 권리자 — 번호는 지운 번호를 다시 쓰지 않습니다(명세서 번호에 들어감) */
+let PAY_SEQ = Object.keys(ROY_PAYEES).length;
+const payAdd = (n, x) => { PAY_SEQ += 1; ROY_PAYEES[n] = { id: PAY_SEQ, mail: '', birth: false, st: 'ok', memo: '', ...x }; };
 const PAY_SUBS = new Set();
 const PAY_LOG = [];
 const payBump = () => PAY_SUBS.forEach((f) => f());
@@ -132,7 +136,7 @@ const payKey = (n) => String(n || '').replace(/\s+/g, '');
 function regPayees(names) {
   const known = Object.keys(ROY_PAYEES).map(payKey);
   const fresh = [...new Set(names.map((n) => String(n || '').trim()).filter(Boolean))].filter((n) => !known.includes(payKey(n)));
-  fresh.forEach((n) => { ROY_PAYEES[n] = { mail: '', birth: false, st: 'ok', memo: '', src: '악보 등록' }; payLog(n, '악보 등록에서 새로 생김'); });
+  fresh.forEach((n) => { payAdd(n, { src: '악보 등록' }); payLog(n, '악보 등록에서 새로 생김'); });
   if (fresh.length) payBump();
   return fresh;
 }
@@ -268,14 +272,52 @@ const ROY_MONTHS = demoMonths(['2026-10', '2026-09', '2026-08']);
 /* 이월 상계(12/19, 정책 S-13) 시연값 — 9월에 지난달 곡 환불이 몰려 허걸재 님 9월 합계가 마이너스였다고 가정.
    그 금액을 10월 수익에서 뺍니다. 실서비스는 서버가 확정 기록(royalty_payee)에서 계산합니다 */
 const ROY_CARRY = demoMonths({ '2026-10': { 허걸재: { amt: -9000, from: '2026-09' } } });
+/* 저작권료 없는 곡(회사 소유 · 공유 저작물) — 서버 score.no_royalty. 권리자도 이 표시도 없는 곡이 팔리면 그 달을 확정할 수 없습니다(S-17) */
+const ROY_FREE = new Set();
 const ROY_SALES = demoMonths({
-  '2026-10': { JA052001: 182, JA052004: 96, JA052011: 54, JA052015: 143, JA501012: 72, JA501019: 48,
+  '2026-10': { JA000004: 12, JA052001: 182, JA052004: 96, JA052011: 54, JA052015: 143, JA501012: 72, JA501019: 48,
     JA501024: 110, JA503001: 164, JA503003: 131, JA503006: 158, JA504002: 62, JA504004: 55, JA502007: 88, JA502012: 41 },
   '2026-09': { JA052001: 150, JA052004: 84, JA052011: 39, JA052015: 61, JA501012: 66, JA501019: 52,
-    JA501024: 44, JA503001: 38, JA503003: 31, JA503006: 36, JA504002: 28, JA504004: 24, JA502007: 79, JA502012: 33 },
+    JA501024: 44, JA503001: -167, JA503003: 31, JA503006: 36, JA504002: 28, JA504004: 24, JA502007: 79, JA502012: 33 },
   '2026-08': { JA052001: 121, JA052004: 70, JA052011: 33, JA052015: 40, JA501012: 58, JA501019: 44,
     JA501024: 29, JA503001: 15, JA503003: 12, JA503006: 14, JA504002: 11, JA504004: 9, JA502007: 61, JA502012: 27 },
 });
+
+/* ── 달마다의 정산 상태 (12/23) — 서버 royalty_month · statement · statement_send · royalty_payee.paid_on과 같은 뜻입니다.
+   conf 확정한 때 · snap 확정할 때 복사해 둔 결과 · ver 명세서 발행 차수 · send 보낸 결과 · paid 이체한 날 · adj 금액 조정 */
+const royBlank = () => ({ conf: null, snap: null, ver: {}, send: {}, paid: {}, adj: [] });
+const ROY_STATE = {};
+const royOf = (m) => (ROY_STATE[m] = ROY_STATE[m] || royBlank());
+const royNext = (m) => { const t = new Date(Number(m.slice(0, 4)), Number(m.slice(5)), 1); return `${t.getFullYear()}-${AD_P2(t.getMonth() + 1)}`; };
+const ROY_CUR = `${adNow().getFullYear()}-${AD_P2(adNow().getMonth() + 1)}`;   /* 아직 끝나지 않은 이번 달 */
+let ROY_TPL = { ...STATEMENT_MAIL };                                          /* 메일 문구 — 서버 settings.statementMail */
+const royPrice = (code) => (SCORES.find((x) => x.code === code) || {}).price || (SCORES.find((x) => x.code === code) || {}).pr || 1000;
+const royTitle = (code) => (SCORES.find((x) => x.code === code) || {}).t || ROY_TITLE[code] || code;
+/* 한 달 계산 — 곡별 판매액 × 요율 + 조정 + 이월. 확정한 달은 그때 복사해 둔 값(snap)만 봅니다 */
+function royCalc(month) {
+  const S = royOf(month); if (S.snap) return S.snap;
+  const sales = ROY_SALES[month] || {}; const people = {}; let totalCopies = 0;
+  const one = (n) => (people[n] = people[n] || { n, roles: new Set(), songs: [], pay: 0, copies: 0, adj: [] });
+  Object.keys(sales).forEach((code) => {
+    const copies = sales[code]; const amount = copies * royPrice(code); totalCopies += copies;
+    (RIGHTS[code] || []).forEach((r) => {
+      const pay = Math.round(amount * (r.p / 100)); const k = one(r.n);
+      k.roles.add(r.r); k.songs.push({ code, t: royTitle(code), role: r.r, copies, rate: r.p, pay }); k.pay += pay; k.copies += copies;
+    });
+  });
+  S.adj.forEach((x) => { const k = one(x.n); k.adj.push(x); k.pay += x.amt; });
+  Object.values(people).forEach((k) => {   /* 이월 상계(S-13) — 0 이하면 지급 0원 · 다음 수익 달로 */
+    const c = (ROY_CARRY[month] || {})[k.n]; k.gross = k.pay; k.carryIn = c ? c.amt : 0; k.carryFrom = c ? c.from : null;
+    const net = k.gross + k.carryIn; k.pay = Math.max(0, net); k.carryOut = Math.min(0, net);
+  });
+  const rows = Object.values(people).sort((a, b) => b.pay - a.pay);
+  return { rows, totalCopies, songs: Object.keys(sales).length, totalPay: rows.reduce((t, k) => t + k.pay, 0), noRights: Object.keys(sales).filter((c) => !(RIGHTS[c] || []).length && !ROY_FREE.has(c)) };
+}
+function royConfirm(month, at) {
+  const S = royOf(month); const d = royCalc(month); S.snap = d; S.conf = { at };
+  d.rows.forEach((r) => { S.ver[r.n] = 1; });
+}
+const royNo = (month, n) => statementNo(month, (ROY_PAYEES[n] || {}).id || 0, royOf(month).ver[n] || 1);
 
 /* ══ 고객 화면에 나오는 기준 정보 ══
    고객 시안의 같은 이름 상수와 내용이 일치해야 합니다.
@@ -481,8 +523,8 @@ const scoreDetailOf = (code) => {
   const m = SCORES.find((x) => x.code === code);
   if (!m) return null;
   const bk = BOOK_DATA.find((b) => b.n === m.b || (m.b && b.n.startsWith(m.b)));
-  return { title: m.t, book: bk ? bk.n : '', cat: bk ? bk.cat : '찬양곡', arr: '',
-    voice: 'SATB', acc: '반주', level: '보통', season: '일반예배', key: '', dur: '',
+  return { title: m.t, book: bk ? bk.n : '', cat: m.cat || (bk ? bk.cat : '찬양곡'), arr: '',
+    voice: m.voice || '', acc: m.acc || '', level: m.level || '', season: m.season || [], key: '', dur: '',
     price: m.pr, badges: [], pages: 6, openPages: [1], desc: '', memo: '',
     orders: Math.round(m.dl / 9), dl: m.dl, since: '2026-08-01' };
 };
@@ -531,6 +573,47 @@ const DOWNLOADS = demoDates([
     qty: 18, cnt: 1, ip: '121.***.5.66', dev: 'Windows · Chrome', flag: null },
 ]);
 
+/* ── 악보 저장 (12/23) — 등록 · 수정 · 한 번에 고치기가 모두 여기를 거칩니다. 목록 · 상세 값 · 권리자(→ 정산) · 변경 이력이 함께 바뀝니다.
+   전(기록): 저장 버튼이 안내 문구만 띄우고 목록과 정산에는 반영되지 않았습니다 */
+const seasonsOf = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+SCORES.forEach((x) => { const t = SCORE_DETAIL[x.code]; const hole = ['JA502003', 'JA000004'].includes(x.code);
+  Object.assign(x, { voice: t ? t.voice : 'SATB', acc: t ? t.acc : '반주', level: t ? t.level : '보통', season: t ? seasonsOf(t.season) : hole ? [] : ['일반예배'] }); });
+SCORES.find((x) => x.code === 'JA502003').voice = '';
+const SCORE_LOG = {};   /* { 상품코드: [{ at, by, what }] } — 서버 audit_log */
+const ymd = (d) => `${d.getFullYear()}-${AD_P2(d.getMonth() + 1)}-${AD_P2(d.getDate())}`;
+const scoreLog = (code, what) => { (SCORE_LOG[code] = SCORE_LOG[code] || []).unshift({ at: ymd(adNow()), by: '안진영', what }); };
+/* 비어 있는 정보 — 서버 GET /scores의 missing과 같은 뜻 */
+const MISS_N = { rights: '권리자', season: '절기', voice: '편성' };
+const scoreMiss = (x) => [!(RIGHTS[x.code] || []).length && !ROY_FREE.has(x.code) && 'rights', !(x.season || []).length && 'season', !x.voice && 'voice'].filter(Boolean);
+/* 사본 — 상품코드는 그 곡집의 다음 번호를 새로 받습니다(전: 「JA052001-2」처럼 번호 규칙에 없는 코드) */
+function scoreCopy(s0) {
+  const bk = BOOK_DATA.find((b) => b.n === s0.b || (s0.b && b.n.startsWith(s0.b))); const code = nextCode(bk ? bk.n : '');
+  RIGHTS[code] = (RIGHTS[s0.code] || []).map((x) => ({ ...x })); SCORE_DETAIL[code] = { ...scoreDetailOf(s0.code), title: `${s0.t} (사본)`, orders: 0, dl: 0, since: ymd(adNow()) };
+  SCORES.unshift({ ...s0, code, t: `${s0.t} (사본)`, st: '작성중', dl: 0, rev: 0, wish: 0, saved: ymd(adNow()) }); scoreLog(code, `${s0.code}에서 복제`); return code;
+}
+function scoreSave(code, d, st, extra = {}) {
+  const row = SCORES.find((x) => x.code === code); const was = row ? { ...row } : null;
+  const people = d.people.filter((x) => x.name.trim()).map((x) => ({ r: x.role, n: Object.keys(ROY_PAYEES).find((k) => payKey(k) === payKey(x.name)) || x.name.trim(), p: Number(x.rate) || 0, note: x.note || '' }));
+  const fresh = regPayees(people.map((x) => x.n)); const old = JSON.stringify((RIGHTS[code] || []).map((x) => [x.r, x.n, x.p]));
+  RIGHTS[code] = people; if (d.free) ROY_FREE.add(code); else ROY_FREE.delete(code);
+  const next = { code, t: d.title.trim(), b: d.book || '', cat: d.cat, pr: d.price, st, voice: d.voice, acc: d.acc, level: d.level, season: seasonsOf(d.season), saved: st === '작성중' ? ymd(adNow()) : undefined };
+  if (row) Object.assign(row, next); else { SCORES.unshift({ dl: 0, rev: 0, wish: 0, ...next }); if (d.book && BOOK_CODE[d.book]) BOOK_CODE[d.book][1] = Math.max(BOOK_CODE[d.book][1], Number(code.slice(5))); }
+  SCORE_DETAIL[code] = { ...(SCORE_DETAIL[code] || { orders: 0, dl: 0, since: ymd(adNow()) }), ...d, ...extra, people: undefined };
+  if (!was) scoreLog(code, st === '판매중' ? '최초 등록 · 판매 시작' : '임시 저장');
+  else {
+    if (was.pr !== next.pr) scoreLog(code, `판매가 ${won(was.pr)} → ${won(next.pr)}`); if (was.t !== next.t) scoreLog(code, `곡명 ${was.t} → ${next.t}`);
+    if (old !== JSON.stringify(people.map((x) => [x.r, x.n, x.p]))) scoreLog(code, `권리자 ${people.map((x) => `${x.r} ${x.n} ${x.p}%`).join(' · ') || '비움'} — 아직 확정하지 않은 달부터 적용`);
+    if (was.st !== st) scoreLog(code, st === '판매중' ? '판매 시작' : st === '숨김' ? '판매 중지' : st); if (!SCORE_LOG[code] || SCORE_LOG[code][0].at !== ymd(adNow())) scoreLog(code, '악보 정보 수정');
+  }
+  payBump(); todoBump(); return fresh;
+}
+
+/* 예시: 가장 최근에 끝난 달만 아직 확정 전, 그 앞 달들은 확정 · 발송 · 지급까지 마친 상태로 시작합니다 */
+ROY_MONTHS.slice(1).reverse().forEach((m) => {
+  royConfirm(m, `${Number(royNext(m).slice(5))}.3 10:20`); const S = royOf(m);
+  S.snap.rows.filter((r) => r.pay > 0).forEach((r) => { S.paid[r.n] = `${royNext(m)}-10`; S.send[r.n] = { st: 'ok', at: `${Number(royNext(m).slice(5))}.3 10:31`, to: (ROY_PAYEES[r.n].mail || 'an.hs@example.com').replace(/\.con$/, '.com') }; });
+});
+
 const SETTLE_RAW = [
   { m: '2026-11', label: '11월 (1일~14일)', orders: 84, gross: 1428000, fee: 48552,
     refund: 20000, net: 1359448, st: '진행중', pay: '12월 10일 예정' },
@@ -577,6 +660,8 @@ const TODO_DEFS = [
   { id: 'T-04', short: '주의 주문', see: ['owner', 'manager'], act: ['owner', 'manager'], go: ['downloads', '확인 필요'] },
   { id: 'T-05', short: '연락처 없는 권리자', see: ['owner'], act: ['owner'], go: ['royalty', 'payees', 'need'] },
   { id: 'T-06', short: '오래 멈춘 작성 중 악보', see: ['owner', 'manager'], act: ['owner', 'manager'], go: ['scores', '작성중'] },
+  { id: 'T-08', short: '저작권료 확정', see: ['owner'], act: ['owner'], go: ['royalty', 'month'], btn: '정산 보기' },
+  { id: 'T-09', short: '명세서 보내기', see: ['owner'], act: ['owner'], go: ['royalty', 'month'], btn: '보내기' },
   { id: 'T-07', short: '발급 실패', see: ['owner', 'manager'], act: ['owner', 'manager'], go: ['scores', '전체'] },
 ];
 const DAY_MS = 864e5;
@@ -597,6 +682,11 @@ function adTodos(payees, cfg) {
   add('T-05', need.length, `연락처 없는 권리자 ${need.length}명`, `${need.slice(0, 3).join(' · ')} — 저작권료 명세서를 메일로 보낼 수 없습니다`);
   const stale = SCORES.filter((x) => x.st === '작성중' && x.saved);
   add('T-06', stale.length, `7일 넘게 저장만 된 악보 ${stale.length}곡`, stale.slice(0, 2).map((x) => x.t).join(' · ') + ' — 판매 시작만 남았습니다');
+  /* 저작권료 — 끝난 달을 확정했는지, 확정한 명세서를 보냈는지 (12/23) */
+  const rOpen = ROY_MONTHS.filter((m) => !royOf(m).conf);
+  add('T-08', rOpen.length, `${rOpen.length ? Number(rOpen[rOpen.length - 1].slice(5)) : ''}월 저작권료를 확정할 수 있습니다`, '그달 판매가 모두 끝났습니다. 확정하면 명세서가 발행됩니다');
+  const rWait = ROY_MONTHS.filter((m) => royOf(m).conf).flatMap((m) => royCalc(m).rows.filter((r) => r.pay > 0 && (royOf(m).send[r.n] || {}).st !== 'ok' && payeeState(payees[r.n] || {}) === '보낼 수 있음').map((r) => royOf(m).send[r.n]));
+  add('T-09', rWait.length, `아직 보내지 못한 명세서 ${rWait.length}통`, rWait.some(Boolean) ? '보내다 실패한 명세서가 있습니다 — 주소를 확인해 주세요' : '확정한 명세서를 메일로 보내 주세요', { warn: rWait.some(Boolean) });
   return out.sort((x, y) => (y.urgent ? 2 : y.warn ? 1 : 0) - (x.urgent ? 2 : x.warn ? 1 : 0));
 }
 /* 확인함 — 확인한 뒤 판정이 더 높아지면(관찰 → 주의) 확인이 풀립니다 */
@@ -968,7 +1058,48 @@ const CSS = `
 .ad-fold-b{padding-bottom:4px;}
 
 /* ── 권리자(작곡 · 편곡) ── */
+/* ── 빠진 정보 · 한 번에 고치기 (12/23) ── */
+.ad-miss{display:inline-block;text-decoration:none;font-size:12.5px;font-weight:600;color:#A15C00;} .ad-sh-b .ad-miss{margin-left:8px;} .ad-lb-s{display:block;font-size:12px;font-weight:400;color:var(--tx3);}
+.ad-tabs .ad-tabs-miss{margin-left:auto;align-self:center;color:#A15C00;border:0;border-radius:99px;padding:6px 14px;margin-bottom:8px;} .ad-tabs .ad-tabs-miss[data-on="1"]{background:#FFF1DC;color:#8A4B00;} .ad-tabs-miss span{font-weight:700;}
+.ad-bulk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 20px;background:var(--tint);border-top:1px solid var(--ln2);border-bottom:1px solid var(--ln2);} .ad-bulk b{font-size:14px;color:var(--pt);margin-right:4px;}
+.ad-tbl input[type=checkbox]{width:17px;height:17px;accent-color:var(--pt);cursor:pointer;}
 /* ── 저작권료 정산 ── */
+.ad-flow{background:#fff;border:1px solid var(--ln);border-radius:18px;margin-bottom:var(--s5);}
+.ad-flow-h{display:grid;grid-template-columns:auto 1fr auto;gap:6px 28px;align-items:end;padding:26px 28px 22px;}
+.ad-flow-h>div>span{display:block;font-size:14px;color:var(--tx2);} .ad-flow-h>div>b{font-size:38px;font-weight:800;letter-spacing:-1.8px;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums;}
+.ad-flow-h p{margin:0 0 6px;font-size:14px;color:var(--tx2);}
+.ad-flow-f{position:relative;margin-bottom:4px;} .ad-flow-m{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:290px;background:#fff;border:1px solid var(--ln);border-radius:14px;box-shadow:0 14px 34px rgba(16,20,40,.14);padding:6px;}
+.ad-flow-m button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:11px 13px;cursor:pointer;} .ad-flow-m button:hover{background:var(--tint);}
+.ad-flow-m b{display:block;font-size:14px;color:var(--ink);} .ad-flow-m span{font-size:12.5px;color:var(--tx3);}
+.ad-flow-s{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ln2);border-bottom:1px solid var(--ln2);}
+.ad-flow-s li+li{border-left:1px solid var(--ln2);} .ad-flow-s button{width:100%;height:100%;display:grid;grid-template-columns:24px 1fr;gap:1px 10px;align-items:center;text-align:left;background:none;border:0;padding:15px 20px;cursor:pointer;position:relative;}
+.ad-flow-s button:disabled{cursor:default;opacity:.45;} .ad-flow-s button:not(:disabled):hover{background:var(--tint);}
+.ad-flow-s i{grid-row:1/3;width:22px;height:22px;border-radius:50%;border:2px solid #C9CEDD;display:flex;align-items:center;justify-content:center;color:#fff;} .ad-flow-s li[data-cur="1"] i{border-color:var(--pt);box-shadow:inset 0 0 0 4px #fff;background:var(--pt);} .ad-flow-s li[data-ok="1"] i{background:#2E9E56;border-color:#2E9E56;box-shadow:none;}
+.ad-flow-s b{font-size:15px;color:var(--ink);} .ad-flow-s span{font-size:13px;color:var(--tx3);min-height:18px;} .ad-flow-s button[data-on="1"]::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--pt);}
+.ad-flow-b{padding:22px 28px 26px;} .ad-flow-b>p{margin:0 0 16px;font-size:15px;line-height:1.7;color:var(--tx);max-width:640px;} .ad-flow-b>p:last-child{margin-bottom:0;}
+.ad-flow-b .ad-flow-ok{display:flex;align-items:center;gap:9px;font-weight:600;color:#1E7A4A;max-width:none;}
+.ad-flow-b h4{margin:22px 0 4px;font-size:15px;font-weight:700;color:var(--ink);} .ad-flow-b h4:first-child{margin-top:0;} .ad-flow-b h4 small{margin-left:8px;font-size:13px;font-weight:400;color:var(--tx3);}
+.ad-flow-a{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;margin-top:18px;} .ad-flow-a>span{font-size:14px;color:var(--tx2);} .ad-flow-a.is-ask>b{font-size:15px;color:var(--ink);margin-right:6px;}
+.ad .ad-bt-l,.ad-bt-l{min-height:46px;padding:0 22px;font-size:15px;font-weight:600;}
+.ad-flow-fix{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 24px;align-items:center;padding:15px 0;border-top:1px solid var(--ln2);} h4+.ad-flow-fix{border-top:0;}
+.ad-flow-fix[data-k="block"]{border:0;background:#FFF6E8;border-radius:14px;padding:18px 20px;margin-bottom:14px;grid-template-columns:minmax(0,1fr);}
+.ad-flow-fix b{display:block;font-size:15px;color:var(--ink);} .ad-flow-fix b i{font-style:normal;font-weight:500;color:var(--tx2);margin-left:6px;} .ad-flow-fix span{font-size:13.5px;color:var(--tx2);line-height:1.6;} .ad-flow-fix[data-k="fail"] span{color:var(--rd);}
+.ad-flow-in{display:flex;gap:8px;flex-wrap:wrap;align-items:center;} .ad-flow-in .ad-in{width:210px;min-height:42px;font-size:14px;} .ad-flow-in select.ad-in{width:124px;} .ad-flow-in .ad-flow-b6{width:140px;} .ad-flow-in .ad-bt{min-height:42px;}
+.ad-flow-rate{display:inline-flex;align-items:center;gap:5px;font-size:14px;} .ad-flow-in .ad-flow-rate .ad-in{width:62px;text-align:right;}
+.ad-flow-day{display:inline-flex;align-items:center;gap:10px;font-size:14px;color:var(--tx2);} .ad-flow-day .ad-in{width:160px;min-height:46px;font-size:15px;}
+.ad-flow-d{margin:0 0 16px;max-width:420px;} .ad-flow-d>div{display:flex;justify-content:space-between;padding:7px 0;font-size:15px;color:var(--tx2);} .ad-flow-d dd{margin:0;font-variant-numeric:tabular-nums;} .ad-flow-d .is-sum{border-top:1px solid var(--ink);margin-top:5px;padding-top:11px;font-weight:700;color:var(--ink);}
+.ad-roy-ms em{font-style:normal;font-size:12px;opacity:.7;margin-left:3px;} .ad-roy-mnow{align-self:center;margin-left:10px;font-size:13px;color:var(--tx3);}
+.ad-roy-role{display:block;font-size:12.5px;font-weight:400;color:var(--tx3);margin-top:1px;} .ad-roy-flt{margin-left:auto;} .ad-roy-mail .f{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid var(--ln2);}
+.ad-roy-iss p{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:0;padding:9px 0;border-bottom:1px solid var(--ln2);font-size:13px;} .ad-roy-iss em{font-style:normal;color:var(--tx3);margin-left:auto;}
+.ad-roy-amt{display:flex;align-items:center;gap:9px;flex-wrap:wrap;} .ad-roy-amt .ad-in{width:150px;text-align:right;} .ad-roy-vars{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px;} .ad-hint[data-bad="1"]{color:var(--rd);}
+@media(max-width:760px){
+  .ad-flow-h{grid-template-columns:1fr;padding:20px 18px 18px;} .ad-flow-h>div>b{font-size:32px;} .ad-flow-h p{margin:0;} .ad-flow-f{margin-top:8px;} .ad-flow-m{left:0;right:auto;}
+  .ad-flow-s{grid-template-columns:repeat(4,minmax(0,1fr));} .ad-flow-s button{grid-template-columns:1fr;justify-items:center;text-align:center;padding:12px 2px;gap:4px;} .ad-flow-s i{grid-row:auto;} .ad-flow-s b{font-size:13px;letter-spacing:-.4px;} .ad-flow-s span{font-size:12px;letter-spacing:-.3px;}
+  .ad-flow-b{padding:18px 18px 22px;} .ad-flow-fix{grid-template-columns:minmax(0,1fr);} .ad-flow-in{width:100%;min-width:0;} .ad-flow-in .ad-in,.ad-flow-in select.ad-in,.ad-flow-in .ad-flow-b6{flex:1 1 130px;width:0!important;min-width:0;max-width:100%;box-sizing:border-box;} .ad-flow-in .ad-flow-rate{flex:none;} .ad-flow-in .ad-flow-rate .ad-in{flex:none;width:62px!important;}
+  .ad-roy-t{min-width:0!important;width:100%!important;table-layout:fixed;} .ad-roy-t>thead th:nth-child(2),.ad-roy-t>tbody>.ad-roy-r>td:nth-child(2),.ad-roy-t>thead th:nth-child(5),.ad-roy-t>tbody>.ad-roy-r>td:nth-child(5){display:none;} .ad-roy-t>thead th{width:auto!important;} .ad-roy-t>thead th:last-child{width:34px!important;} .ad-roy-t .ad-roy-carry{white-space:normal;} .ad-roy-t .ad-roy-d>td{overflow-x:auto;}
+  .ad-flow-a .ad-bt-l{width:100%;justify-content:center;} .ad-flow-day{width:100%;} .ad-flow-day .ad-in{flex:1;}
+  .ad-roy-mnow{margin:6px 0 0;flex-basis:100%;} .ad-roy-ms{flex-wrap:wrap;} .ad-roy-flt{margin-left:0;flex-wrap:wrap;}
+}
 .ad-roy-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:var(--s3);}
 .ad-roy-acts{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;}
 .ad-roy-r{cursor:pointer;}
@@ -2372,6 +2503,20 @@ const ADCFG = {
 };
 const AD_SUBS = new Set();
 function setAdCfg(patch) { Object.assign(ADCFG, patch); AD_SUBS.forEach((f) => f()); }
+/* 다른 메뉴에 다녀와도 고친 값이 남게 — 화면이 고친 목록을 원래 자료(BOOK_DATA 등)에 그대로 돌려 적습니다 (12/23. 전: 메뉴를 옮기면 처음 값으로 돌아갔음).
+   실서비스는 저장할 때 서버(site_doc · book · category · settings)에 적으므로 이 함수가 없습니다 */
+function useBacked(arr, after) {
+  const [v, set] = useState(() => [...arr]);
+  useEffect(() => { arr.splice(0, arr.length, ...v); if (after) after(v); }, [v]);
+  return [v, set];
+}
+const AD_KEEP = {};
+function useKept(key, init) {
+  const [v, set] = useState(() => (key in AD_KEEP ? AD_KEEP[key] : init));
+  useEffect(() => { AD_KEEP[key] = v; }, [v]);
+  return [v, set];
+}
+const nameBack = (names, pick) => (v) => names.splice(0, names.length, ...v.map(pick));
 function useAdCfg() {
   const [, bump] = useReducer((x) => x + 1, 0);
   useEffect(() => { AD_SUBS.add(bump); return () => { AD_SUBS.delete(bump); }; }, []);
@@ -3647,10 +3792,15 @@ function coverBad(im) {
 const coverInfo = (im) => (typeof im === 'string' ? '900×1200px · 세로 3:4'
   : `${im.w}×${im.h}px · ${im.kb.toLocaleString()}KB${coverBad(im) ? ' · ' + coverBad(im) : ' · 규격에 맞습니다'}`);
 
+/* 곡집 이름을 바꾸면 수록곡 · 상품코드 번호표 · 배너가 함께 따라갑니다 */
+function bookRename(was, v) {
+  if (BOOK_CODE[was]) { BOOK_CODE[v] = BOOK_CODE[was]; delete BOOK_CODE[was]; }
+  SCORES.forEach((x) => { if (x.b && (x.b === was || was.startsWith(x.b))) x.b = v; }); Object.values(SCORE_DETAIL).forEach((x) => { if (x.book === was) x.book = v; }); HERO_BANNERS.forEach((x) => { if (x.book === was) { x.book = v; x.link = `곡집 · ${v}`; } });
+}
 function BookAdmin() {
   /* 곡집 수정 — 고객 화면의 곡집 페이지·홈 곡집 노출·악보 표지가 모두 여기서 나옵니다.
      (예전에는 목록만 있고 수정 버튼이 동작하지 않았습니다) */
-  const [rows, setRows] = useState(BOOK_DATA);
+  const [rows, setRows] = useBacked(BOOK_DATA, nameBack(BOOKS, (x) => x.n));
   const [edit, setEdit] = useState(null);
   /* 가사 TXT 한 번에 올리기 — 곡집마다 { 곡명: 가사 } (2026.11) */
   const [lyBook, setLyBook] = useState(() => ({ '중앙성가 52집': { '사랑한다 말하시네': lyBody(LY_SAMPLE['사랑한다 말하시네']) } }));
@@ -3746,7 +3896,7 @@ function BookAdmin() {
             <div className="ad-row">
               <span className="ad-lb">곡집명<Tip>바꾸면 수록곡 · 고객 화면의 곡집 이름이 함께 바뀝니다.</Tip></span>
               <div>
-                <input className="ad-in" value={cur.n} onChange={(e) => { const v = e.target.value; setRows((p) => p.map((r) => (r.n === edit ? { ...r, n: v } : r))); setEdit(v); }} />
+                <input className="ad-in" value={cur.n} onChange={(e) => { const v = e.target.value; const was = edit; if (rows.some((r) => r.n === v)) { adToast('같은 이름의 곡집이 있습니다'); return; } bookRename(was, v); setRows((p) => p.map((r) => (r.n === was ? { ...r, n: v } : r))); setEdit(v); }} />
               </div>
             </div>
             <div className="ad-row">
@@ -4061,7 +4211,7 @@ function HeroSafe({ k }) {
 }
 
 function HeroAdmin({ onBack, initEdit = null }) {
-  const [list, setList] = useState(HERO_BANNERS);
+  const [list, setList] = useBacked(HERO_BANNERS);
   const [edit, setEdit] = useState(initEdit);
   const [del, setDel] = useState(null);
   const [guide, setGuide] = useState(false);
@@ -4441,17 +4591,28 @@ const COLLS = [
     open: '2026-11-01', close: '', view: 402, rev: 54000 },
   { id: 'xmas26', en: '2026 CHRISTMAS', ko: '밤의 노래', season: '성탄절', n: 3,
     open: '2026-11-20', close: '2026-12-31', view: 318, rev: 47000 },
-].map((c) => ({ ...c, st: collSt(c) }));
+];
+/* 소개 글 · 수록곡 — 고객 화면 컬렉션과 같은 값 (12/23. 전: 어느 컬렉션을 열어도 「이 산 위에」 내용이 나왔음) */
+const COLL_BODY = {
+  easter27: { lead: '사순절부터 부활주일까지, 절기의 흐름을 따라가는 구성입니다.', body: '사순절의 절제된 곡에서 부활주일의 환희로 이어지도록 순서를 잡았습니다. 전조가 있는 곡은 연습 기간을 넉넉히 두시길 권합니다.', tone: 'dawn', codes: ['JA501024', 'JA502012', 'JA052015', 'JA504002'] },
+  passion27: { lead: '종려주일부터 성금요일까지, 고난주간 한 주를 따라가는 곡입니다.', body: '종려주일 입례에서 시작해 겟세마네, 골고다, 성금요일 마지막 순서까지 이어지도록 골랐습니다. 갈보리 칸타타 전곡이 어려운 성가대는 이 네 곡만으로도 한 주를 채우실 수 있습니다.', tone: 'passion', codes: ['JA503001', 'JA503003', 'JA509008', 'JA503006'] },
+  easy26: { lead: '단원이 열 명 안팎인 성가대를 위해 골랐습니다.', body: '3부 편성이거나 무반주로도 소화할 수 있는 곡, 음역이 넓지 않은 곡을 모았습니다. 반주자가 없는 주일에도 쓰실 수 있습니다.', tone: 'green', codes: ['JA501019', 'JA052011', 'JA501012'] },
+  youth27: { lead: '익숙한 CCM 선율의 곡을 청년부 특송으로 묶었습니다.', body: '청년부 · 찬양팀이 주일 특송으로 바로 쓸 수 있게 반주가 단순하고 음역이 넓지 않은 곡을 골랐습니다.', tone: 'night', codes: ['JA501012', 'JA509003', 'JA502007'] },
+  xmas26: { lead: '성탄 전야부터 성탄 주일까지 부르는 곡입니다.', body: '', tone: 'night', codes: ['JA502003', 'JA052016', 'JA000004'] },
+};
+COLLS.forEach((c) => { Object.assign(c, COLL_BODY[c.id], { st: collSt(c), n: COLL_BODY[c.id].codes.length }); });
+const COLL_TITLE = {"JA501024": "종려나무 가지 들고", "JA502012": "십자가 그 사랑", "JA052015": "살아나신 주", "JA504002": "새벽 빛 오던 날", "JA503001": "예루살렘에 들어가시니", "JA503003": "겟세마네의 기도", "JA509008": "골고다 언덕 위에", "JA503006": "다 이루었다", "JA501019": "나는 네 아버지라", "JA052011": "높은 곳에 계신 주께", "JA501012": "행복한 기쁨", "JA509003": "주 사랑 안에", "JA502007": "찬양의 하모니"};
+const songOf = (code) => { const x = SCORES.find((q) => q.code === code); return { t: x ? x.t : COLL_TITLE[code] || royTitle(code), b: x ? x.b || '낱곡' : (Object.entries(BOOK_CODE).find(([, v]) => code.startsWith(v[0])) || ['낱곡'])[0] }; };
 
 function CollAdmin() {
   const [edit, setEdit] = useState(null);
-  const [d, setD] = useState({
-    en: '2027 EASTER', ko: '이 산 위에', season: '부활절', tone: 'dawn',
-    lead: '사순절부터 부활주일까지, 절기의 흐름을 따라가는 구성입니다.',
-    body: '사순절의 절제된 곡에서 부활주일의 환희로 이어지도록 순서를 잡았습니다.',
-    open: '2026-11-01', close: '2027-04-30',
-  });
-  const [picks, setPicks] = useState(['JA052001', 'JA052004', 'JA501012']);
+  const [d, setD] = useState({}); const [picks, setPicks] = useState([]);
+  const openColl = (id) => { const c = COLLS.find((x) => x.id === id) || { en: '', ko: '', season: '일반예배', tone: 'green', lead: '', body: '', open: ymd(adNow()), close: '', codes: [] }; setD({ ...c }); setPicks([...c.codes]); setEdit(id); };
+  const saveColl = (hold) => {
+    const old = COLLS.find((x) => x.id === edit); const x = { ...d, codes: picks, n: picks.length, hold: !!hold, view: d.view || 0, rev: d.rev || 0 }; x.st = hold ? '작성중' : collSt(x);
+    if (old) Object.assign(old, x); else COLLS.unshift({ ...x, id: `c${Date.now()}` });
+    setEdit(null); adToast(hold ? '임시 저장했습니다 — 고객에게는 보이지 않습니다' : x.st === '공개중' ? '저장했습니다 — 지금 고객 화면에 나옵니다' : '저장했습니다');
+  };
   const [songAdd, setSongAdd] = useState(false);
   const dPick = useDragSort('coll-picks', setPicks);
   const set = (k, v) => setD((p) => ({ ...p, [k]: v }));
@@ -4470,7 +4631,7 @@ function CollAdmin() {
         <div className="ad-panel">
           <div className="ad-ph">
             <div><b>컬렉션 {COLLS.length}개</b><span>공개 예정순</span></div>
-            <button className="ad-bt ad-bt-p" onClick={() => setEdit('new')}>
+            <button className="ad-bt ad-bt-p" onClick={() => openColl('new')}>
               <Plus size={13} /> 컬렉션 만들기
             </button>
           </div>
@@ -4486,7 +4647,7 @@ function CollAdmin() {
             </thead>
             <tbody>
               {COLLS.map((c) => (
-                <tr key={c.id} {...rowGo(() => setEdit(c.id), `${c.ko} 수정`)}>
+                <tr key={c.id} {...rowGo(() => openColl(c.id), `${c.ko} 수정`)}>
                   <td className="ad-code">{c.en}</td>
                   <td className="ad-tt">{c.ko}</td>
                   <td className="c">{c.season}</td>
@@ -4497,7 +4658,7 @@ function CollAdmin() {
                   <td className="c"><span className="ad-st" data-s={c.st}>{c.st}</span></td>
                   <td className="r" style={{ fontWeight: 600 }}>{c.rev ? won(c.rev) : '—'}</td>
                   <td className="c">
-                    <button className="ad-bt ad-bt-sm" onClick={() => setEdit(c.id)}>수정</button>
+                    <button className="ad-bt ad-bt-sm" onClick={() => openColl(c.id)}>수정</button>
                   </td>
                 </tr>
               ))}
@@ -4510,12 +4671,12 @@ function CollAdmin() {
 
   return (
     <>
-      <AdBack to={() => setEdit(null)} label="컬렉션 기획전">{d.ko || '새 컬렉션'}</AdBack>
+      <AdBack to={() => setEdit(null)} label="컬렉션">{d.ko || '새 컬렉션'}</AdBack>
       <AdNote page>
         <Calendar size={14} />
         <span>
-          <b>공개 기간을 정해두면 그 기간에만 노출됩니다.</b> 부활절 컬렉션을 11월에 열어두면
-          연습 기간이 긴 칸타타 수요를 미리 받으실 수 있습니다.
+          <b>공개 기간을 정해두면 그 기간에만 노출됩니다.</b> 미리 만들어 두고 날짜만 정해 두면
+          그날 저절로 열리고 닫힙니다.
         </span>
       </AdNote>
 
@@ -4592,12 +4753,12 @@ function CollAdmin() {
             <div className="ad-sb">
               <div className="ad-picks">
                 {picks.map((c, pi) => {
-                  const sc = SCORES.find((x) => x.code === c);
+                  const sc = songOf(c);
                   return (
                     <div className="ad-pick" key={c} {...dPick(pi).row}>
                       <span {...dPick(pi).grip}><GripVertical size={14} /></span>
-                      <b>{sc?.t}</b>
-                      <span>{sc?.b}</span>
+                      <b>{sc.t}</b>
+                      <span>{sc.b}</span>
                       <button onClick={() => setPicks((p) => p.filter((x) => x !== c))}
                         aria-label="빼기"><X size={13} /></button>
                     </div>
@@ -4645,7 +4806,7 @@ function CollAdmin() {
                 <span>{d.body || '고른 이유를 입력해 주세요.'}</span>
               </div>
               <div className="ad-mini-row">
-                {picks.map((c) => <i key={c}>{SCORES.find((x) => x.code === c)?.t.slice(0, 5)}</i>)}
+                {picks.map((c) => <i key={c}>{songOf(c).t.slice(0, 5)}</i>)}
               </div>
             </div>
           </div>
@@ -4659,8 +4820,8 @@ function CollAdmin() {
         </div>
         <div className="ad-save-r">
           <button className="ad-bt" onClick={() => setEdit(null)}>목록으로</button>
-          <button className="ad-bt" onClick={() => adToast('임시 저장했습니다 — 공개되지 않습니다')}>임시 저장</button>
-          <button className="ad-bt ad-bt-p" disabled={!d.ko || picks.length === 0} onClick={() => { setEdit(null); adToast(AD_SAVED); }}>
+          <button className="ad-bt" disabled={!d.ko} onClick={() => saveColl(true)}>임시 저장</button>
+          <button className="ad-bt ad-bt-p" disabled={!d.ko || picks.length === 0} onClick={() => saveColl(false)}>
             <Check size={13} /> 저장
           </button>
         </div>
@@ -4674,12 +4835,12 @@ function CatAdmin() {
   /* 고객 화면에서 "분류처럼" 쓰이는 기준 정보를 모두 여기서 편집합니다.
      분류 · 편성·반주 · 절기 — 악보 등록의 선택지와 고객 화면 문구가 여기서 나옵니다. */
   const [tab, setTab] = useState('cat');
-  const [cats, setCats] = useState(CAT_DATA);
+  const [cats, setCats] = useBacked(CAT_DATA, nameBack(CATS, (x) => x.n));
   const dCat = useDragSort('cats', setCats);
   const [open, setOpen] = useState(null);
-  const [voices, setVoices] = useState(VOICE_DATA);
-  const [accs, setAccs] = useState(ACC_DATA);
-  const [seasons, setSeasons] = useState(SEASON_DATA);
+  const [voices, setVoices] = useBacked(VOICE_DATA, nameBack(VOICES, (x) => x.v));
+  const [accs, setAccs] = useBacked(ACC_DATA, nameBack(ACCS, (x) => x.v));
+  const [seasons, setSeasons] = useBacked(SEASON_DATA, nameBack(SEASONS, (x) => x.n));
   const [kid, setKid] = useState('');
   const upCat = (n, k, v) => setCats((p) => p.map((c) => (c.n === n ? { ...c, [k]: v } : c)));
   /* 분류 삭제 — 그 분류를 쓰는 악보가 있으면 막습니다. 지운 뒤 되돌릴 수 있습니다 */
@@ -4953,7 +5114,7 @@ const snbCount = (t) => {
 };
 
 function MenuAdmin() {
-  const [m, setM] = useState(MENU_DATA);
+  const [m, setM] = useKept('menu', MENU_DATA);
   const dG = useDragSort('menu-gnb', (f) => setM((p) => { const free = p.gnb.filter((g) => !g.lock); const lock = p.gnb.filter((g) => g.lock); const nf = f(free); return { ...p, gnb: [...nf, ...lock] }; }));
   const [tab, setTab] = useState('gnb');
   const [open, setOpen] = useState('g-church');
@@ -5533,9 +5694,10 @@ function ScoreEditor({ onList, editCode }) {
   const isEdit = !!src;
 
   const restored = !src && AD_SCORE_DRAFT;
-  const [d, setD] = useState(src ? { people: [{ role: '작곡', name: '신상우', rate: ROLE_RATE['작곡'], note: '' }, { role: '편곡', name: (src.arr || '').replace(/^arr\.\s*/, ''), rate: ROLE_RATE['편곡'], note: '' }], minQty: 1, ...src, code: editCode } : restored ? AD_SCORE_DRAFT.d : {
+  const [d, setD] = useState(src ? { minQty: 1, bible: [], ...src, season: seasonsOf(src.season), free: ROY_FREE.has(editCode), code: editCode,
+    people: (RIGHTS[editCode] || []).length ? RIGHTS[editCode].map((x) => ({ role: x.r, name: x.n, rate: x.p, note: x.note || '', touched: true })) : [{ role: '작곡', name: '', rate: ROLE_RATE['작곡'], note: '' }] } : restored ? AD_SCORE_DRAFT.d : {
     title: '', book: BOOKS[0], cat: CATS[0], arr: '',
-    voice: 'SATB', acc: '반주', level: '보통', season: '일반예배', key: 'F', dur: '3:40',
+    voice: 'SATB', acc: '반주', level: '보통', season: [], key: '', dur: '',
     price: 1000, minQty: 1, badges: ['new'], desc: '', memo: '', memoBy: '지휘자',
     people: [{ role: '작곡', name: '', rate: ROLE_RATE['작곡'], note: '' }, { role: '편곡', name: '', rate: ROLE_RATE['편곡'], note: '' }],
     bible: [],            /* 성경 본문 — 선택 입력 */
@@ -5633,17 +5795,17 @@ function ScoreEditor({ onList, editCode }) {
           </div>
           <div className="ad-live-r">
             {status === '판매중' ? (
-              <button className="ad-bt" onClick={() => setStatus('숨김')}>
+              <button className="ad-bt" onClick={() => { setStatus('숨김'); meta.st = '숨김'; scoreLog(editCode, '판매 중지'); adToast('판매를 중지했습니다 — 이미 사신 분은 계속 받을 수 있습니다'); }}>
                 <EyeOff size={13} /> 판매 중지
               </button>
             ) : (
-              <button className="ad-bt ad-bt-p" onClick={() => setStatus('판매중')}>
+              <button className="ad-bt ad-bt-p" onClick={() => { setStatus('판매중'); meta.st = '판매중'; scoreLog(editCode, '판매 시작'); adToast('판매를 시작했습니다'); }}>
                 <Eye size={13} /> 판매 재개
               </button>
             )}
             <button className="ad-bt" onClick={() => {
               const s0 = SCORES.find((x) => x.code === editCode);
-              if (s0) { SCORES.unshift({ ...s0, code: `${s0.code}-2`, t: `${s0.t} (사본)`, st: '작성중' }); }
+              if (s0) scoreCopy(s0);
               adToast('사본을 만들었습니다 — 악보 목록 맨 위 ‘작성중’에 있습니다'); onList();
             }}><Copy size={13} /> 복제해서 새로 만들기</button>
             {/* 삭제 — 한 번도 팔리지 않은 악보만. 팔린 악보는 구매자 악보함 · 정산 · 저작권료 장부에 남아야 해서
@@ -6035,6 +6197,8 @@ function ScoreEditor({ onList, editCode }) {
                         : <button type="button" className="ad-link-bt ad-rights-nb" onClick={() => setPerson(i, 'noteOpen', true)}>+ 고객에게 보일 한마디 적기</button>}
                     </div>
                   ))}
+                  {!d.people.some((x) => x.name.trim()) && <label className="ad-chk" style={{ margin: '2px 0 10px' }}><input type="checkbox" checked={!!d.free} onChange={(e) => set('free', e.target.checked)} /> 저작권료를 드릴 분이 없는 곡입니다 (회사 소유 · 공유 저작물)</label>}
+                  {!d.people.some((x) => x.name.trim()) && !d.free && <em className="ad-hint ad-rights-new">권리자를 비워 두면 이 곡이 팔린 달의 저작권료를 확정할 수 없습니다. 모르시면 나중에 정산 화면에서 적으셔도 됩니다.</em>}
                   <datalist id="ad-payees">{Object.keys(payeesAll).filter((n) => payeesAll[n].st !== 'stop').map((n) => <option key={n} value={n} />)}</datalist>
                   {d.people.some((x) => x.name.trim() && !Object.keys(payeesAll).map(payKey).includes(payKey(x.name))) && (
                     <em className="ad-hint ad-rights-new">
@@ -6138,7 +6302,7 @@ function ScoreEditor({ onList, editCode }) {
 
           <div className="ad-sect" data-fold={more.info ? '0' : '1'}>
             <button type="button" className="ad-sh ad-sh-b" aria-expanded={!!more.info} onClick={() => setMore((m) => ({ ...m, info: !m.info }))}>
-              <i>4</i><b>악보 정보</b><span>{[d.voice, d.acc, d.level].filter(Boolean).join(' · ')}{(d.bible || []).filter((x) => x.ref).length ? ` · 성경 ${d.bible.filter((x) => x.ref).length}` : ''}{d.lyrics ? ' · 가사 있음' : ''}{d.range && d.rangeOk ? ' · 음역 확인' : ''}</span>
+              <i>4</i><b>악보 정보</b><span>{[d.voice, d.acc, d.level].filter(Boolean).join(' · ')}{d.season.length ? ` · ${d.season.join(' · ')}` : ''}{(!d.season.length || !d.voice) && <u className="ad-miss">{[!d.voice && '편성', !d.season.length && '절기'].filter(Boolean).join(' · ')} 비어 있음 — 고객이 조건으로 찾을 때 나오지 않습니다</u>}{(d.bible || []).filter((x) => x.ref).length ? ` · 성경 ${d.bible.filter((x) => x.ref).length}` : ''}{d.lyrics ? ' · 가사 있음' : ''}{d.range && d.rangeOk ? ' · 음역 확인' : ''}</span>
               <em className="ad-sh-t">{more.info ? '접기' : '편성 · 음역 · 성경 본문 · 가사'}{more.info ? <ChevronUp size={13} /> : <ChevronDown size={13} />}</em>
             </button>
             {more.info && <div className="ad-sb">
@@ -6146,11 +6310,12 @@ function ScoreEditor({ onList, editCode }) {
               {[['편성', 'voice', VOICES, '악보 › 분류 > 편성 · 반주'], ['반주', 'acc', ACCS, '악보 › 분류 > 편성 · 반주'],
                 ['난이도', 'level', LEVELS, null], ['절기', 'season', SEASONS, '악보 › 분류 > 절기']].map(([lb, key, opts, where]) => (
                 <div className="ad-row" key={key}>
-                  <span className="ad-lb">{lb}<Tip>{where ? <>목록은 <button className="ad-link-bt" onClick={() => adGo('cats')}>{where}</button>에 있습니다. 없는 값은 ‘＋ 추가’로 바로 만드세요(입력할 항목이 이것뿐입니다).</> : '난이도는 쉬움 · 보통 · 어려움 3단계로 고정입니다.'}</Tip></span>
+                  <span className="ad-lb">{lb}{key === 'season' && <small className="ad-lb-s">여러 개 가능</small>}<Tip>{where ? <>목록은 <button className="ad-link-bt" onClick={() => adGo('cats')}>{where}</button>에 있습니다. 없는 값은 ‘＋ 추가’로 바로 만드세요(입력할 항목이 이것뿐입니다).</> : '난이도는 쉬움 · 보통 · 어려움 3단계로 고정입니다.'}</Tip></span>
                   <div>
                     <div className="ad-seg">
                       {opts.map((v) => (
-                        <button key={v} data-on={d[key] === v ? '1' : '0'} onClick={() => set(key, v)}>{v}</button>
+                        <button key={v} data-on={(key === 'season' ? d.season.includes(v) : d[key] === v) ? '1' : '0'} aria-pressed={key === 'season' ? d.season.includes(v) : d[key] === v}
+                          onClick={() => set(key, key === 'season' ? (d.season.includes(v) ? d.season.filter((x) => x !== v) : [...d.season, v]) : v)}>{v}</button>
                       ))}
                       {where && (
                         <button className="ad-seg-add" data-on={qa === key ? '1' : '0'} onClick={() => setQa(qa === key ? null : key)}
@@ -6179,7 +6344,7 @@ function ScoreEditor({ onList, editCode }) {
                         onAdd={(x) => {
                           SEASON_DATA.push({ n: x.n, d: x.d, date: x.date, on: false });
                           opts.push(x.n);
-                          addTo('season', x.n, `‘${x.n}’ 절기를 추가했습니다 — 고객 화면에는 악보 › 분류 > 절기에서 켜면 나옵니다`);
+                          addTo('season', [...d.season, x.n], `‘${x.n}’ 절기를 추가했습니다 — 고객 화면에는 악보 › 분류 > 절기에서 켜면 나옵니다`);
                         }} />
                     )}
                   </div>
@@ -6401,18 +6566,13 @@ function ScoreEditor({ onList, editCode }) {
 
       {isEdit && (
         <div className="ad-sect" style={{ marginTop: 'var(--s3)' }}>
-          <div className="ad-sh"><i>6</i><b>변경 이력</b><span>최근 3건</span></div>
+          <div className="ad-sh"><i>6</i><b>변경 이력</b><span>누가 언제 무엇을 바꿨는지</span></div>
           <div className="ad-sb" style={{ paddingTop: 0 }}>
             <table className="ad-tbl">
               <thead><tr><th style={{ width: 110 }}>일시</th><th style={{ width: 80 }}>담당</th>
                 <th>내용</th></tr></thead>
               <tbody>
-                <tr><td className="ad-code">2026-09-25</td><td>안진영</td>
-                  <td>판매가 800원 → 1,000원</td></tr>
-                <tr><td className="ad-code">2026-08-11</td><td>안진영</td>
-                  <td>파일 교체 (오탈자 수정) · 구매자 34명 알림 발송</td></tr>
-                <tr><td className="ad-code">2026-06-05</td><td>안진영</td>
-                  <td>최초 등록 · 판매 시작</td></tr>
+                {[...(SCORE_LOG[editCode] || []), { at: src.since, by: '안진영', what: '최초 등록' }].slice(0, 6).map((x, i) => <tr key={i}><td className="ad-code">{x.at}</td><td>{x.by}</td><td>{x.what}</td></tr>)}
               </tbody>
             </table>
           </div>
@@ -6423,16 +6583,16 @@ function ScoreEditor({ onList, editCode }) {
         <div className="ad-save-l">
           <AlertCircle size={14} />
           {isEdit
-            ? `${status} · 마지막 저장 2026-09-25`
+            ? `${status} · 마지막 저장 ${(SCORE_LOG[editCode] || [])[0] ? SCORE_LOG[editCode][0].at : src.since}`
             : !file ? '악보 파일을 올려야 판매를 시작할 수 있습니다.'
             : (file.checks || []).some((c) => c.block) ? '올릴 수 없는 파일입니다 — 검사 결과를 보고 다시 올려 주세요.'
-            : !d.title ? '곡명을 입력해 주세요.' : '작성 중 · 자동 저장됨'}
+            : !d.title ? '곡명을 입력해 주세요.' : `저장하면 상품코드 ${nextCode(d.book)}로 등록됩니다`}
         </div>
         <div className="ad-save-r">
           <button className="ad-bt" onClick={() => { if (!isEdit) AD_SCORE_DRAFT = null; onList(); }}>{isEdit ? '목록으로' : '취소'}</button>
-          {!isEdit && <button className="ad-bt" onClick={() => adToast('임시 저장했습니다 — 판매되지 않습니다')}>임시 저장</button>}
-          <button className="ad-bt ad-bt-p" disabled={!file || !d.title || (file.checks || []).some((c) => c.block)} onClick={() => { if (!isEdit) AD_SCORE_DRAFT = null; const nw = regPayees(d.people.map((x) => x.name));
-            adToast((isEdit ? AD_SAVED : '판매를 시작했습니다(시안)') + (nw.length ? ` · 새 권리자 ${nw.join(' · ')} — 정산 › 저작권료 › 받는 사람에서 연락처를 채워 주세요` : '')); onList(); }}>
+          {!isEdit && <button className="ad-bt" disabled={!d.title.trim()} onClick={() => { const code = nextCode(d.book); scoreSave(code, d, '작성중', { pages: file ? file.pages : null, openPages }); AD_SCORE_DRAFT = null; adToast(`${code}로 임시 저장했습니다 — 악보 목록 「작성중」에 있습니다`); onList(); }}>임시 저장</button>}
+          <button className="ad-bt ad-bt-p" disabled={!file || !d.title || (file.checks || []).some((c) => c.block)} onClick={() => { const code = isEdit ? editCode : nextCode(d.book); const nw = scoreSave(code, d, isEdit ? status : '판매중', { pages: file.pages, openPages }); if (!isEdit) AD_SCORE_DRAFT = null;
+            adToast((isEdit ? '저장했습니다' : `${code}로 판매를 시작했습니다`) + (nw.length ? ` · 새 권리자 ${nw.join(' · ')} — 정산 › 저작권료에서 연락처를 채워 주세요` : '')); onList(); }}>
             <Check size={13} /> {isEdit ? '변경사항 저장' : '판매 시작'}
           </button>
         </div>
@@ -6452,19 +6612,28 @@ function ScoreList({ onNew, onEdit, q0 = '' }) {
   const [book, setBook] = useState('전체');
   const [sort, setSort] = useState('new');
   const SORTS = [['new', '최근 등록순'], ['dl', '다운로드 많은 순'], ['rev', '누적 매출 높은 순'], ['t', '곡명 가나다순']];
+  /* 비어 있는 정보 찾기 · 한 번에 채우기 (12/23, HANDOFF 9장 1 · 2번) */
+  const [missOn, setMissOn] = useState(false); const [pick, setPick] = useState([]); const [bk, setBk] = useState('season'); const [bv, setBv] = useState('');
+  const missN = rows.filter((x) => scoreMiss(x).length).length;
+  const BULK = { season: ['절기 더하기', SEASONS], voice: ['편성', VOICES], acc: ['반주', ACCS], level: ['난이도', LEVELS], cat: ['분류', CATS] };
+  const bulk = () => {
+    const prev = pick.map((c) => { const x = SCORES.find((r) => r.code === c); return [x, { ...x }]; });
+    prev.forEach(([x]) => { if (bk === 'season') x.season = [...new Set([...(x.season || []), bv])]; else x[bk] = bv; if (SCORE_DETAIL[x.code]) SCORE_DETAIL[x.code][bk] = x[bk]; scoreLog(x.code, `${BULK[bk][0].replace(' 더하기', '')} → ${bk === 'season' ? x.season.join(' · ') : bv} (여러 곡 한 번에)`); });
+    setRows([...SCORES]); setPick([]); todoBump();
+    adToast(`${prev.length}곡에 ${BULK[bk][0].replace(' 더하기', '')} 「${bv}」 적용했습니다`, { label: '되돌리기', run: () => { prev.forEach(([x, o]) => { Object.assign(x, o); if (SCORE_DETAIL[x.code]) SCORE_DETAIL[x.code][bk] = o[bk]; }); setRows([...SCORES]); adToast('되돌렸습니다'); } });
+  };
   const bookOpts = ['전체', ...Array.from(new Set(rows.map((s) => s.b || '낱곡')))];
   const qq = q.trim().toLowerCase();
   const list = rows
     .filter((s) => (tab === '전체' ? true : s.st === tab))
+    .filter((s) => !missOn || scoreMiss(s).length)
     .filter((s) => (book === '전체' ? true : (s.b || '낱곡') === book))
-    .filter((s) => (!qq ? true : (s.t + ' ' + s.code + ' ' + (s.b || '낱곡')).toLowerCase().includes(qq)))
+    .filter((s) => (!qq ? true : (s.t + ' ' + s.code + ' ' + (s.b || '낱곡') + ' ' + (RIGHTS[s.code] || []).map((x) => x.n).join(' ')).toLowerCase().includes(qq)))
     .slice()
     .sort((a, b2) => (sort === 'dl' ? b2.dl - a.dl : sort === 'rev' ? b2.rev - a.rev
       : sort === 't' ? a.t.localeCompare(b2.t, 'ko') : 0));
   const dup = (s0) => {
-    let k = 2; let code = `${s0.code}-${k}`; while (rows.some((r) => r.code === code)) code = `${s0.code}-${++k}`;
-    const c = { ...s0, code, t: `${s0.t} (사본)`, st: '작성중' };
-    SCORES.unshift(c); setRows([...SCORES]); setTab('전체');
+    scoreCopy(s0); setRows([...SCORES]); setTab('전체');
     adToast(`‘${s0.t}’ 사본을 만들었습니다 — 맨 위 ‘작성중’에서 이어서 고치세요`);
   };
   return (
@@ -6477,6 +6646,7 @@ function ScoreList({ onNew, onEdit, q0 = '' }) {
             </span>
           </button>
         ))}
+        {missN > 0 && <button className="ad-tabs-miss" data-on={missOn ? '1' : '0'} aria-pressed={missOn} onClick={() => setMissOn(!missOn)}>빠진 정보 있음 <span>{missN}</span></button>}
       </div>
       <div className="ad-panel">
         <div className="ad-ph">
@@ -6485,7 +6655,7 @@ function ScoreList({ onNew, onEdit, q0 = '' }) {
           <div className="ad-find">
             <Search size={13} />
             <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="악보 목록에서 찾기"
-              placeholder="곡명 · 상품코드 · 곡집으로 찾기" />
+              placeholder="곡명 · 상품코드 · 곡집 · 권리자" />
             {q && <button className="ad-find-x" onClick={() => setQ('')} aria-label="지우기"><X size={12} /></button>}
           </div>
           <select className="ad-in ad-in-sm" value={book} onChange={(e) => setBook(e.target.value)} aria-label="곡집">
@@ -6496,16 +6666,23 @@ function ScoreList({ onNew, onEdit, q0 = '' }) {
           </select>
           <button className="ad-bt ad-bt-p" onClick={onNew}><Plus size={13} /> 악보 등록</button>
         </div>
+        {pick.length > 0 && (
+          <div className="ad-bulk"><b>{pick.length}곡 고름</b>
+            <select className="ad-in ad-in-sm" aria-label="바꿀 항목" value={bk} onChange={(e) => { setBk(e.target.value); setBv(''); }}>{Object.entries(BULK).map(([k, [n]]) => <option key={k} value={k}>{n}</option>)}</select>
+            <select className="ad-in ad-in-sm" aria-label="바꿀 값" value={bv} onChange={(e) => setBv(e.target.value)}><option value="">값 고르기</option>{BULK[bk][1].map((v) => <option key={v}>{v}</option>)}</select>
+            <button className="ad-bt ad-bt-p" disabled={!bv} onClick={bulk}>{pick.length}곡에 적용</button><button className="ad-link-bt" onClick={() => setPick([])}>고르기 취소</button></div>
+        )}
         {list.length === 0 && (
           <div className="ad-empty">
             <b>찾으시는 악보가 없습니다</b>
             <span>‘{q || book}’에 맞는 악보가 없습니다. 조건을 지우면 전체 {rows.length}개가 다시 나옵니다.</span>
-            <button className="ad-bt" onClick={() => { setQ(''); setBook('전체'); setTab('전체'); }}>조건 지우기</button>
+            <button className="ad-bt" onClick={() => { setQ(''); setBook('전체'); setTab('전체'); setMissOn(false); }}>조건 지우기</button>
           </div>
         )}
         <table className="ad-tbl">
           <thead>
             <tr>
+              <th className="c" style={{ width: 40 }}><input type="checkbox" aria-label="보이는 악보 모두 고르기" checked={list.length > 0 && list.every((x) => pick.includes(x.code))} onChange={(e) => setPick(e.target.checked ? list.map((x) => x.code) : [])} /></th>
               <th style={{ width: 96 }}>상품코드</th><th>곡명</th>
               <th className="c" style={{ width: 88 }}>상태</th>
               <th className="r" style={{ width: 84 }}>판매가</th>
@@ -6518,8 +6695,9 @@ function ScoreList({ onNew, onEdit, q0 = '' }) {
           <tbody>
             {list.map((s) => (
               <tr key={s.code} {...rowGo(() => onEdit(s.code), `${s.t} 수정`)}>
+                <td className="c"><input type="checkbox" aria-label={`${s.t} 고르기`} checked={pick.includes(s.code)} onChange={() => setPick(pick.includes(s.code) ? pick.filter((c) => c !== s.code) : [...pick, s.code])} /></td>
                 <td className="ad-code">{s.code}</td>
-                <td><div className="ad-tt">{s.t}</div><div className="ad-tsub">{s.b || '낱곡'}</div></td>
+                <td><div className="ad-tt">{s.t}</div><div className="ad-tsub">{[s.b || '낱곡', s.voice, ...(s.season || [])].filter(Boolean).join(' · ')}</div>{scoreMiss(s).length > 0 && <u className="ad-miss">{scoreMiss(s).map((k) => MISS_N[k]).join(' · ')} 비어 있음</u>}</td>
                 <td className="c"><span className="ad-st" data-s={s.st}>{s.st}</span></td>
                 <td className="r">{won(s.pr)}</td>
                 <td className="r">{s.dl.toLocaleString()}회</td>
@@ -7052,6 +7230,47 @@ function Settle() {
    지금(종이): 주문을 모아 → ERP에 손으로 입력 → 개인정보를 빼고 → 곡별로 나눠 → 권리자에게 지급.
    디지털: 발급 기록이 이미 '어느 곡이 몇 부 나갔나'라서, 가운데 네 단계가 필요 없습니다.
    여기서는 곡별 판매 부수 × 판매가 × 요율을 권리자 지분으로 나눠 보여 줍니다. */
+/* 정산 점검 — 권리자 없이 팔린 곡을 그 자리에서 정리합니다 (12/23, S-17) */
+function RoyRights({ code, copies, payees, onDone }) {
+  const [f, setF] = useState({ r: '작곡', n: '', p: ROLE_RATE['작곡'] });
+  const save = () => {
+    const n = f.n.trim(); if (!n) { adToast('권리자 이름을 적어 주세요'); return; } if (!(Number(f.p) > 0 && Number(f.p) <= 100)) { adToast('요율을 확인해 주세요'); return; }
+    const k = Object.keys(payees).find((x) => payKey(x) === payKey(n)) || n; RIGHTS[code] = [...(RIGHTS[code] || []), { r: f.r, n: k, p: Number(f.p) }]; regPayees([k]); onDone();
+    adToast(`‘${royTitle(code)}’의 권리자로 ${k} 님을 적었습니다`);
+  };
+  return (
+    <div className="ad-flow-fix" data-k="block">
+      <div><b>「{royTitle(code)}」에 권리자가 없습니다</b><span>{code} · {copies}부 · {won(copies * royPrice(code))} 판매 — 이대로면 이 곡의 저작권료가 아무에게도 가지 않습니다</span></div>
+      <div className="ad-flow-in">
+        <select className="ad-in" aria-label="역할" value={f.r} onChange={(e) => setF({ ...f, r: e.target.value, p: ROLE_RATE[e.target.value] })}>{ROLES.map((r) => <option key={r}>{r}</option>)}</select>
+        <input className="ad-in" aria-label="권리자 이름" list="roy-names" placeholder="권리자 이름" value={f.n} onChange={(e) => setF({ ...f, n: e.target.value })} />
+        <datalist id="roy-names">{Object.keys(payees).map((n) => <option key={n} value={n} />)}</datalist>
+        <label className="ad-flow-rate"><input className="ad-in" aria-label="요율" inputMode="decimal" value={f.p} onChange={(e) => setF({ ...f, p: e.target.value.replace(/[^\d.]/g, '') })} />%</label>
+        <button className="ad-bt ad-bt-p" onClick={save}>권리자 저장</button>
+        <button className="ad-bt" onClick={() => { ROY_FREE.add(code); onDone(); adToast(`‘${royTitle(code)}’을 저작권료 없는 곡으로 표시했습니다 — 악보 수정에서 바꿀 수 있습니다`); }}>저작권료 없는 곡</button>
+      </div>
+    </div>
+  );
+}
+/* 연락처 · 주소를 그 자리에서 채웁니다 — 다른 탭에 다녀오지 않게 */
+function RoyContact({ r, pp, fail, busy, onDone }) {
+  const [mail, setMail] = useState(pp.mail || ''); const [birth, setBirth] = useState('');
+  const needB = !pp.birth && !pp.biz;
+  const save = () => {
+    const m = mail.trim(); if (!mailOk(m)) { adToast('이메일 주소 형식을 확인해 주세요'); return; } if (needB && !/^\d{6}$/.test(birth)) { adToast('생년월일은 숫자 6자리로 적어 주세요 (예: 800101)'); return; }
+    if (m !== pp.mail) payLog(r.n, `이메일 ${pp.mail || '(없음)'} → ${m}`); if (needB) payLog(r.n, '암호(생년월일) 등록'); Object.assign(ROY_PAYEES[r.n], { mail: m, birth: pp.birth || needB }); onDone(); if (!fail) adToast(`${r.n} 님 연락처를 저장했습니다`);
+  };
+  return (
+    <div className="ad-flow-fix" data-k={fail ? 'fail' : 'warn'}>
+      <div><b>{r.n} <i>{won(r.pay)}</i></b><span>{fail || (!pp.mail && needB ? '이메일과 생년월일이 없습니다' : !pp.mail ? '이메일이 없습니다' : '생년월일이 없어 명세서에 암호를 걸 수 없습니다')}</span></div>
+      <div className="ad-flow-in">
+        {(fail || !pp.mail) && <input className="ad-in" type="email" inputMode="email" aria-label={`${r.n} 이메일`} placeholder="이메일" value={mail} onChange={(e) => setMail(e.target.value)} />}
+        {needB && <input className="ad-in ad-flow-b6" type="password" autoComplete="off" inputMode="numeric" maxLength={6} aria-label={`${r.n} 생년월일 6자리`} placeholder="생년월일 6자리" value={birth} onChange={(e) => setBirth(e.target.value.replace(/\D/g, ''))} />}
+        <button className="ad-bt ad-bt-p" disabled={busy} onClick={save}>{fail ? '고치고 다시 보내기' : '저장'}</button>
+      </div>
+    </div>
+  );
+}
 function Royalty() {
   /* 2026.12 — 한 화면에 다 있던 것을 탭 세 개로 나눴습니다: 이번 달 정산 · 받는 사람 · 발송 기록 */
   const [tab, setTab] = useAdSub('royalty', 'month');
@@ -7080,49 +7299,28 @@ function Royalty() {
   /* 권리자 추가 · 수정 창 — { mode:'new'|'edit', n0, n, mail, birth(새로 넣을 때만), memo, st, into(합칠 대상) } */
   const [pe, setPe] = useState(null);
   const [needOnly, setNeedOnly] = useState(() => { const v = AD_FILTER.royalty === 'need'; AD_FILTER.royalty = null; return v; });   /* 할 일 T-05에서 오면 연락처 필요한 사람만 */
-  /* 발송 기록 — 월마다 따로. { [month]: { [이름]: { st:'ok'|'fail', at, to, why, files } } } */
-  const [sent, setSent] = useState({});
+  /* 발송 · 확정 · 지급 상태는 ROY_STATE에 — 다른 메뉴에 다녀와도 그대로 (12/23. 전: 이 화면을 벗어나면 사라졌음) */
+  const S = royOf(month); const conf = S.conf;
   const [sendOpen, setSendOpen] = useState(null);   /* null · 'all' · 이름 하나 */
   const [sendPick, setSendPick] = useState({});
-  const [withXls, setWithXls] = useState(false);
   const [sending, setSending] = useState(false);
+  const [view, setView] = useState(null);           /* 사람이 눌러 본 단계. null이면 지금 할 단계 */
+  const [ask, setAsk] = useState(false);            /* 확정 전 한 번 더 묻기 */
+  const [flt, setFlt] = useState('all');
+  const [files, setFiles] = useState(false);
+  const [adj, setAdj] = useState(null);             /* 금액 조정 창 { n, sign, amt, why } */
+  const [tpl, setTpl] = useState(null);             /* 메일 문구 창 */
+  const [payDay, setPayDay] = useState(() => { const d = adNow(); return `${d.getFullYear()}-${AD_P2(d.getMonth() + 1)}-${AD_P2(d.getDate())}`; });
+  const stamp = () => { const d = adNow(); return `${d.getMonth() + 1}.${d.getDate()} ${AD_P2(d.getHours())}:${AD_P2(d.getMinutes())}`; };
+  const refresh = () => { payBump(); todoBump(); };
   const hit = (k) => setSort((q) => (q.k === k ? { k, up: !q.up } : { k, up: k === 'n' }));
   const sales = ROY_SALES[month] || {};
-  const priceOf = (code) => (SCORES.find((x) => x.code === code) || {}).price || 1000;
-  const titleOf = (code) => (SCORES.find((x) => x.code === code) || {}).t || ROY_TITLE[code] || code;
-
-  /* 사람별로 모읍니다 — 한 사람이 여러 곡에, 여러 역할로 들어갈 수 있습니다 */
-  const people = {};
-  let totalCopies = 0; let totalPay = 0;
-  Object.keys(sales).forEach((code) => {
-    const copies = sales[code]; const amount = copies * priceOf(code);
-    totalCopies += copies;
-    (RIGHTS[code] || []).forEach((r) => {
-      /* 지급액 = 그 곡 판매액 × 그 사람 요율. 요율은 역할마다 다릅니다 */
-      const pay = Math.round(amount * (r.p / 100));
-      totalPay += pay;
-      const k = r.n;
-      people[k] = people[k] || { n: r.n, roles: new Set(), songs: [], pay: 0, copies: 0 };
-      people[k].roles.add(r.r);
-      people[k].songs.push({ code, t: titleOf(code), role: r.r, copies, rate: r.p, pay });
-      people[k].pay += pay; people[k].copies += copies;
-    });
-  });
-  /* 이월 상계(S-13) — 넘어온 마이너스를 빼고, 0 이하면 지급 0원 · 다음 수익 달로 넘김 */
-  Object.entries(ROY_CARRY[month] || {}).forEach(([n, c]) => {
-    const pp = people[n]; if (!pp) return;
-    const gross = c.gross != null ? c.gross : pp.pay; const net = gross + (c.amt || 0);
-    Object.assign(pp, { gross, carryIn: c.amt || 0, carryFrom: c.from || null, pay: Math.max(0, net), carryOut: Math.min(0, net) });
-  });
-  totalPay = Object.values(people).reduce((s, pp) => s + pp.pay, 0);
-  /* 역할별 합계 — 작곡과 편곡에 각각 얼마가 나가는지 */
-  const byRole = {};
-  Object.values(people).forEach((pp) => pp.songs.forEach((x) => {
-    byRole[x.role] = (byRole[x.role] || 0) + x.pay;
-  }));
+  const priceOf = royPrice; const titleOf = royTitle;
+  const calc = royCalc(month); const { totalCopies, totalPay, noRights = [] } = calc;
+  const people = Object.fromEntries(calc.rows.map((r) => [r.n, r]));
   const SORTV = {
     n: (x) => x.n, role: (x) => [...x.roles].join(' · '),
-    songs: (x) => x.songs.length, copies: (x) => x.copies, pay: (x) => x.pay,
+    songs: (x) => x.songs.length, copies: (x) => x.copies, pay: (x) => x.pay, paid: (x) => S.paid[x.n] || '',
     mail: (x) => (monthSentRef.current[x.n] ? (monthSentRef.current[x.n].st === 'ok' ? 2 : 1) : 0),
   };
   const rows = Object.values(people).sort((a, b) => {
@@ -7143,9 +7341,9 @@ function Royalty() {
     out.push([`${BIZ.company} 저작권료 정산`]);
     out.push(['정산 월', mLabel], ['작성일', issued], ['역할별 기본 요율', rateLine], []);
     out.push(['[1] 권리자별 지급액']);
-    out.push(['권리자', '역할', '곡 수', '판매 부수', '지급액(원)']);
-    rows.forEach((r) => out.push([r.n, [...r.roles].join(' · '), r.songs.length, r.copies, r.pay]));
-    out.push(['합계', '', '', totalCopies, totalPay], []);
+    out.push(['권리자', '역할', '곡 수', '판매 부수', '조정(원)', '계산액(원)', '이월 차감(원)', '지급액(원)', '다음 달로 이월(원)', '명세서 번호', '지급한 날']);
+    rows.forEach((r) => out.push([r.n, [...r.roles].join(' · '), r.songs.length, r.copies, r.adj.reduce((t, x) => t + x.amt, 0), r.gross, r.carryIn, r.pay, r.carryOut, conf ? royNo(month, r.n) : '(확정 전)', S.paid[r.n] || '']));
+    out.push(['합계', '', '', totalCopies, '', '', '', totalPay, '', '', ''], []);
 
     out.push(['[2] 곡별 내역']);
     out.push(['권리자', '역할', '상품 코드', '곡명', '요율(%)', '부수', '단가(원)', '판매액(원)', '지급액(원)']);
@@ -7205,7 +7403,8 @@ function Royalty() {
   <h1>저작권료 지급 명세서</h1>
   <table class="hd"><tbody>
     <tr><th>권리자</th><td><b>${esc(r.n)}</b> 귀하</td><th>정산 월</th><td>${esc(mLabel)}</td></tr>
-    <tr><th>역할</th><td>${esc([...r.roles].join(' · '))}</td><th>작성일</th><td>${esc(issued)}</td></tr>
+    <tr><th>역할</th><td>${esc([...r.roles].join(' · '))}</td><th>${conf ? '발행일' : '상태'}</th><td>${conf ? esc(issued) : '확정 전 미리보기'}</td></tr>${conf ? `
+    <tr><th>명세서 번호</th><td colspan="3">${esc(royNo(month, r.n))}</td></tr>` : ''}
   </tbody></table>
   <h3>곡별 내역</h3>
   <table><thead><tr><th>상품 코드</th><th>곡명</th><th>역할</th><th class="r">요율</th>
@@ -7214,7 +7413,7 @@ function Royalty() {
     <td class="r">${x.rate}%</td><td class="r">${x.copies}부</td>
     <td class="r">${won(x.copies * priceOf(x.code))}</td><td class="r">${won(x.pay)}</td></tr>`).join('')}
   </tbody>
-  <tfoot>${r.carryIn < 0 ? `<tr><td colspan="4">이번 달 계산액</td><td class="r">${r.copies}부</td><td></td><td class="r">${won(r.gross)}</td></tr><tr><td colspan="6">이월 차감 (${r.carryFrom}부터 남은 금액 — 정책 S-13)</td><td class="r">${won(r.carryIn)}</td></tr><tr><td colspan="6">지급액</td><td class="r"><b>${won(r.pay)}</b></td></tr>` : `<tr><td colspan="4">합계</td><td class="r">${r.copies}부</td><td></td><td class="r"><b>${won(r.pay)}</b></td></tr>`}</tfoot></table>
+  <tfoot>${r.adj.map((x) => `<tr><td colspan="6">조정 — ${esc(x.why)}</td><td class="r">${won(x.amt)}</td></tr>`).join('')}${r.carryIn < 0 ? `<tr><td colspan="4">이번 달 계산액</td><td class="r">${r.copies}부</td><td></td><td class="r">${won(r.gross)}</td></tr><tr><td colspan="6">${Number(r.carryFrom.slice(0, 4))}년 ${Number(r.carryFrom.slice(5))}월에 남은 금액 차감</td><td class="r">${won(r.carryIn)}</td></tr><tr><td colspan="6">지급액</td><td class="r"><b>${won(r.pay)}</b></td></tr>` : `<tr><td colspan="4">합계</td><td class="r">${r.copies}부</td><td></td><td class="r"><b>${won(r.pay)}</b></td></tr>`}</tfoot></table>
   ${buyers}
   <p class="note">· 지급액은 <b>곡별 판매액 × 역할 요율</b>로 계산했습니다. 같은 역할에 여러 분이면 그 역할 몫을 나눕니다.<br>
    · 환불된 주문은 빼고 집계했습니다. 월 경계에 걸친 환불은 환불이 일어난 달에 차감합니다.<br>
@@ -7282,7 +7481,9 @@ ${list.map(page).join('\n')}
       ['상품 코드', '곡명', '역할', '요율(%)', '부수', '단가(원)', '판매액(원)', '지급액(원)']];
     r.songs.slice().sort((a, b) => b.pay - a.pay).forEach((x) => out.push(
       [x.code, x.t, x.role, x.rate, x.copies, priceOf(x.code), x.copies * priceOf(x.code), x.pay]));
-    out.push(['합계', '', '', '', r.copies, '', '', r.pay], [],
+    r.adj.forEach((x) => out.push(['', `조정 — ${x.why}`, '', '', '', '', '', x.amt]));
+    if (r.carryIn < 0) out.push(['', `이월 차감(${r.carryFrom}부터)`, '', '', '', '', '', r.carryIn]);
+    out.push(['지급액', '', '', '', r.copies, '', '', r.pay], [],
       ['※ 금액은 원 단위이며, 환불된 건은 빼고 집계했습니다'], [`※ 문의 ${BIZ.company} ${BIZ.tel} / ${BIZ.mail}`]);
     return out;
   };
@@ -7310,7 +7511,7 @@ ${list.map(page).join('\n')}
     setPdfBusy('');
   };
   /* ── 메일 ── 보내기 전에 받는 사람 · 주소 · 첨부를 한 번에 보여 주고, 보낸 뒤에는 기록을 남깁니다 */
-  const monthSent = sent[month] || {};
+  const monthSent = S.send;
   monthSentRef.current = monthSent;
   const why = (n) => {
     const pp = payees[n] || {};
@@ -7320,30 +7521,48 @@ ${list.map(page).join('\n')}
     const r = rows.find((x) => x.n === n); if (r && r.pay <= 0) return '이번 달 지급액 0원 이하 — 보내지 않음';   // 서버도 건너뜀 (12/19)
     return '';
   };
-  const monthLocked = Object.keys(monthSent).length > 0;   // 한 번이라도 보낸 달 = 이미 확정
-  const [sendConfirm, setSendConfirm] = useState(false);
   const openSend = (who) => {
-    setSendConfirm(false); const pick = {};
+    if (!conf) { setView('confirm'); adToast(`${mLabel}을 먼저 확정해 주세요 — 확정하면 명세서가 발행됩니다`); return; }
+    const pick = {};
     rows.forEach((r) => { pick[r.n] = !why(r.n) && (who === 'all' ? !(monthSent[r.n] && monthSent[r.n].st === 'ok') : r.n === who); });
     setSendPick(pick); setSendOpen(who);
   };
   const picked = rows.filter((r) => sendPick[r.n] && !why(r.n));
-  const doSend = () => {
+  const sendTo = (list, done) => {
     setSending(true);
     setTimeout(() => {
-      const d = adNow(); const at = `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      const next = { ...monthSent }; let bad = 0;
-      picked.forEach((r) => {
-        const to = payees[r.n].mail; const ok = mailOk(to) && !/\.con$/i.test(to);
-        if (!ok) bad += 1;
-        next[r.n] = { st: ok ? 'ok' : 'fail', at, to, why: ok ? '' : '받는 메일 서버를 찾을 수 없음 — 주소를 확인하세요',
-          files: [`${fnStmt(r.n)}.pdf`].concat(withXls ? [`${fnXls(r.n)}.xlsx`] : []) };
+      let bad = 0;
+      list.forEach((r) => {
+        const to = payees[r.n].mail; const ok = mailOk(to) && !/\.con$/i.test(to); if (!ok) bad += 1;
+        S.send[r.n] = { st: ok ? 'ok' : 'fail', at: stamp(), to, why: ok ? '' : '받는 메일 서버를 찾을 수 없음 — 주소를 확인하세요', files: [`${fnStmt(r.n)}.pdf`] };
       });
-      setSent({ ...sent, [month]: next }); setSending(false); setSendOpen(null);
-      adToast(bad ? `${picked.length - bad}명에게 보냈습니다 · ${bad}명은 실패 — 아래 발송 기록에서 다시 보내세요`
-        : `${picked.length}명에게 ${mLabel} 명세서를 보냈습니다`);
+      setSending(false); refresh(); if (done) done();
+      adToast(bad ? `${list.length - bad}명에게 보냈습니다 · ${bad}명은 실패했습니다` : `${list.length}명에게 ${mLabel} 명세서를 보냈습니다`);
     }, 900);
   };
+  const doSend = () => sendTo(picked, () => { setSendOpen(null); setView('mail'); });   /* 실패 · 연락처 없는 분이 남았는지 보이게 메일 단계에 머뭅니다 */
+  const mailOf = (r) => statementMail(ROY_TPL, { name: r.n, month, pay: r.pay, no: royNo(month, r.n), gross: r.gross, carryIn: r.carryIn, carryFrom: r.carryFrom, locked: !(payees[r.n] || {}).biz });
+  /* ── 한 달의 순서 — 점검 → 확정 · 발행 → 메일 → 지급 표시 (12/23) ── */
+  const due = rows.filter((r) => r.pay > 0);
+  const lack = due.filter((r) => payeeState(payees[r.n] || {}) === '연락처 필요' && !(monthSent[r.n] && monthSent[r.n].st === 'ok'));
+  const failed = due.filter((r) => monthSent[r.n] && monthSent[r.n].st === 'fail');
+  const ready = due.filter((r) => !why(r.n) && !monthSent[r.n]);
+  const sentN = due.filter((r) => monthSent[r.n] && monthSent[r.n].st === 'ok').length;
+  const unpaid = due.filter((r) => !S.paid[r.n]);
+  const cur = !conf ? (noRights.length ? 'check' : 'confirm') : (ready.length || failed.length) ? 'mail' : unpaid.length ? 'pay' : 'done';
+  const step = view || cur;
+  const doConfirm = () => {
+    royConfirm(month, stamp()); setAsk(false); setView(null); refresh();
+    adToast(`${mLabel}을 확정하고 명세서 ${rows.length}장을 발행했습니다`);
+  };
+  const markPaid = (list) => { list.forEach((r) => { S.paid[r.n] = payDay; }); setView(null); refresh(); adToast(`${list.length}명을 ${payDay}에 지급한 것으로 표시했습니다`); };
+  const saveAdj = () => {
+    const amt = Number(adj.amt) * (adj.sign === '-' ? -1 : 1); const txt = adj.why.trim();
+    if (!amt) { adToast('금액을 적어 주세요'); return; } if (txt.length < 2) { adToast('사유를 적어 주세요 — 명세서에 그대로 찍힙니다'); return; }
+    const to = adj.to; royOf(to).adj.push({ n: adj.n, amt, why: txt, by: '김담당', at: stamp() }); payLog(adj.n, `${to} 조정 ${amt > 0 ? '+' : ''}${won(amt)} — ${txt}`); setAdj(null); refresh();
+    adToast(`${adj.n} 님 ${Number(to.slice(5))}월 정산에 ${amt > 0 ? '+' : ''}${won(amt)}을 넣었습니다`);
+  };
+  const openAdj = (n) => setAdj({ n, sign: '+', amt: '', why: '', to: [...ROY_MONTHS].reverse().find((m) => !royOf(m).conf) || ROY_CUR });
   const openPe = (n, focus) => {
     if (!n) { setPe({ mode: 'new', n0: '', n: '', mail: '', birth: '', memo: '', st: 'ok', into: '', biz: false }); return; }
     const pp = payees[n]; setPe({ mode: 'edit', n0: n, n, mail: pp.mail, birth: '', memo: pp.memo || '', st: pp.st || 'ok', into: '', focus, biz: !!pp.biz });
@@ -7355,9 +7574,15 @@ ${list.map(page).join('\n')}
     if (pe.birth && !/^\d{6}$/.test(pe.birth)) { adToast('생년월일은 숫자 6자리로 적어 주세요 (예: 800101)'); return; }
     if (pe.mode === 'new') {
       if (Object.keys(payees).map(payKey).includes(payKey(n))) { adToast(`‘${n}’ 님은 이미 있습니다 — 목록에서 수정해 주세요`); return; }
-      ROY_PAYEES[n] = { mail, birth: !!pe.birth, biz: !!pe.biz, st: 'ok', memo: pe.memo.trim(), src: '직접 추가' };
+      payAdd(n, { mail, birth: !!pe.birth, biz: !!pe.biz, memo: pe.memo.trim(), src: '직접 추가' });
       payLog(n, '직접 추가'); payBump(); setPe(null);
       adToast(`${n} 님을 추가했습니다${mail && (pe.birth || pe.biz) ? '' : ' — 연락처를 채우면 메일로 보낼 수 있습니다'}`); return;
+    }
+    if (n !== pe.n0) {   /* 이름 고치기 — 맡은 곡도 함께. 이미 발행한 명세서는 그때 이름 그대로 */
+      if (Object.keys(payees).some((k) => k !== pe.n0 && payKey(k) === payKey(n))) { adToast(`‘${n}’ 님이 이미 있습니다 — 같은 분이면 합치기를 써 주세요`); return; }
+      ROY_PAYEES[n] = ROY_PAYEES[pe.n0]; delete ROY_PAYEES[pe.n0]; Object.values(RIGHTS).forEach((l) => l.forEach((r) => { if (r.n === pe.n0) r.n = n; }));
+      Object.values(ROY_STATE).forEach((x) => { ['send', 'paid', 'ver'].forEach((k) => { if (x[k][pe.n0] != null) { x[k][n] = x[k][pe.n0]; delete x[k][pe.n0]; } }); x.adj.forEach((q) => { if (q.n === pe.n0) q.n = n; }); if (x.snap) x.snap.rows.forEach((r) => { if (r.n === pe.n0) r.n = n; }); });
+      Object.values(ROY_CARRY).forEach((x) => { if (x[pe.n0]) { x[n] = x[pe.n0]; delete x[pe.n0]; } }); payLog(n, `이름 ${pe.n0} → ${n}`); pe.n0 = n; if (mail === ROY_PAYEES[n].mail && !pe.birth) { payBump(); setPe(null); adToast(`이름을 ${n}(으)로 고쳤습니다`); return; }
     }
     const pp = ROY_PAYEES[pe.n0]; const ch = [];
     if (mail !== pp.mail) ch.push(`이메일 ${pp.mail || '(없음)'} → ${mail || '(지움)'}`);
@@ -7378,7 +7603,6 @@ ${list.map(page).join('\n')}
     const a = ROY_PAYEES[from]; const b = ROY_PAYEES[to];
     if (!b.mail && a.mail) b.mail = a.mail; if (!b.birth && a.birth) b.birth = true;
     delete ROY_PAYEES[from];
-    Object.keys(sent).forEach((m) => { if (sent[m][from] && !sent[m][to]) sent[m][to] = sent[m][from]; if (sent[m]) delete sent[m][from]; });
     payLog(to, `‘${from}’과 합침 — 곡 ${songs.length}개를 옮김`); payBump(); setPe(null);
     adToast(`‘${from}’을(를) ‘${to}’ 님으로 합쳤습니다 — 곡 ${songs.length}개가 옮겨 갔습니다`);
   };
@@ -7386,7 +7610,10 @@ ${list.map(page).join('\n')}
     const n = pe.n0; const gone = ROY_PAYEES[n]; delete ROY_PAYEES[n]; payLog(n, '지움'); payBump(); setPe(null);
     adToast(`${n} 님을 지웠습니다`, { label: '되돌리기', run: () => { ROY_PAYEES[n] = gone; payLog(n, '되돌림'); payBump(); adToast('되돌렸습니다'); } });
   };
-  const paidEver = (n) => payeeSongs(n).length > 0 || Object.keys(sent).some((m) => sent[m][n]);
+  const paidEver = (n) => payeeSongs(n).length > 0 || Object.values(ROY_STATE).some((x) => x.snap && x.snap.rows.some((r) => r.n === n));
+  /* 지금까지 발행한 명세서 — 문의가 왔을 때 어느 달 것이 언제 나갔는지 봅니다 (서버 GET /payees/{id}/statements) */
+  const issuedOf = (n) => Object.keys(ROY_STATE).sort().reverse().filter((m) => ROY_STATE[m].snap && ROY_STATE[m].snap.rows.some((r) => r.n === n))
+    .map((m) => ({ m, no: royNo(m, n), pay: ROY_STATE[m].snap.rows.find((r) => r.n === n).pay, sent: (ROY_STATE[m].send[n] || {}), paid: ROY_STATE[m].paid[n] }));
   /* 엑셀(CSV)로 한 번에 — 이름 · 이메일 · 생년월일(6자리) · 메모. 있는 이름은 비어 있는 칸만 채우고, 없는 이름은 새로 넣습니다 */
   const bulkRows = (text) => {
     const lines = String(text).replace(/^﻿/, '').split(/\r?\n/).map((l) => l.split(',').map((c) => c.replace(/^"|"$/g, '').trim()));
@@ -7403,7 +7630,7 @@ ${list.map(page).join('\n')}
         if (memo && !pp.memo) { pp.memo = memo; ch = true; }
         if (ch) upd += 1;
       } else {
-        ROY_PAYEES[n] = { mail, birth: !!birth, st: 'ok', memo, src: '엑셀' }; payLog(n, '엑셀로 추가'); add += 1;
+        payAdd(n, { mail, birth: !!birth, memo, src: '엑셀' }); payLog(n, '엑셀로 추가'); add += 1;
       }
     });
     payBump();
@@ -7435,64 +7662,182 @@ ${list.map(page).join('\n')}
       </div>
 
       {tab === 'month' && (<>
-      <AdNote page>
-        <Coins size={14} />
-        <span>
-          <b>따로 적어 두실 것이 없습니다.</b> 고객이 악보를 받을 때마다 <b>어느 곡이 몇 부</b> 나갔는지가 기록으로 남고,
-          그 기록을 곡별 권리자 지분(악보 등록 &gt; 권리자)으로 나눈 것이 아래 표입니다.
-          구매자가 누구인지는 집계에 들어가지 않으므로, <b>개인정보를 따로 지우실 필요도 없습니다.</b>
-        </span>
-      </AdNote>
-
       <div className="ad-roy-top">
-        <div className="ad-seg">
-          {ROY_MONTHS.map((m) => (
-            <button key={m} data-on={month === m ? '1' : '0'} onClick={() => { setMonth(m); setOpen(null); }}>
-              {Number(m.slice(5)) }월
-            </button>
-          ))}
-        </div>
-        <div className="ad-roy-acts">
-          <button className="ad-bt" onClick={csv}>
-            <Download size={13} /> 엑셀 다운로드
-          </button>
-          <button className="ad-bt" onClick={statement} disabled={!!pdfBusy}>
-            <FileText size={13} /> {pdfBusy === 'all' ? 'PDF 만드는 중…' : '지급 명세서 PDF'}
-          </button>
-          <button className="ad-bt" onClick={zipAll} disabled={!!pdfBusy} title="사람마다 명세서 PDF와 정산 내역을 따로 만들어 ZIP 하나로 묶습니다">
-            <Archive size={13} /> {pdfBusy === 'zip' ? 'ZIP 만드는 중…' : '사람별 파일 (ZIP)'}
-          </button>
-          <button className="ad-bt ad-bt-p" onClick={() => openSend('all')}>
-            <Mail size={13} /> 메일로 보내기
-          </button>
+        <div className="ad-seg ad-roy-ms">
+          {ROY_MONTHS.map((m) => { const q = royOf(m); const d = royCalc(m).rows.filter((r) => r.pay > 0); return (
+            <button key={m} data-on={month === m ? '1' : '0'} onClick={() => { setMonth(m); setOpen(null); setView(null); setAsk(false); setFlt('all'); }}>
+              {Number(m.slice(5))}월 <em>{!q.conf ? '확정 전' : d.every((r) => q.paid[r.n]) ? '마침' : '진행 중'}</em>
+            </button>); })}
+          <span className="ad-roy-mnow" title="그달이 끝나야 확정할 수 있습니다">{Number(ROY_CUR.slice(5))}월은 집계 중 · {Number(royNext(ROY_CUR).slice(5))}월 1일부터 확정</span>
         </div>
       </div>
+      <section className="ad-flow" data-step={step}>
+        <div className="ad-flow-h">
+          <div><span>{mLabel} 저작권료</span><b>{won(totalPay)}</b></div>
+          <p>{calc.songs}곡 {totalCopies.toLocaleString()}부 판매 · 받는 분 {due.length}명{rows.length > due.length ? ` · 지급 0원 ${rows.length - due.length}명` : ''}</p>
+          <div className="ad-flow-f">
+            <button className="ad-bt" aria-expanded={files} onClick={() => setFiles(!files)}><Download size={14} /> {pdfBusy ? '파일 만드는 중…' : '파일 다운로드'} <ChevronDown size={13} /></button>
+            {files && <div className="ad-flow-m" onClick={() => setFiles(false)}>
+              <button onClick={csv}><b>전체 정산표 엑셀</b><span>회사 보관용 · 곡별 내역 포함</span></button>
+              <button onClick={statement} disabled={!!pdfBusy}><b>명세서 전체 PDF</b><span>한 파일로 묶음 · 암호 없음</span></button>
+              <button onClick={zipAll} disabled={!!pdfBusy}><b>사람별 파일 ZIP</b><span>한 분씩 따로 전달할 때 · 명세서마다 암호</span></button>
+            </div>}
+          </div>
+        </div>
+        <ol className="ad-flow-s">
+          {[['check', '점검', noRights.length ? `고칠 곳 ${noRights.length}` : '이상 없음', !noRights.length], ['confirm', '확정 · 발행', conf ? `명세서 ${rows.length}장` : '확정 전', !!conf],
+            ['mail', '메일', conf ? `${sentN} / ${due.length}명` : '', !!conf && sentN === due.length], ['pay', '지급', conf ? `${due.length - unpaid.length} / ${due.length}명` : '', !!conf && !unpaid.length]].map(([k, n, m, ok]) => (
+            <li key={k} data-ok={ok ? '1' : '0'} data-cur={cur === k ? '1' : '0'}><button data-on={step === k ? '1' : '0'} aria-current={step === k ? 'step' : undefined} disabled={!conf && (k === 'mail' || k === 'pay')} onClick={() => { setView(k); setAsk(false); }}>
+              <i>{ok ? <Check size={13} /> : null}</i><b>{n}</b><span>{m}</span></button></li>))}
+        </ol>
+        <div className="ad-flow-b">
+          {step === 'check' && (<>
+            {noRights.map((c) => <RoyRights key={c} code={c} copies={sales[c]} payees={payees} onDone={refresh} />)}
+            {lack.length > 0 && <><h4>메일을 받을 수 없는 분 {lack.length}명 <small>{conf ? '채우면 바로 보낼 수 있습니다' : '나중에 채우셔도 확정할 수 있습니다'}</small></h4>{lack.map((r) => <RoyContact key={r.n} r={r} pp={payees[r.n]} onDone={refresh} />)}</>}
+            {!noRights.length && !lack.length && <p className="ad-flow-ok"><Check size={16} /> 팔린 곡마다 권리자가 있고, 받는 분 모두 연락처가 있습니다</p>}
+            {!conf && <div className="ad-flow-a"><button className="ad-bt ad-bt-p ad-bt-l" disabled={!!noRights.length} onClick={() => setView('confirm')}>금액 확인하러 가기</button>{noRights.length > 0 && <span>권리자가 없는 곡을 먼저 정리해 주세요</span>}</div>}
+          </>)}
+          {step === 'confirm' && !conf && (<>
+            <dl className="ad-flow-d">
+              <div><dt>곡별 계산액</dt><dd>{won(rows.reduce((t, r) => t + r.songs.reduce((q, x) => q + x.pay, 0), 0))}</dd></div>
+              {rows.some((r) => r.adj.length) && <div><dt>금액 조정</dt><dd>{won(rows.reduce((t, r) => t + r.adj.reduce((q, x) => q + x.amt, 0), 0))}</dd></div>}
+              {rows.some((r) => r.carryIn < 0) && <div><dt>지난달에서 넘어온 차감</dt><dd>{won(rows.reduce((t, r) => t + r.carryIn, 0))}</dd></div>}
+              <div className="is-sum"><dt>지급 합계</dt><dd>{won(totalPay)}</dd></div>
+            </dl>
+            <p>확정하면 {mLabel} 금액은 더 바뀌지 않고, 권리자마다 명세서가 번호와 함께 발행됩니다. 뒤늦은 환불이나 고칠 금액은 다음 달 정산에 들어갑니다.</p>
+            {noRights.length > 0 ? <div className="ad-flow-a"><button className="ad-bt ad-bt-p ad-bt-l" onClick={() => setView('check')}>권리자 없는 곡 {noRights.length}곡 정리하기</button></div>
+              : !ask ? <div className="ad-flow-a"><button className="ad-bt ad-bt-p ad-bt-l" onClick={() => setAsk(true)}>{Number(month.slice(5))}월 확정하고 명세서 {rows.length}장 발행</button></div>
+              : <div className="ad-flow-a is-ask"><b>{won(totalPay)}으로 확정할까요? 되돌릴 수 없습니다.</b><button className="ad-bt ad-bt-l" onClick={() => setAsk(false)}>아직 아니요</button><button className="ad-bt ad-bt-p ad-bt-l" onClick={doConfirm}>확정합니다</button></div>}
+          </>)}
+          {step === 'confirm' && conf && <><p className="ad-flow-ok"><Check size={16} /> {conf.at}에 확정했습니다 · 명세서 {rows.length}장 발행</p><p>금액이 틀렸다면 아래 표에서 그분을 눌러 「금액 조정」을 해 주세요. 다음 정산에 더하거나 뺍니다.</p></>}
+          {step === 'mail' && (<>
+            {ready.length > 0 && <><p>권리자 한 분께 한 통씩, 자기 명세서만 붙여 보냅니다. 보내는 주소는 {BIZ.mail}입니다.</p>
+              <div className="ad-flow-a"><button className="ad-bt ad-bt-p ad-bt-l" onClick={() => openSend('all')}><Mail size={15} /> {ready.length}명에게 보내기</button>
+                <button className="ad-bt ad-bt-l" onClick={() => adToast(`${ADMIN_ID}로 ${ready[0].n} 님 명세서를 시험으로 보냈습니다`)}>나에게 먼저 보내 보기</button>
+                <button className="ad-link-bt" onClick={() => setTpl({ ...ROY_TPL })}>메일 문구 고치기</button></div></>}
+            {failed.length > 0 && <><h4>보내지 못한 분 {failed.length}명 <small>주소를 고치면 그분께만 다시 보냅니다</small></h4>{failed.map((r) => <RoyContact key={r.n} r={r} pp={payees[r.n]} fail={monthSent[r.n].why} busy={sending} onDone={() => { refresh(); sendTo([r], () => setView('mail')); }} />)}</>}
+            {lack.length > 0 && <><h4>연락처가 없는 분 {lack.length}명 <small>채우면 바로 보낼 수 있습니다</small></h4>{lack.map((r) => <RoyContact key={r.n} r={r} pp={payees[r.n]} onDone={refresh} />)}</>}
+            {!ready.length && !failed.length && sentN > 0 && <><p className="ad-flow-ok" style={{ marginTop: lack.length ? 22 : 0 }}><Check size={16} /> {sentN}명에게 보냈습니다</p>{unpaid.length > 0 && <div className="ad-flow-a"><button className="ad-bt ad-bt-p ad-bt-l" onClick={() => setView('pay')}>지급 표시하러 가기</button></div>}</>}
+          </>)}
+          {step === 'pay' && (unpaid.length ? <>
+            <p>은행에서 이체하신 뒤 날짜를 남겨 주세요. 이 버튼으로 돈이 나가지는 않습니다.</p>
+            <div className="ad-flow-a"><label className="ad-flow-day">이체한 날 <input className="ad-in" type="date" value={payDay} max={(() => { const d = adNow(); return `${d.getFullYear()}-${AD_P2(d.getMonth() + 1)}-${AD_P2(d.getDate())}`; })()} onChange={(e) => setPayDay(e.target.value)} /></label>
+              <button className="ad-bt ad-bt-p ad-bt-l" disabled={!payDay} onClick={() => markPaid(unpaid)}>{unpaid.length}명 {won(unpaid.reduce((t, r) => t + r.pay, 0))} 지급했습니다</button></div>
+          </> : <p className="ad-flow-ok"><Check size={16} /> {due.length}명에게 모두 지급했습니다</p>)}
+          {step === 'done' && <p className="ad-flow-ok"><Check size={16} /> {mLabel} 정산을 모두 마쳤습니다{lack.length ? ` — 메일을 못 받은 분 ${lack.length}명은 「메일」에서 확인해 주세요` : ''}</p>}
+        </div>
+      </section>
 
-      <div className="ad-cards">
-        <div className="ad-card">
-          <span className="ad-card-n">판매 부수</span>
-          <span className="ad-card-p">{Number(month.slice(5))}월 · 곡 {Object.keys(sales).length}곡</span>
-          <b>{totalCopies.toLocaleString()}부</b>
-          <span className="ad-card-b">발급 기록에서 자동 집계</span>
+      <div className="ad-panel">
+        <div className="ad-ph">
+          <div><b>권리자별 지급액</b><span>줄을 누르면 곡별 내역과 파일이 나옵니다</span></div>
+          <div className="ad-seg ad-roy-flt">{[['all', '전체', rows.length], ['lack', '연락처 필요', lack.length], ['fail', '메일 실패', failed.length], ['unpaid', '지급 전', conf ? unpaid.length : 0]].filter(([k, , n]) => k === 'all' || n).map(([k, lb, n]) => (
+            <button key={k} data-on={flt === k ? '1' : '0'} onClick={() => setFlt(k)}>{lb} {n}</button>))}</div>
         </div>
-        <div className="ad-card">
-          <span className="ad-card-n">역할별 요율</span>
-          <span className="ad-card-p">판매액 기준</span>
-          <b style={{ fontSize: 19 }}>작곡 {ROLE_RATE['작곡']}% · 편곡 {ROLE_RATE['편곡']}%</b>
-          <span className="ad-card-b">곡마다 다르게 둘 수 있습니다</span>
-        </div>
-        <div className="ad-card">
-          <span className="ad-card-n">지급 대상</span>
-          <span className="ad-card-p">작곡 · 작사 · 편곡</span>
-          <b>{rows.length}명</b>
-          <span className="ad-card-b">곡마다 지분대로 나눔</span>
-        </div>
-        <div className="ad-card" style={{ borderColor: 'var(--pt)', background: 'var(--tint)' }}>
-          <span className="ad-card-n">저작권료 합계</span>
-          <span className="ad-card-p">{Number(month.slice(5))}월분</span>
-          <b style={{ color: 'var(--pt)' }}>{won(totalPay)}</b>
-          <span className="ad-card-b">명세서를 만들면 확정됩니다</span>
-        </div>
+        <table className="ad-tbl ad-roy-t">
+          <thead>
+            <tr>
+              {[['n', '권리자', 170, ''], ['copies', '판매', 110, 'r'], ['pay', '지급액', 170, 'r'],
+                ['mail', '메일', 120, 'c'], ['paid', '지급', 110, 'c']].map(([k, lb, w, cl]) => (
+                <th key={k} className={cl} style={{ width: w }} data-sort={k}
+                  data-on={sort.k === k ? '1' : '0'} onClick={() => hit(k)}
+                  title={`${lb} 기준으로 정렬`}>
+                  {lb}<i>{sort.k === k ? (sort.up ? '▲' : '▼') : '▾'}</i>
+                </th>
+              ))}
+              <th style={{ width: 40 }} />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.filter((r) => ({ all: true, lack: lack.includes(r), fail: failed.includes(r), unpaid: unpaid.includes(r) })[flt]).map((r) => (
+              <React.Fragment key={r.n}>
+                <tr className="ad-roy-r" onClick={() => setOpen(open === r.n ? null : r.n)}>
+                  <td><b>{r.n}</b>{(payees[r.n] || {}).biz && <span className="ad-roy-biz" title="법인 · 단체 — 명세서 PDF에 여는 암호를 걸지 않습니다">법인 · 암호 없음</span>}<small className="ad-roy-role">{[...r.roles].filter((x, i, a) => !a.some((y) => y !== x && y.includes(x))).join(' · ') || '조정'}</small></td>
+                  <td className="r">{r.songs.length}곡 {r.copies.toLocaleString()}부</td>
+                  <td className="r"><b>{won(r.pay)}</b>
+                    {r.adj.length > 0 && <small className="ad-roy-carry" title={r.adj.map((x) => x.why).join(' / ')}>조정 {won(r.adj.reduce((q, x) => q + x.amt, 0))} 포함</small>}
+                    {r.carryIn < 0 && <small className="ad-roy-carry" title={`이번 달 계산액 ${won(r.gross)}에서 ${r.carryFrom}부터 남은 금액을 뺐습니다`}>{Number(r.carryFrom.slice(5))}월에 남은 {won(r.carryIn)} 차감</small>}
+                    {r.carryOut < 0 && <small className="ad-roy-carry is-out" title="이번 달은 지급하지 않고, 이 금액을 다음 수익 달에서 뺍니다">다음 달로 이월 {won(r.carryOut)}</small>}</td>
+                  <td className="c">{r.pay > 0 ? stChip(r.n) : <span className="ad-hide">—</span>}</td>
+                  <td className="c">{S.paid[r.n] ? <span className="ad-st" data-s="보냄">{Number(S.paid[r.n].slice(5, 7))}.{Number(S.paid[r.n].slice(8))}</span> : <span className="ad-hide">{conf && r.pay > 0 ? '지급 전' : '—'}</span>}</td>
+                  <td className="c">{open === r.n ? <ChevronUp size={13} /> : <ChevronDown size={13} />}</td>
+                </tr>
+                {open === r.n && (
+                  <tr className="ad-roy-d">
+                    <td colSpan={6}>
+                      <div className="ad-roy-one">
+                        <span><b>{conf ? `명세서 ${royNo(month, r.n)}` : '확정 전'}</b> · {payees[r.n] && payees[r.n].mail ? payees[r.n].mail : '이메일 없음'}</span>
+                        <button className="ad-bt ad-bt-sm" onClick={() => onePerson(r, 'stmt')} disabled={!!pdfBusy}><FileText size={12} /> {pdfBusy === r.n ? '만드는 중…' : conf ? '명세서 PDF' : '명세서 미리보기'}</button>
+                        <button className="ad-bt ad-bt-sm" onClick={() => onePerson(r, 'xls')}><Download size={12} /> 엑셀</button>
+                        <button className="ad-bt ad-bt-sm" onClick={() => openAdj(r.n)}><Plus size={12} /> 금액 조정</button>
+                        {conf && <button className="ad-bt ad-bt-sm" onClick={() => { S.ver[r.n] += 1; refresh(); adToast(`${r.n} 님 명세서를 다시 발행했습니다 — 새 번호 ${royNo(month, r.n)}. 금액은 그대로입니다`); }}><RotateCcw size={12} /> 다시 발행</button>}
+                        {S.paid[r.n] && <button className="ad-bt ad-bt-sm" onClick={() => { delete S.paid[r.n]; refresh(); adToast(`${r.n} 님 지급 표시를 지웠습니다`); }}>지급 표시 지우기</button>}
+                        <button className="ad-bt ad-bt-sm" disabled={!!why(r.n) || !conf} title={why(r.n) || ''} onClick={() => openSend(r.n)}>
+                          <Mail size={12} /> {monthSent[r.n] ? '이 분께 다시 보내기' : '이 분께만 보내기'}</button>
+                      </div>
+                      <table className="ad-tbl ad-tbl-in">
+                        <thead><tr><th style={{ width: 96 }}>코드</th><th>곡명</th>
+                          <th style={{ width: 90 }}>역할</th><th className="r" style={{ width: 70 }}>요율</th>
+                          <th className="r" style={{ width: 80 }}>부수</th>
+                          <th className="r" style={{ width: 100 }}>판매액</th>
+                          <th className="r" style={{ width: 110 }}>지급액</th></tr></thead>
+                        <tbody>
+                          {r.songs.sort((a, b) => b.pay - a.pay).map((x) => {
+                            const bs = ROY_BUYERS[x.code];
+                            const k2 = r.n + x.code + x.role;
+                            return (
+                              <React.Fragment key={k2}>
+                                <tr data-has={bs ? '1' : '0'}
+                                  className={bs ? 'ad-roy-s' : undefined}
+                                  onClick={bs ? () => setSong(song === k2 ? null : k2) : undefined}>
+                                  <td className="ad-code">{x.code}</td>
+                                  <td>{x.t}{bs && <span className="ad-roy-more">
+                                    {song === k2 ? '구매 내역 닫기' : `구매 내역 ${bs.length}건`}</span>}</td>
+                                  <td>{x.role}</td>
+                                  <td className="r">{x.rate}%</td>
+                                  <td className="r">{x.copies}부</td>
+                                  <td className="r">{won(x.copies * priceOf(x.code))}</td>
+                                  <td className="r">{won(x.pay)}</td>
+                                </tr>
+                                {bs && song === k2 && (
+                                  <tr><td colSpan={7} style={{ background: '#fff', padding: 0 }}>
+                                    <table className="ad-tbl ad-tbl-in">
+                                      <thead><tr>
+                                        <th style={{ width: 120 }}>주문번호</th>
+                                        <th style={{ width: 60 }}>날짜</th>
+                                        <th style={{ width: 90 }}>구매자</th>
+                                        <th>이메일</th>
+                                        <th className="r" style={{ width: 70 }}>부수</th>
+                                      </tr></thead>
+                                      <tbody>
+                                        {bs.map((bb) => (
+                                          <tr key={bb.no}>
+                                            <td className="ad-code">{bb.no}</td>
+                                            <td>{bb.at}</td>
+                                            {buyerLv === 'none'
+                                              ? <td colSpan={2}><em className="ad-hide">넣지 않음 — 위에서 범위를 바꾸시면 보입니다</em></td>
+                                              : bb.share
+                                              ? <><td>{rName(bb.who)}</td><td className="ad-code">{rMail(bb.mail)}</td></>
+                                              : <td colSpan={2}><em className="ad-hide">동의하지 않음 — 제공할 수 없습니다</em></td>}
+                                            <td className="r">{bb.qty}부</td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </td></tr>
+                                )}
+                              </React.Fragment>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       <AdFold title="명세서에 넣을 범위" init={buyerLv === 'full'}
@@ -7612,119 +7957,14 @@ ${list.map(page).join('\n')}
 
       </AdFold>
 
-      <div className="ad-panel">
-        <div className="ad-ph">
-          <div><b>권리자별 지급액</b><span>칸 이름을 누르면 그 기준으로 정렬됩니다 · 줄을 누르면 곡별 내역</span></div>
-        </div>
-        <table className="ad-tbl">
-          <thead>
-            <tr>
-              {[['n', '권리자', 130, ''], ['role', '역할', 150, ''], ['songs', '곡', 80, 'c'],
-                ['copies', '판매 부수', 110, 'r'], ['pay', '지급액', 140, 'r'], ['mail', '명세서 메일', 120, 'c']].map(([k, lb, w, cl]) => (
-                <th key={k} className={cl} style={{ width: w }} data-sort={k}
-                  data-on={sort.k === k ? '1' : '0'} onClick={() => hit(k)}
-                  title={`${lb} 기준으로 정렬`}>
-                  {lb}<i>{sort.k === k ? (sort.up ? '▲' : '▼') : '▾'}</i>
-                </th>
-              ))}
-              <th style={{ width: 40 }} />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <React.Fragment key={r.n}>
-                <tr className="ad-roy-r" onClick={() => setOpen(open === r.n ? null : r.n)}>
-                  <td><b>{r.n}</b>{(payees[r.n] || {}).biz && <span className="ad-roy-biz" title="법인 · 단체 — 명세서 PDF에 여는 암호를 걸지 않습니다">법인 · 암호 없음</span>}</td>
-                  <td>{[...r.roles].filter((x, i, a) => !a.some((y) => y !== x && y.includes(x))).join(' · ')}</td>
-                  <td className="c">{r.songs.length}</td>
-                  <td className="r">{r.copies.toLocaleString()}부</td>
-                  <td className="r"><b>{won(r.pay)}</b>
-                    {r.carryIn < 0 && <small className="ad-roy-carry" title={`이번 달 계산액 ${won(r.gross)}에서 ${r.carryFrom}부터 남은 금액을 뺐습니다`}>이월 {won(r.carryIn)} 차감 · {r.carryFrom}부터</small>}
-                    {r.carryOut < 0 && <small className="ad-roy-carry is-out" title="이번 달은 지급하지 않고, 이 금액을 다음 수익 달에서 뺍니다">다음 달로 이월 {won(r.carryOut)}</small>}</td>
-                  <td className="c">{stChip(r.n)}</td>
-                  <td className="c">{open === r.n ? <ChevronUp size={13} /> : <ChevronDown size={13} />}</td>
-                </tr>
-                {open === r.n && (
-                  <tr className="ad-roy-d">
-                    <td colSpan={7}>
-                      <div className="ad-roy-one">
-                        <span><b>{r.n}</b> 님 파일 · {payees[r.n] && payees[r.n].mail ? payees[r.n].mail : '이메일 없음'}</span>
-                        <button className="ad-bt ad-bt-sm" onClick={() => onePerson(r, 'stmt')} disabled={!!pdfBusy}><FileText size={12} /> {pdfBusy === r.n ? '만드는 중…' : '명세서 PDF'}</button>
-                        <button className="ad-bt ad-bt-sm" onClick={() => onePerson(r, 'xls')}><Download size={12} /> 엑셀</button>
-                        <button className="ad-bt ad-bt-sm" disabled={!!why(r.n)} title={why(r.n) || ''} onClick={() => openSend(r.n)}>
-                          <Mail size={12} /> {monthSent[r.n] ? '이 분께 다시 보내기' : '이 분께만 보내기'}</button>
-                      </div>
-                      <table className="ad-tbl ad-tbl-in">
-                        <thead><tr><th style={{ width: 96 }}>코드</th><th>곡명</th>
-                          <th style={{ width: 90 }}>역할</th><th className="r" style={{ width: 70 }}>요율</th>
-                          <th className="r" style={{ width: 80 }}>부수</th>
-                          <th className="r" style={{ width: 100 }}>판매액</th>
-                          <th className="r" style={{ width: 110 }}>지급액</th></tr></thead>
-                        <tbody>
-                          {r.songs.sort((a, b) => b.pay - a.pay).map((x) => {
-                            const bs = ROY_BUYERS[x.code];
-                            const k2 = r.n + x.code + x.role;
-                            return (
-                              <React.Fragment key={k2}>
-                                <tr data-has={bs ? '1' : '0'}
-                                  className={bs ? 'ad-roy-s' : undefined}
-                                  onClick={bs ? () => setSong(song === k2 ? null : k2) : undefined}>
-                                  <td className="ad-code">{x.code}</td>
-                                  <td>{x.t}{bs && <span className="ad-roy-more">
-                                    {song === k2 ? '구매 내역 닫기' : `구매 내역 ${bs.length}건`}</span>}</td>
-                                  <td>{x.role}</td>
-                                  <td className="r">{x.rate}%</td>
-                                  <td className="r">{x.copies}부</td>
-                                  <td className="r">{won(x.copies * priceOf(x.code))}</td>
-                                  <td className="r">{won(x.pay)}</td>
-                                </tr>
-                                {bs && song === k2 && (
-                                  <tr><td colSpan={7} style={{ background: '#fff', padding: 0 }}>
-                                    <table className="ad-tbl ad-tbl-in">
-                                      <thead><tr>
-                                        <th style={{ width: 120 }}>주문번호</th>
-                                        <th style={{ width: 60 }}>날짜</th>
-                                        <th style={{ width: 90 }}>구매자</th>
-                                        <th>이메일</th>
-                                        <th className="r" style={{ width: 70 }}>부수</th>
-                                      </tr></thead>
-                                      <tbody>
-                                        {bs.map((bb) => (
-                                          <tr key={bb.no}>
-                                            <td className="ad-code">{bb.no}</td>
-                                            <td>{bb.at}</td>
-                                            {buyerLv === 'none'
-                                              ? <td colSpan={2}><em className="ad-hide">넣지 않음 — 위에서 범위를 바꾸시면 보입니다</em></td>
-                                              : bb.share
-                                              ? <><td>{rName(bb.who)}</td><td className="ad-code">{rMail(bb.mail)}</td></>
-                                              : <td colSpan={2}><em className="ad-hide">동의하지 않음 — 제공할 수 없습니다</em></td>}
-                                            <td className="r">{bb.qty}부</td>
-                                          </tr>
-                                        ))}
-                                      </tbody>
-                                    </table>
-                                  </td></tr>
-                                )}
-                              </React.Fragment>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </td>
-                  </tr>
-                )}
-              </React.Fragment>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
       </>)}
 
+      {tab === 'log' && (
+        <div className="ad-roy-top"><div className="ad-seg ad-roy-ms">{ROY_MONTHS.map((m) => <button key={m} data-on={month === m ? '1' : '0'} onClick={() => { setMonth(m); setView(null); }}>{Number(m.slice(5))}월</button>)}</div></div>)}
       {tab === 'log' && sentList.length === 0 && (
         <div className="ad-empty-p">
           <b>{mLabel}에 보낸 메일이 아직 없습니다</b>
-          <span>‘이번 달 정산’ 탭에서 <b>메일로 보내기</b>를 누르면 여기에 받은 주소 · 첨부 · 결과가 남습니다.</span>
+          <span>‘이번 달 정산’에서 확정한 뒤 보내면 여기에 받은 주소 · 첨부 · 결과가 남습니다.</span>
           <button className="ad-bt ad-bt-p" onClick={() => setTab('month')}>이번 달 정산으로</button>
         </div>
       )}
@@ -7737,14 +7977,14 @@ ${list.map(page).join('\n')}
                 {' '}· 보낸 사람 {BIZ.mail}</span></div>
           </div>
           <table className="ad-tbl">
-            <thead><tr><th style={{ width: 100 }}>권리자</th><th>받은 주소</th><th>첨부</th>
+            <thead><tr><th style={{ width: 100 }}>권리자</th><th>받은 주소</th><th style={{ width: 150 }}>명세서 번호</th>
               <th style={{ width: 96 }}>보낸 때</th><th className="c" style={{ width: 80 }}>결과</th><th style={{ width: 120 }} /></tr></thead>
             <tbody>
               {sentList.map((r) => { const x = monthSent[r.n]; return (
                 <tr key={r.n}>
                   <td><b>{r.n}</b></td>
                   <td className="ad-code">{x.to}{x.st === 'fail' && <em className="ad-roy-why">{x.why}</em>}</td>
-                  <td className="ad-roy-files">{x.files.join(' · ')}</td>
+                  <td className="ad-code">{royNo(month, r.n)}</td>
                   <td>{x.at}</td>
                   <td className="c">{stChip(r.n)}</td>
                   <td className="r">
@@ -7822,9 +8062,9 @@ ${list.map(page).join('\n')}
             <button className="ad-bt ad-bt-p" onClick={savePe}><Check size={13} /> {pe.mode === 'new' ? '추가' : '저장'}</button>
           </>}>
           <div className="ad-row"><span className="ad-lb">이름</span>
-            {pe.mode === 'new'
-              ? <input className="ad-in" autoFocus value={pe.n} placeholder="예: 김하람" onChange={(e) => setPe({ ...pe, n: e.target.value })} />
-              : <div><b>{pe.n0}</b><em className="ad-hint">이름이 둘로 갈라졌으면 아래 ‘같은 사람 합치기’를 쓰세요</em></div>}</div>
+            {pe
+              ? <input className="ad-in" autoFocus={pe.mode === 'new'} value={pe.n} placeholder="예: 김하람" onChange={(e) => setPe({ ...pe, n: e.target.value })} />
+              : null}</div>
           <div className="ad-row"><span className="ad-lb">이메일</span>
             <input className="ad-in" autoFocus={pe.mode === 'edit'} value={pe.mail} placeholder="name@example.com" inputMode="email"
               onChange={(e) => setPe({ ...pe, mail: e.target.value })} /></div>
@@ -7848,6 +8088,8 @@ ${list.map(page).join('\n')}
                 </div>
                 <em className="ad-hint">계약이 끝났거나 지급을 멈춘 분. 지급 이력이 남아야 해서 지우지 않고 멈춥니다. 정산 표에는 그대로 나오고, 메일만 빠집니다.</em>
               </div></div>
+            {issuedOf(pe.n0).length > 0 && <><span className="ad-drw-sh">발행한 명세서</span>
+              <div className="ad-roy-iss">{issuedOf(pe.n0).map((x) => <p key={x.m}><b>{Number(x.m.slice(0, 4))}년 {Number(x.m.slice(5))}월</b><span className="ad-code">{x.no}</span><span>{won(x.pay)}</span><em>{x.sent.st === 'ok' ? `보냄 ${x.sent.at.split(' ')[0]}` : x.sent.st ? '실패' : '안 보냄'}{x.paid ? ` · 지급 ${Number(x.paid.slice(5, 7))}.${Number(x.paid.slice(8))}` : ''}</em></p>)}</div></>}
             <span className="ad-drw-sh">같은 사람 합치기</span>
             <div className="ad-roy-merge">
               <select className="ad-in" value={pe.into} onChange={(e) => setPe({ ...pe, into: e.target.value })}>
@@ -7865,6 +8107,27 @@ ${list.map(page).join('\n')}
         </AdDrawer>
       )}
 
+      {adj && (
+        <AdDrawer title={`${adj.n} 님 금액 조정`} sub={`${Number(adj.to.slice(0, 4))}년 ${Number(adj.to.slice(5))}월 정산에 들어갑니다${conf ? ' — 확정한 달은 고치지 않습니다' : ''}`} onClose={() => setAdj(null)}
+          foot={<><span className="ad-roy-cnt" /><button className="ad-bt" onClick={() => setAdj(null)}>취소</button><button className="ad-bt ad-bt-p" onClick={saveAdj}><Check size={13} /> 저장</button></>}>
+          <div className="ad-row"><span className="ad-lb">금액</span><div className="ad-roy-amt">
+            <div className="ad-seg">{[['+', '더하기'], ['-', '빼기']].map(([k, lb]) => <button key={k} data-on={adj.sign === k ? '1' : '0'} onClick={() => setAdj({ ...adj, sign: k })}>{lb}</button>)}</div>
+            <input className="ad-in" autoFocus inputMode="numeric" value={adj.amt ? Number(adj.amt).toLocaleString() : ''} placeholder="예: 12,000" onChange={(e) => setAdj({ ...adj, amt: e.target.value.replace(/\D/g, '').slice(0, 9) })} /><span>원</span></div></div>
+          <div className="ad-row"><span className="ad-lb">사유</span><div><textarea className="ad-in" rows={3} maxLength={200} value={adj.why} placeholder="예: 10월 요율을 5%로 잘못 적어 덜 지급한 금액" onChange={(e) => setAdj({ ...adj, why: e.target.value })} /><em className="ad-hint">이 문장이 권리자 명세서에 그대로 찍힙니다.</em></div></div>
+          {royOf(adj.to).adj.filter((x) => x.n === adj.n).length > 0 && <><span className="ad-drw-sh">이미 넣은 조정</span><div className="ad-roy-iss">{royOf(adj.to).adj.filter((x) => x.n === adj.n).map((x, i) => <p key={i}><b>{x.amt > 0 ? '+' : ''}{won(x.amt)}</b><span>{x.why}</span><button className="ad-link-bt" onClick={() => { const l = royOf(adj.to).adj; l.splice(l.indexOf(x), 1); refresh(); setAdj({ ...adj }); }}>지우기</button></p>)}</div></>}
+        </AdDrawer>
+      )}
+      {tpl && (() => { const bad = unknownVars(tpl.subject + tpl.body); const lost = !tpl.body.includes('{안내}'); const r = ready[0] || due[0] || rows[0]; const m = r && statementMail(tpl, { name: r.n, month, pay: r.pay, no: royNo(month, r.n), gross: r.gross, carryIn: r.carryIn, carryFrom: r.carryFrom, locked: true }); return (
+        <AdDrawer title="명세서 메일 문구" sub="다음에 보낼 때도 이 문구를 씁니다" onClose={() => setTpl(null)}
+          foot={<><button className="ad-link-bt" style={{ marginRight: 'auto' }} onClick={() => setTpl({ ...STATEMENT_MAIL })}>처음 문구로</button><button className="ad-bt" onClick={() => setTpl(null)}>취소</button><button className="ad-bt ad-bt-p" disabled={!!bad.length || lost || !tpl.subject.trim()} onClick={() => { ROY_TPL = { ...tpl }; setTpl(null); adToast('메일 문구를 저장했습니다'); }}><Check size={13} /> 저장</button></>}>
+          <div className="ad-row"><span className="ad-lb">제목</span><input className="ad-in" value={tpl.subject} onChange={(e) => setTpl({ ...tpl, subject: e.target.value })} /></div>
+          <div className="ad-row"><span className="ad-lb">본문</span><div><textarea className="ad-in" rows={10} value={tpl.body} onChange={(e) => setTpl({ ...tpl, body: e.target.value })} />
+            <div className="ad-roy-vars">{MAIL_VARS.map((v) => <button key={v} className="ad-bt ad-bt-sm" onClick={() => setTpl({ ...tpl, body: `${tpl.body}{${v}}` })}>{`{${v}}`}</button>)}</div>
+            <em className="ad-hint" data-bad={bad.length || lost ? '1' : '0'}>{bad.length ? `{${bad[0]}} 자리는 없습니다` : lost ? '{안내}가 빠졌습니다 — 첨부 파일 여는 법이 들어가는 자리입니다' : '중괄호 자리는 보낼 때 사람마다 채워집니다.'}</em></div></div>
+          <span className="ad-drw-sh">이렇게 나갑니다</span>
+          {m && <div className="ad-roy-mail"><p className="h"><b>제목</b> {m.subject}</p><p style={{ whiteSpace: 'pre-line' }}>{m.text}</p></div>}
+        </AdDrawer>); })()}
+
       {sendOpen && (
         <AdDrawer title={sendOpen === 'all' ? `${mLabel} 명세서 메일로 보내기` : `${sendOpen} 님께 보내기`}
           sub={`보내는 사람 ${BIZ.mail} · 한 분께 한 통씩, 자기 명세서만 붙습니다`}
@@ -7872,30 +8135,14 @@ ${list.map(page).join('\n')}
           foot={<>
             <span className="ad-roy-cnt">{picked.length}명 · 보낸 메일은 되돌릴 수 없습니다</span>
             <button className="ad-bt" onClick={() => setSendOpen(null)} disabled={sending}>취소</button>
-            <button className="ad-bt ad-bt-p" disabled={!picked.length || sending || (!monthLocked && !sendConfirm)} title={!monthLocked && !sendConfirm ? '위에서 이 달 확정에 동의해 주세요' : ''} onClick={doSend}>
+            <button className="ad-bt ad-bt-p" disabled={!picked.length || sending} onClick={doSend}>
               {sending ? <><Loader2 size={13} className="ad-spin" /> 보내는 중…</> : <><Mail size={13} /> {picked.length}명에게 보내기</>}</button>
           </>}>
           {/* 보내기 전 요약과 확정 동의 (12/19 UX 검토) — 버튼 한 번에 모르고 그 달이 확정되지 않게 */}
           <div className="ad-roy-gate">
             <p><b>받는 사람 {picked.length}명</b> · 빠지는 사람 {rows.filter((r) => why(r.n)).length}명{rows.some((r) => r.pay <= 0) ? ` (0원 이하 ${rows.filter((r) => r.pay <= 0).length}명 포함)` : ''} · 지급액 합계 {won(picked.reduce((s, r) => s + r.pay, 0))}</p>
-            {monthLocked
-              ? <em>{mLabel}은 이미 확정된 달입니다 — 금액은 다시 계산하지 않습니다.</em>
-              : <label><input type="checkbox" checked={sendConfirm} onChange={(e) => setSendConfirm(e.target.checked)} />
-                  <span>금액을 확인했습니다. 보내면 <b>{mLabel} 정산이 확정</b>되고, 이후 환불은 다음 달에서 뺍니다.</span></label>}
           </div>
-          <span className="ad-drw-sh">첨부</span>
-          <div className="ad-roy-att">
-            <label><input type="checkbox" checked readOnly disabled /> 지급 명세서 PDF <em>· 생년월일 6자리로 열림</em></label>
-            <label><input type="checkbox" checked={withXls} onChange={(e) => setWithXls(e.target.checked)} /> 곡별 정산 내역 엑셀도 함께</label>
-          </div>
-          <span className="ad-drw-sh">메일 미리보기</span>
-          <div className="ad-roy-mail">
-            <p className="h"><b>제목</b> [중앙아트] {mLabel} 저작권료 지급 명세서 — {(picked[0] || rows[0] || {}).n} 님</p>
-            <p>{(picked[0] || rows[0] || {}).n} 님, 안녕하세요. {BIZ.company}입니다.<br />
-              {mLabel} 저작권료 지급 명세서를 보내 드립니다. 이번 달 지급액은 <b>{won((picked[0] || rows[0] || { pay: 0 }).pay)}</b>입니다.<br />
-              첨부 파일은 <b>생년월일 6자리</b>를 넣으면 열립니다. 내역에 이견이 있으시면 {BIZ.tel} 또는 {BIZ.mail}로 알려 주세요.</p>
-          </div>
-          <span className="ad-drw-sh">받는 사람 · 하나씩 확인하세요</span>
+          <span className="ad-drw-sh">받는 사람과 주소</span>
           <div className="ad-roy-list">
             {rows.map((r) => { const w = why(r.n); const x = monthSent[r.n]; return (
               <label key={r.n} data-off={w ? '1' : '0'}>
@@ -7907,7 +8154,9 @@ ${list.map(page).join('\n')}
                 {x && <em>{x.st === 'ok' ? `이미 보냄 ${x.at}` : '지난번 실패'}</em>}
               </label>); })}
           </div>
-          {rows.some((r) => why(r.n)) && <em className="ad-hint">이메일이나 생년월일이 없는 분은 빠집니다 — ‘받는 사람’ 탭에서 채우면 다시 고를 수 있습니다.</em>}
+          {rows.some((r) => why(r.n)) && <em className="ad-hint">이메일이나 생년월일이 없는 분은 빠집니다 — 앞 화면의 「메일」 단계에서 바로 채울 수 있습니다.</em>}
+          <span className="ad-drw-sh">이렇게 나갑니다</span>
+          {(picked[0] || rows[0]) && <div className="ad-roy-mail"><p className="h"><b>제목</b> {mailOf(picked[0] || rows[0]).subject}</p><p style={{ whiteSpace: 'pre-line' }}>{mailOf(picked[0] || rows[0]).text}</p><p className="f"><FileText size={13} /> {fnStmt((picked[0] || rows[0]).n)}.pdf</p></div>}
         </AdDrawer>
       )}
 
@@ -7949,30 +8198,30 @@ function SettingsPage() {
   /* 담당자 (A-06, 12/19) — 가입 화면 없음. 전체 권한이 초대 → 받은 분이 메일 링크에서 비밀번호를 정함.
      st: active 쓰는 중 · invited 초대함(비밀번호 아직) · disabled 사용 중지. role은 서버와 같은 owner · manager · viewer
      기록: 12/19 전 — 이름 · 이메일을 표에 바로 적는 줄 추가 방식(계정을 누가 어떻게 만드는지 정해져 있지 않았음) */
-  const [staff, setStaff] = useState([
+  const [staff, setStaff] = useKept('set.staff', [
     { n: '안진영', id: 'finance@joongangart.com', role: 'owner', st: 'active', last: `${demoKo(2026, 11, 14)} 09:12`, me: true },
     { n: '담당 직원', id: 'cs@joongangart.com', role: 'manager', st: 'active', last: `${demoKo(2026, 11, 13)} 17:44` },
     { n: '김성가', id: 'choir@joongangart.com', role: 'viewer', st: 'invited', last: '접속 전', exp: '12월 22일 10:30까지' },
   ]);
   const [inv, setInv] = useState(null);   /* 초대 창 { n, id, role } */
   /* 기본 정책서 L-09 형식과 같아야 합니다 (예전 형식이 남아 있었습니다) */
-  const [wm, setWm] = useState('중앙아트 J&A MUSIC · 주문 {주문번호} · {회차}회차 발급\n{구매자명}님 {부수}부 인쇄 허용 · 파일 재배포 및 초과 인쇄 금지');
+  const [wm, setWm] = useKept('set.wm', '중앙아트 J&A MUSIC · 주문 {주문번호} · {회차}회차 발급\n{구매자명}님 {부수}부 인쇄 허용 · 파일 재배포 및 초과 인쇄 금지');
   const [pv, setPv] = useState('1면');
   /* 발급 PDF 보호 · 묶어 받기 (2026.11 대표님 요청) */
-  const [pdfPw, setPdfPw] = useState('주문마다 무작위 6자리');   // 12/19 확정 (전: 주문번호 뒤 6자리 — 순번이라 추측 가능)
-  const [pdfOn, setPdfOn] = useState(true);
-  const [mergeOn, setMergeOn] = useState(true);
+  const [pdfPw, setPdfPw] = useKept('set.pdfPw', '주문마다 무작위 6자리');   // 12/19 확정 (전: 주문번호 뒤 6자리 — 순번이라 추측 가능)
+  const [pdfOn, setPdfOn] = useKept('set.pdfOn', true);
+  const [mergeOn, setMergeOn] = useKept('set.mergeOn', true);
   /* 공유 미리보기 — 카카오톡 · 문자로 곡 링크를 보냈을 때 보이는 카드 (2026.11) */
-  const [og, setOg] = useState({
+  const [og, setOg] = useKept('set.og', {
     site: '중앙아트 디지털 악보',
     tail: '1부부터 바로 인쇄하는 디지털 악보',
     img: '악보 1면',          /* 악보 1면 · 곡집 표지 · 기본 이미지 */
     fields: ['곡집', '편곡자', '편성', '난이도'],
   });
   const [roleRate, setRoleRate] = useState({ ...ROLE_RATE });
-  const [minQ, setMinQ] = useState(1);
+  const [minQ, setMinQ] = useKept('set.minQ', 1);
   /* 푸터 · 주문서 · 개인정보처리방침 · 유출 통지문이 같은 값을 씁니다 */
-  const [site, setSite] = useState({
+  const [site, setSite] = useKept('set.site', {
     company: '(주)중앙아트 제이앤에이뮤직', ceo: '안진영', bizNo: '105-87-09404',
     mailOrderNo: '0977', address: '경기도 파주시 문발로 475 (주)중앙아트제이앤에이뮤직',
     tel: '1661-0504', fax: '070-8270-0150', hours: '09:00~18:00',
@@ -7981,8 +8230,9 @@ function SettingsPage() {
     partUrl: 'https://joongangart.kr/partpractice/partpractice.html',
     banks: '기업 296-055823-04-015\n신한 100-023-017736\n국민 049701-04-053707\n우리 1005-902-916457\n예금주 (주)중앙아트 제이앤에이뮤직',
   });
+  useEffect(() => { Object.assign(ROLE_RATE, roleRate); }, [roleRate]);   /* 요율 기본값 — 다음에 권리자를 적을 때부터. 이미 적은 곡은 그대로 */
   const upSite = (k, v) => setSite((p) => ({ ...p, [k]: v }));
-  const [pays, setPays] = useState([
+  const [pays, setPays] = useKept('set.pays', [
     { k: 'card', n: '신용·체크카드', on: true, d: '전 카드사 · 할부 가능' },
     { k: 'bank', n: '실시간 계좌이체', on: true, d: '수수료 없음' },
     { k: 'kakao', n: '카카오페이', on: true, d: '간편결제' },
