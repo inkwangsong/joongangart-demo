@@ -4400,6 +4400,7 @@ html,body{overflow-anchor:none;}
 .jd-b-more{display:inline-flex;align-items:center;gap:6px;min-height:48px;margin-top:18px;padding:0;background:none;border:0;font-size:18px;font-weight:800;letter-spacing:-.03em;color:var(--pt);}
 .jd-b-use dl{margin:0 0 26px;} .jd-b-use dl div{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:32px;padding:26px 0;border-bottom:1px solid var(--ink);}
 .jd-b-use dt{font-size:26px;font-weight:800;letter-spacing:-.05em;line-height:1.35;} .jd-b-use dd{margin:0;font-size:16px;line-height:1.8;color:var(--tx2);} .jd-b-use .jm-prac{margin-top:22px;}
+.jd-b-feat .jx-feat-tx{max-width:860px;} .jd-b-feat .jx-feat-in{padding-top:72px;padding-bottom:72px;}
 /* ── 곡집 상세 ── */
 .bk .jm-qty input{width:46px;border:0;background:none;text-align:center;font:inherit;font-weight:600;font-size:16px;color:var(--ink);padding:0;-moz-appearance:textfield;outline-offset:3px;} .bk .jm-qty-sm input{width:36px;}
 .bk .jm-hero-k{display:none;}
@@ -9709,7 +9710,6 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
         </div></section>
         {p.tip && (
           <section className="jx-feat jd-b-feat" style={{ '--tone': (COVER_SPEC[p.cover] || COVER_SPEC.green).ground }}>
-            <div className="jx-feat-pg" aria-hidden="true"><ScoreThumb p={p} bare /></div>
             <div className="jm-w jx-feat-in"><div className="jx-feat-tx">
               <blockquote>“{p.tip}”<cite>{p.tipBy || '지휘자'} 노트</cite></blockquote>
               {peopleOf(p).filter((x) => x.note).map((x) => <p key={x.role + x.name} className="jd-b-say">{x.note}<b>{x.name} {x.role}</b></p>)}
