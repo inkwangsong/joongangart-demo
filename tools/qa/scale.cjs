@@ -1,4 +1,4 @@
-// 홈 A+ 운영 규모 점검 (12/22) — 시안 곡 14개를 3,000개로 늘리고, 실제 운영에서 나올 데이터(긴 곡명 · 곡집/편곡자/절기 없음 · 늘어난 절기와 편성 · 큰 금액 · 판매 0)를 넣어 화면이 버티는지 봅니다.
+// 홈 A(배너형) 운영 규모 점검 (12/23 — 12/22에는 A+ 용이었고, A+는 채택하지 않아 ?home=p 로 기록만) — 시안 곡 14개를 3,000개로 늘리고, 실제 운영에서 나올 데이터(긴 곡명 · 곡집/편곡자/절기 없음 · 늘어난 절기와 편성 · 큰 금액 · 판매 0)를 넣어 화면이 버티는지 봅니다.
 // 사용: node tools/qa/scale.cjs → out/scale-<상황>-<폭>.png · 실패하면 종료 코드 1. sheet.html은 건드리지 않습니다.
 const E = require('./env.cjs'); const fs = require('fs'); const path = require('path');
 const { build } = require(path.join(E.ROOT, 'node_modules/esbuild'));
@@ -18,6 +18,9 @@ if (window.__scale === 'big') for (let i = 0; i < 3000; i += 1) {
   const put = (a, b) => { if (!src.includes(a)) throw new Error('자리를 못 찾음: ' + a); src = src.replace(a, b); };
   put('const QUICK_CONDS = ', BIG + 'const QUICK_CONDS = ');
   put("  { k: '일반예배', d: '연중 주일 예배', date: null },", "  { k: '일반예배', d: '연중 주일 예배', date: null },\n  { k: '종교개혁주일', d: '', date: '2027-10-31' }, { k: '성령강림절', d: '', date: '2027-05-16' }, { k: '감사절', d: '', date: '2027-11-21' },");
+  put('function fillDate(t) {', `if (window.__scale === 'big') HERO_SLIDES.push(
+    { ...HERO_SLIDES[0], id: 'x4', tone: 'green', kicker: 'NEW · 창립기념주일과 임직식에 부르는 찬양', t1: '은혜로우신 하나님의 크신 사랑을', t2: '「온 땅이 노래하는 창립기념 감사 칸타타」' },
+    { ...HERO_SLIDES[2], id: 'x5', tone: 'gold', cta: '오케스트라 총보와 파트보 모두 보기' });\nfunction fillDate(t) {`);
   src += "\nimport { createRoot } from 'react-dom/client';\ncreateRoot(document.getElementById('root')).render(<JoongangArtDigitalSheet />);\n";
   const r = await build({ stdin: { contents: src, resolveDir: path.join(E.ROOT, 'src'), loader: 'jsx' }, bundle: true, minify: true, format: 'iife', target: 'es2019', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' }, write: false });
   const html = fs.readFileSync(path.join(E.ROOT, 'sheet.html'), 'utf8'); const a = html.indexOf('<script>'); const z = html.lastIndexOf('</script>');
@@ -28,20 +31,20 @@ if (window.__scale === 'big') for (let i = 0; i < 3000; i += 1) {
   for (const mode of ['big', 'zero']) for (const w of [1440, 820, 390]) {
     const p = await b.newPage({ viewport: { width: w, height: 900 } }); await E.fonts(p); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await p.addInitScript((m) => { window.__scale = m; }, mode);
-    await p.goto('file://' + file + '?home=p'); await p.waitForTimeout(1800); await p.addStyleTag({ content: '.jm-hsw{display:none!important}' });
+    await p.goto('file://' + file + '?home=a'); await p.waitForTimeout(1500); await p.addStyleTag({ content: '.jm-hsw{display:none!important}' });
     const t = `[${mode} ${w}]`;
     const over = () => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(!errs.length, `${t} 오류 없음 ${errs}`); ok(await over() <= 0, `${t} 가로 넘침 없음`);
     if (mode === 'big') {
-      const sel = p.locator('.jp-hero select');
-      ok(await sel.nth(0).locator('option').count() >= 6, `${t} 절기 선택지가 데이터만큼 늘어남`);
-      ok(!/피아노|총보/.test(await sel.nth(1).innerText()), `${t} 편성 선택지에 합창만`);
-      await sel.nth(0).selectOption('종교개혁주일'); await sel.nth(1).selectOption('TTBB'); await p.fill('.jp-num input', '999');
-      const ms = await p.evaluate(async () => { const s = document.querySelectorAll('.jp-hero select')[1]; const t0 = performance.now(); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'SAB'); s.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return performance.now() - t0; });
-      ok(ms < 300, `${t} 3,000곡에서 조건 바꾸기 ${Math.round(ms)}ms`); ok(await over() <= 0, `${t} 가장 긴 절기 · 999명에서도 넘침 없음`);
-      const cut = await p.evaluate(() => [...document.querySelectorAll('.jm-scorethumb')].filter((s) => s.getBoundingClientRect().width).flatMap((s) => [...s.querySelectorAll('text')].filter((x) => Number(x.getAttribute('font-size')) >= 28 && x.getBBox().x + x.getBBox().width > 412).map((x) => x.textContent)));
+      ok(await p.locator('.jm-hero-tabs button').count() === 5, `${t} 배너 5장`);
+      for (let i = 0; i < 4; i += 1) { await p.click('.jm-hero-arws button:last-child'); await p.waitForTimeout(120); ok(await over() <= 0, `${t} 배너 ${i + 2} 넘침 없음`); }
+      await p.waitForTimeout(700); await p.screenshot({ path: `${E.OUT || '.'}/scale-hero5-${w}.png` });
+      ok(await p.locator('.jm-quick-r').first().locator('button').count() >= 6, `${t} 절기 단추가 데이터만큼 늘어남`);
+      const cut = await p.evaluate(() => [...document.querySelectorAll('.jm-hx .jm-scorethumb')].filter((s) => s.getBoundingClientRect().width).flatMap((s) => [...s.querySelectorAll('text')].filter((x) => Number(x.getAttribute('font-size')) >= 28 && x.getBBox().x + x.getBBox().width > 412).map((x) => x.textContent)));
       ok(!cut.length, `${t} 썸네일 곡명이 종이 안에 있음 ${cut.slice(0, 3)}`);
-    } else ok(await p.locator('.jp-best').count() === 0, `${t} 판매 0이면 순위 칸 숨김`);
+      const lap = await p.evaluate(() => [...document.querySelectorAll('.jm-hx .jm-best li')].filter((li) => { const r = (q) => li.querySelector(q).getBoundingClientRect(); const a = r('.jm-best-p'); const b = r('.jm-best-acts'); return a.right > b.left + 1 && a.left < b.right && a.bottom > b.top + 1 && a.top < b.bottom - 1; }).length);
+      ok(!lap, `${t} 순위 가격과 버튼이 겹치지 않음 ${lap}`);
+    } else ok(await p.locator('.jm-hx-band').count() === 0, `${t} 판매 0이면 순위 칸 숨김`);
     await p.screenshot({ path: `${E.OUT || '.'}/scale-${mode}-${w}.png`, fullPage: true }); await p.close();
   }
   await b.close(); console.log(bad ? `실패 ${bad}` : '모두 통과'); process.exit(bad ? 1 : 0);

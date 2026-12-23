@@ -4123,6 +4123,166 @@ html,body{overflow-anchor:none;}
 }
 .jm-up-bg{opacity:.75;}
 @media (max-width:640px){.jm-up-bg{display:none;}}
+
+/* ══ 12/23 A안(배너형) 다듬기 — 구성은 그대로, 약한 곳만 ══
+   기록 12/23 전: 배너 번호 01 · 02 · 03, 표지가 악보 제목을 가림, 휴대폰 배너에 그림 없음, 바로 찾기 34px 알약,
+   절기 칸은 위아래로 쌓고 오른쪽이 빔, 순위 다섯 줄이 같은 크기, 듣기 버튼 9개가 모두 라임 */
+/* 배너 — 그림을 키우고 이름표를 답니다 */
+/* 배너 높이는 통이미지 규격과 같은 530px(태블릿 400px) — 달라지면 넘길 때 아래 화면이 출렁입니다 */
+.jm-hero-in{padding-top:40px;padding-bottom:118px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+.jm-hero-tx p{color:rgba(255,255,255,.86);}
+.jm-hero-art{height:372px;}
+.jm-ha{height:372px;max-width:536px;}
+.jm-hero-img{height:auto;max-width:500px;max-height:372px;aspect-ratio:480/340;}
+.jm-ha-cant-pg{left:226px;top:14px;width:250px;}
+.jm-ha-cant-cv{left:30px;top:44px;}
+.jm-ha-pg-a{left:226px;width:250px;}
+.jm-ha-pg-b{left:58px;width:250px;}
+.jm-ha-chip{right:0;bottom:14px;}
+.jm-hero-ctl{align-items:flex-end;padding-bottom:26px;gap:40px;}
+.jm-hero-tabs{display:flex;align-items:flex-start;gap:20px;flex:1;min-width:0;max-width:760px;}
+.jm-hero-tabs button{flex:1 1 0;min-width:0;max-width:240px;background:none;border:0;padding:0 0 4px;text-align:left;color:rgba(255,255,255,.74);}
+.jm-hero-tabs i{display:block;height:3px;margin-bottom:12px;background:rgba(255,255,255,.26);overflow:hidden;}
+.jm-hero-tabs i em{display:block;height:100%;width:100%;background:var(--lime);transform-origin:left;}
+.jm-hero-tabs i em[data-play="1"]{animation:jm-prog 6.5s linear forwards;}
+.jm-hero-tabs b,.jm-hero-tabs span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.jm-hero-tabs b{font-size:15px;font-weight:700;letter-spacing:-.02em;}
+.jm-hero-tabs span{font-size:13px;margin-top:1px;opacity:.86;}
+.jm-hero-tabs button[data-on="1"],.jm-hero-tabs button:hover{color:#fff;}
+.jm-hero[data-tone="sky"] .jm-hero-tabs button{color:rgba(11,16,48,.7);}
+.jm-hero[data-tone="sky"] .jm-hero-tabs button[data-on="1"],.jm-hero[data-tone="sky"] .jm-hero-tabs button:hover{color:var(--ink);}
+.jm-hero[data-tone="sky"] .jm-hero-tabs i{background:rgba(11,16,48,.16);}
+.jm-hero[data-tone="sky"] .jm-hero-tabs i em{background:var(--easter);}
+.jm-hero-no{display:none;font-size:14px;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums;}
+.jm-hero-no b{color:#fff;font-weight:800;}
+.jm-hero[data-tone="sky"] .jm-hero-no,.jm-hero[data-tone="sky"] .jm-hero-no b{color:var(--ink);}
+.jm-hero-arws .jm-arw{width:44px;height:44px;}
+/* 바로 찾기 — 누르기 쉬운 크기로 */
+.jm-quick{background:#fff;}
+.jm-quick-in{padding-top:22px;padding-bottom:22px;gap:28px;}
+.jm-quick-q{font-size:20px;font-weight:800;letter-spacing:-.03em;margin:0;}
+.jm-quick-rows{gap:8px;}
+.jm-quick-l{font-size:14px;font-weight:600;color:var(--tx2);width:32px;}
+.jm-quick-g{gap:8px;}
+.jm-quick-g svg:empty{display:none;}  /* 그림이 없는 새 절기는 글자만 */
+.jm-quick-g button{min-height:42px;padding:0 16px;font-size:15px;font-weight:600;color:var(--tx);}
+.jm-quick-g button[data-k="cond"]{font-weight:600;color:var(--tx);}
+.jm-quick-g button em{font-family:inherit;font-size:13px;font-weight:600;color:var(--pt);}
+.jm-quick-g button[data-k="more"]{border:0;padding:0 8px;color:var(--tx2);font-weight:600;}
+/* 이번 절기 — 왼쪽 색 판(남은 날), 오른쪽 추천 곡. 가운데가 비지 않게 나란히 */
+.jm-hx .jm-season{margin-top:56px;}
+.jm-hx .jm-up{margin-top:0;}
+.jm-hx .jm-up-l b span{white-space:nowrap;}
+@media (min-width:901px){
+  .jm-hx .jm-season[data-picks="1"]{display:grid;grid-template-columns:392px minmax(0,1fr);border:1px solid var(--ln);border-radius:var(--r3);overflow:hidden;}
+  .jm-hx .jm-season[data-picks="1"] .jm-up{border:0;border-radius:0;height:100%;padding:0;box-shadow:none;}
+  .jm-hx .jm-season[data-picks="1"] .jm-up-in{height:100%;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:28px;padding:34px 34px 34px;}
+  .jm-hx .jm-season[data-picks="1"] .jm-up-l{flex-direction:column;align-items:flex-start;gap:18px;}
+  .jm-hx .jm-season[data-picks="1"] .jm-up-bg{width:100%;height:70%;top:auto;}
+  .jm-hx .jm-season[data-picks="1"] .jm-now{border:0;border-radius:0;box-shadow:none;}
+  .jm-hx .jm-now[data-cols="1"] .jm-now-col{display:block;padding:30px 34px 26px;}
+  .jm-hx .jm-now[data-cols="1"] .jm-now-h{display:flex;flex-direction:row;align-items:baseline;gap:12px;}
+  .jm-hx .jm-now[data-cols="1"] .jm-now-list{margin-top:6px;}
+}
+.jm-hx .jm-up-tag{font-family:inherit;font-size:14px;letter-spacing:0;font-weight:600;}
+.jm-hx .jm-up-l em{font-size:15px;}
+.jm-hx .jm-now-h b{font-size:21px;font-weight:800;letter-spacing:-.03em;}
+.jm-hx .jm-now-h span{font-size:14px;color:var(--tx2);}
+.jm-hx .jm-now-lead{font-size:15px;margin-bottom:0;}
+.jm-hx .jm-now-list li{grid-template-columns:46px minmax(0,1fr) auto;gap:18px;padding:12px 0;}
+.jm-hx .jm-now-n{display:none;}
+.jm-hx .jm-now-cv{overflow:visible;line-height:0;}
+.jm-hx .jm-now-tx b{font-size:17px;font-weight:700;letter-spacing:-.03em;}
+.jm-hx .jm-now-tx em{font-size:14px;color:var(--tx2);margin-top:2px;}
+.jm-hx .jm-now-more{font-size:15px;padding-top:14px;}
+/* 듣기 — 홈에서 라임은 배너 버튼 하나만. 목록의 듣기는 옅은 파랑 */
+.jm-hx .jm-best-ls{background:var(--tint2,#E9EDFA);border-color:transparent;color:var(--pt);font-weight:700;}
+.jm-hx .jm-best-ls:hover{background:var(--pt);color:#fff;filter:none;}
+.jm-hx .jm-now-ls{min-height:40px;padding:0 16px!important;font-size:14px!important;}
+/* 새 곡 · 곡집 바탕 */
+.jm-gi{min-width:0;}
+.jm-gi>*{height:100%;}
+.jm-hx .jm-gi .jm-thumb{background:var(--tint);}
+.jm-hx .jm-gi .jm-nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:18px;}
+.jm-hx .jm-book-c{background:var(--tint);}
+.jm-hx .jm-book-c b{font-size:17px;font-weight:700;}
+.jm-hx .jm-book-c em{font-size:14px;}
+.jm-hx .jm-sect p{font-size:15px;}
+.jm-hx .jm-best-note{font-size:14px;color:var(--tx2);}
+/* 순위 — 1위를 크게, 2~5위는 옆에 */
+@media (min-width:901px){
+  .jm-hx-band .jm-best{display:grid;grid-template-columns:392px minmax(0,1fr);grid-template-rows:repeat(4,1fr);padding:0;overflow:hidden;}
+  .jm-hx-band .jm-best li{grid-column:2;padding:16px 28px;gap:18px;}
+  .jm-hx-band .jm-best li[data-first="1"]{grid-column:1;grid-row:1/-1;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:space-between;gap:4px 12px;padding:30px 34px;border:0;background:var(--tint);}
+  .jm-hx-band li[data-first="1"] .jm-best-r{position:absolute;left:32px;top:28px;width:auto;font-size:76px;}
+  .jm-hx-band li[data-first="1"] .jm-best-th{grid-column:1/-1;justify-self:end;width:224px;margin:0 0 14px;}
+  .jm-hx-band li[data-first="1"] .jm-best-tx{grid-column:1/-1;}
+  .jm-hx-band li[data-first="1"] .jm-best-tx b{font-size:26px;font-weight:800;letter-spacing:-.04em;}
+  .jm-hx-band li[data-first="1"] .jm-best-m{position:absolute;left:34px;top:110px;width:auto;font-size:15px;}
+  .jm-hx-band li[data-first="1"] .jm-best-p{width:auto;text-align:left;font-size:22px;align-self:center;}
+}
+.jm-hx-band li[data-first="1"] .jm-best-th svg{box-shadow:none;}
+.jm-hx-band li[data-first="1"] .jm-best-tags i{background:rgba(255,255,255,.7);}
+.jm-hx .jm-best-tx b{letter-spacing:-.03em;}
+.jm-hx .jm-best-tx em{font-size:14px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.jm-hx .jm-best-tags i{font-size:12px;}
+.jm-hx .jm-best-m{font-size:13px;}
+.jm-hx .jm-best-ls,.jm-hx .jm-best-bt{font-size:14px;min-height:40px;padding:0 15px;}
+/* 아이패드 */
+@media (min-width:761px) and (max-width:1100px){
+  .jm .jm-hero-in{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);padding-top:26px;padding-bottom:98px;}
+  .jm .jm-hero-art{height:276px;}
+  .jm .jm-hero-art>.jm-ha{flex:none;width:510px;max-width:none;}
+}
+@media (min-width:761px) and (max-width:900px){
+  .jm-hx-band li[data-first="1"]{background:var(--tint);margin:0 -18px;padding-left:26px!important;padding-right:26px!important;}
+  .jm-hx-band .jm-best{padding-top:0;overflow:hidden;}
+  .jm-hx-band li[data-first="1"] .jm-best-th{width:128px;}
+  .jm-hx-band li[data-first="1"] .jm-best-tx b{font-size:22px;}
+}
+/* 휴대폰 — 배너에 그림이 나오게, 옆으로 밀어 넘기게 */
+@media (max-width:760px){
+  .jm-hx .jm-book-c{align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;}
+  .jm-hx .jm-up{padding:0;}
+  .jm .jm-hero-in{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:26px var(--pad) 0;min-height:0;}
+  .jm-hero-tx{display:contents;}
+  .jm .jm-hero-tx h1{order:1;font-size:clamp(27px,7.8vw,34px);margin:0 0 10px;}
+  .jm .jm-hero-tx p{order:2;font-size:15px;line-height:1.6;margin:0;max-width:none;}
+  .jm .jm-hero-art{order:3;display:flex;height:232px;margin:12px 0 12px;}
+  .jm .jm-hero-art>*{flex:none;width:510px;max-width:none;transform:scale(.6);transform-origin:center;}
+  .jm .jm-hero-art>.jm-hero-img{width:100%;transform:none;}
+  .jm .jm-ha-chip{transform:scale(1.25);transform-origin:right bottom;}
+  .jm-hero-cta{order:4;align-self:stretch;}
+  .jm-hero-tabs{display:none;}
+  .jm-hero-no{display:block;}
+  .jm .jm-hero-ctl{align-items:center;justify-content:space-between;padding:14px var(--pad) 14px;}
+  .jm-quick-in{flex-direction:column;align-items:stretch;gap:12px;padding-top:20px;padding-bottom:20px;}
+  .jm-quick-q{padding:0;}
+  .jm-quick-r{margin-right:calc(var(--pad) * -1);padding-right:var(--pad);}
+  .jm-quick-g button{min-height:44px;padding:0 15px;font-size:15px;}
+  .jm-hx .jm-season{margin-top:36px;}
+  .jm-hx .jm-up-in{padding:26px 22px;}
+  .jm-hx .jm-up-l{flex-direction:column;align-items:flex-start;gap:14px;}
+  .jm-hx .jm-up .jm-up-d{font-size:76px;}
+  .jm-hx .jm-up-l b{font-size:23px;}
+  .jm-hx .jm-now-col{padding:22px 20px 20px;}
+  .jm-hx .jm-now-ls{min-height:44px;}
+  /* 머리 — 「전체 보기」를 제목 옆으로 */
+  .jm-hx .jm-sect{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:0 10px;margin:56px 0 20px;padding-bottom:14px;}
+  .jm-hx .jm-sect h3{font-size:27px;}
+  .jm-hx .jm-sect-more{width:auto;justify-self:end;min-height:44px;padding:0 4px;border:0;background:none;}
+  .jm-hx-band .jm-best{padding:0;overflow:hidden;}
+  .jm-hx .jm-best li{padding:16px 14px;}
+  .jm-hx-band .jm-best li[data-first="1"]{display:grid;grid-template-columns:44px 124px minmax(0,1fr);grid-template-areas:"r th tx" "m th p" "bt bt bt";background:var(--tint);padding:22px 16px 16px;column-gap:14px;}
+  .jm-hx-band li[data-first="1"] .jm-best-r{font-size:46px;text-align:left;}
+  .jm-hx-band li[data-first="1"] .jm-best-m{text-align:left;align-self:start;}
+  .jm-hx-band li[data-first="1"] .jm-best-p{align-self:start;font-size:18px;}
+  .jm-hx-band li[data-first="1"] .jm-best-th{width:124px;}
+  .jm-hx-band li[data-first="1"] .jm-best-acts{margin-top:10px;}
+  .jm-hx-band li[data-first="1"] .jm-best-acts button{flex:1;justify-content:center;}
+  .jm-hx .jm-best li:not([data-first="1"]){grid-template-columns:24px 52px minmax(0,1fr) auto;}
+  .jm-hx-band li[data-first="1"] .jm-best-tx b{font-size:19px;white-space:normal;}
+}
 .jm h1,.jm h2,.jm h3,.jm h4,.jm p,.jm-sect h3{word-break:keep-all;overflow-wrap:break-word;}
 /* 머리말 라벨(eyebrow)은 쓰지 않습니다 — 제목이 스스로 말하게 둡니다 */
 .jm-hero .jm-hero-k,.jm-cathero-en,.jm-sect-n{display:none!important;}
@@ -5242,7 +5402,7 @@ function SeasonNow({ go, onOpen, onPreview }) {
     <li>
       <span className="jm-now-n">{i + 1}</span>
       <button className="jm-now-cv" onClick={() => onPreview(p)} aria-label={`${p.title} 미리보기`}>
-        <SongThumb p={p} w={30} mini />
+        <SongThumb p={p} w={46} mini />
       </button>
       <button className="jm-now-tx" onClick={() => onOpen(p.id)}>
         <b>{p.title}</b><em>{p.voice} · {LEVELS[p.level]} · {won(p.price)}</em>
@@ -5254,7 +5414,7 @@ function SeasonNow({ go, onOpen, onPreview }) {
   );
 
   return (
-    <section className="jm-season" aria-label={`${next.k} 준비`}>
+    <section className="jm-season" data-picks={picks.length ? '1' : '0'} aria-label={`${next.k} 준비`}>
       <div className="jm-up" data-tone={xmas ? 'xmas' : 'easter'}>
         {xmas ? <XmasArt /> : <EasterArt />}
         <div className="jm-up-in">
@@ -5264,7 +5424,7 @@ function SeasonNow({ go, onOpen, onPreview }) {
               <span className="jm-up-tag">
                 이번 절기 · {next.k} {d.getMonth() + 1}월 {d.getDate()}일
               </span>
-              <b>{next.k} 준비, 지금 시작하세요</b>
+              <b>{next.k} 준비,<wbr /> <span>지금 시작하세요</span></b>
               <em>
                 {xmas
                   ? `대림절 순서까지 준비하시려면 지금부터 살펴보세요. ${next.w}주 남았습니다.`
@@ -5319,7 +5479,8 @@ function HeroArt({ kind, s: sl }) {
   if (kind === 'cantata' && sl) {
     /* 칸타타 곡집 — 표지 뒤로 수록곡 악보 1면이 빠져나온 모습(낱곡 썸네일과 같은 문법) */
     const song = PRODUCTS.find((x) => x.id === sl.song) || sample;
-    const n = PRODUCTS.filter((x) => x.book === song.book).length;
+    const inBook = PRODUCTS.filter((x) => x.book === song.book);
+    const n = inBook.length;
     return (
       <div className="jm-ha jm-ha-cant" aria-hidden="true">
         <div className="jm-ha-glow" />
@@ -5327,7 +5488,7 @@ function HeroArt({ kind, s: sl }) {
         <span className="jm-ha-cant-cv"><Cover k={sl.cover} w={214} /></span>
         <div className="jm-ha-chip">
           <Headphones size={15} />
-          <span><b>{n}곡 수록 · 미리듣기</b>낱곡 1,000원부터</span>
+          <span><b>{n}곡 수록 · 미리듣기</b>낱곡 {won(Math.min(...inBook.map((x) => x.price)))}부터</span>
         </div>
       </div>
     );
@@ -5379,9 +5540,20 @@ function HeroArt({ kind, s: sl }) {
   );
 }
 
+/* 배너 이름표 — 01 · 02 · 03 대신 무엇이 걸려 있는지 보여 줍니다(12/23). 관리자가 새로 적을 칸은 없습니다:
+   「」 안의 이름 → 없으면 버튼 문구(통이미지는 대체 텍스트). 윗줄은 태그의 「·」 뒤 */
+function heroName(s) {
+  if (s.full) return { n: s.full.alt, k: '' };
+  const q = /「(.+?)」/.exec(`${s.t1} ${s.t2}`);
+  return { n: q ? q[1] : s.cta, k: (s.kicker || '').split('·').pop().trim() };
+}
+
 function Hero({ go, onPreview, quick = true }) {
   const [n, setN] = useState(0);
-  const [play, setPlay] = useState(true);
+  const [on, setOn] = useState(true);       /* 고객이 누른 멈춤 · 시작 */
+  const [hold, setHold] = useState(false);  /* 마우스가 올라가 있거나 탭이 가려진 동안 */
+  const play = on && !hold;                 /* 12/23 — 전에는 하나로 써서, 멈춤을 눌러도 마우스가 벗어나면 다시 돌았음 */
+  const touch = useRef(null);
   const list = HERO_SLIDES;
   const s = list[n];
 
@@ -5393,7 +5565,7 @@ function Hero({ go, onPreview, quick = true }) {
   }, [n, play, list.length]);
 
   useEffect(() => {
-    const onVis = () => setPlay(!document.hidden);
+    const onVis = () => setHold(document.hidden);
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
@@ -5403,7 +5575,15 @@ function Hero({ go, onPreview, quick = true }) {
   return (
     <>
       <section className="jm-hero" data-tone={s.tone}
-        onMouseEnter={() => setPlay(false)} onMouseLeave={() => setPlay(true)}>
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHold(true); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHold(false); }}
+        onTouchStart={(e) => { touch.current = [e.touches[0].clientX, e.touches[0].clientY]; }}
+        onTouchEnd={(e) => {
+          /* 휴대폰에서 옆으로 밀어 넘기기 — 세로로 내리는 동작과 섞이지 않게 가로가 두 배 이상일 때만 */
+          if (!touch.current || list.length < 2) return;
+          const dx = e.changedTouches[0].clientX - touch.current[0]; const dy = e.changedTouches[0].clientY - touch.current[1];
+          touch.current = null; setHold(false);
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 2) move(dx < 0 ? 1 : -1);
+        }}>
         {s.full ? (
           /* 통이미지 배너 — PC · 휴대폰 이미지를 따로 받습니다(관리자 > 메인 배너 > 통이미지). 배너 전체가 눌립니다 */
           <button className="jm-hero-full" key={s.id} onClick={() => go(...s.go)} aria-label={s.full.alt}>
@@ -5432,17 +5612,20 @@ function Hero({ go, onPreview, quick = true }) {
 
         {list.length > 1 && (
           <div className="jm-hero-ctl">
-            <div className="jm-hero-idx">
-              {list.map((x, i) => (
+            <div className="jm-hero-tabs">
+              {list.map((x, i) => { const t = heroName(x); return (
                 <button key={x.id} data-on={i === n ? '1' : '0'} onClick={() => setN(i)}
-                  aria-label={`${i + 1}번 배너`}>{String(i + 1).padStart(2, '0')}</button>
-              ))}
-              <i><em data-play={play ? '1' : '0'} key={`${s.id}-${play}`} /></i>
+                  aria-current={i === n ? 'true' : undefined} aria-label={`${i + 1}번 배너 ${t.n}`}>
+                  <i>{i === n && <em data-play={play ? '1' : '0'} key={`${s.id}-${play}`} />}</i>
+                  <b>{t.n}</b>{t.k && <span>{t.k}</span>}
+                </button>
+              ); })}
             </div>
+            <span className="jm-hero-no" aria-hidden="true"><b>{n + 1}</b> / {list.length}</span>
             <div className="jm-hero-arws">
               <button className="jm-arw" onClick={() => move(-1)} aria-label="이전 배너">‹</button>
-              <button className="jm-arw" onClick={() => setPlay(!play)}
-                aria-label={play ? '자동 전환 멈춤' : '자동 전환 시작'}>{play ? '❙❙' : '▶'}</button>
+              <button className="jm-arw" onClick={() => setOn(!on)}
+                aria-label={on ? '자동 전환 멈춤' : '자동 전환 시작'}>{on ? '❙❙' : '▶'}</button>
               <button className="jm-arw" onClick={() => move(1)} aria-label="다음 배너">›</button>
             </div>
           </div>
@@ -5458,28 +5641,28 @@ function Hero({ go, onPreview, quick = true }) {
           <span className="jm-quick-q">바로 찾기</span>
           <div className="jm-quick-rows">
           <div className="jm-quick-r">
-          <span className="jm-quick-l">예배로</span>
+          <span className="jm-quick-l">절기</span>
           <div className="jm-quick-g" role="group" aria-label="예배로 찾기">
             {SEASON_INFO.map((x) => {
               const n = PRODUCTS.filter((p) => p.season === x.k).length;
               if (!n) return null; /* 곡이 없는 절기는 숨깁니다 */
               return (
                 <button key={x.k} onClick={() => go('season', x.k)}>
-                  <SeasonArt k={x.k} size={16} /> {x.k}<em>{n}</em>
+                  <SeasonArt k={x.k} size={16} /> {x.k}<em>{n.toLocaleString()}</em>
                 </button>
               );
             })}
           </div>
           </div>
           <div className="jm-quick-r">
-          <span className="jm-quick-l">조건으로</span>
+          <span className="jm-quick-l">조건</span>
           <div className="jm-quick-g" role="group" aria-label="조건으로 찾기">
             {QUICK_CONDS.filter((c) => c.on).map((c) => {
               const n = quickCount(c);
               if (!n) return null;  /* 곡이 없는 조건은 숨깁니다 — 절기와 같은 규칙 */
               return (
                 <button key={c.k + c.v} data-k="cond" onClick={() => go('filter', [c.k, c.v])}>
-                  {c.n}<em>{n}</em>
+                  {c.n}<em>{n.toLocaleString()}</em>
                 </button>
               );
             })}
@@ -5831,8 +6014,8 @@ function BookRail({ go }) {
   return (
     <div className="jm-books">
       {books.slice(0, 4).map((b) => (
-        <button key={b.name} className="jm-book-c" onClick={() => go('book', b.name)}>
-          <span className="jm-book-img"><Cover k={b.cover} w={140} /></span>
+        <button key={b.name} className="jm-book-c" style={{ '--tint': tintOf({ book: b.name, cover: b.cover }) }} onClick={() => go('book', b.name)}>
+          <span className="jm-book-img"><Cover k={b.cover} w={156} /></span>
           <b>{b.name}</b>
           <em>수록곡 {b.n}곡</em>
         </button>
@@ -5882,7 +6065,7 @@ function Best({ go, onOpen, onPreview }) {
      여기는 최근 3개월 전체 순위 하나만 둡니다 — 탭이 있으면 같은 절기 이야기가 홈에 또 나옵니다. */
   const sb = null;
   const tab = '전체';
-  const list = PRODUCTS.slice().sort((a, b) => b.sales - a.sales).slice(0, 5);
+  const list = PRODUCTS.filter((p) => p.sales > 0).sort((a, b) => b.sales - a.sales).slice(0, 5);
 
   return (
     <>
@@ -5915,11 +6098,12 @@ function Best({ go, onOpen, onPreview }) {
       ) : (
         <ol className="jm-best">
           {list.map((p, i) => (
-            <li key={p.id}>
+            <li key={p.id} data-first={i === 0 ? '1' : '0'} style={i === 0 ? { '--tint': tintOf(p, 0.24) } : undefined}>
               <span className="jm-best-r" data-top={i < 3 ? '1' : '0'}>{i + 1}</span>
               <button className="jm-best-th" onClick={() => onPreview(p)}
                 aria-label={`${p.title} 미리보기`}>
-                <SongThumb p={p} w={44} mini />
+                {/* 1위만 곡집 표지 + 악보로 크게. 2위부터는 악보 종이만 */}
+                {i === 0 ? <SongThumb p={p} w={210} /> : <SongThumb p={p} w={52} mini />}
               </button>
               <button className="jm-best-tx" onClick={() => onOpen(p.id)}>
                 <b>{p.title}</b>
@@ -5981,8 +6165,9 @@ function Section({ title, sub, index, items, onOpen, onPreview, onMore }) {
         )}
       </div>
       <div className="jm-grid" style={{ paddingTop: 0 }}>
+        {/* 바탕은 곡집 표지 색을 옅게 — 흰 악보 종이가 또렷이 보입니다(tintOf) */}
         {items.map((p) => (
-          <ProductCard key={p.id} p={p} onOpen={onOpen} onPreview={onPreview} />
+          <div key={p.id} className="jm-gi" style={{ '--tint': tintOf(p) }}><ProductCard p={p} onOpen={onOpen} onPreview={onPreview} /></div>
         ))}
       </div>
     </>
@@ -6001,11 +6186,14 @@ function Home({ go, onOpen, onPreview, user, ownCount }) {
         {HOME_LAYOUT.season && <SeasonNow go={go} onOpen={onOpen} onPreview={onPreview} />}
 
         {/* 새 곡을 순위보다 위로 — 순위만 이어지지 않게(2026.11) */}
-        <Section index="신규" title="새로 올라온 곡" sub="이번 달 등록된 악보입니다"
+        <Section index="신규" title="새로 올라온 곡" sub="최근에 등록한 악보입니다"
           items={newestSongs().slice(0, 4)}
           onOpen={onOpen} onPreview={onPreview} onMore={() => go('list', '찬양곡')} />
 
-        <div className="jm-hx-band"><Best go={go} onOpen={onOpen} onPreview={onPreview} /></div>
+        {/* 팔린 곡이 세 곡이 안 되면(오픈 직후) 순위 칸을 숨깁니다 — 0부 팔린 곡에 순위를 매기지 않음 */}
+        {PRODUCTS.filter((p) => p.sales > 0).length >= 3 && (
+          <div className="jm-hx-band"><Best go={go} onOpen={onOpen} onPreview={onPreview} /></div>
+        )}
 
         {/* 컬렉션 레일은 홈에서 뺐습니다. 이번 절기의 컬렉션은 위 '이번 절기 준비'에 들어가고,
             그 외 컬렉션은 상단 메뉴 '컬렉션'에서 봅니다. 홈에 같은 절기 이야기가 두 번 나오지 않게. */}
@@ -6986,8 +7174,9 @@ function HomeSwitch({ v, set }) {
   return (
     <div className="jm-hsw" role="group" aria-label="홈 시안 전환">
       <span>홈 시안</span>
+      {/* A+ 맞춤 찾기형은 채택하지 않음(12/23 인광님 「별로야. 배너형이 더 좋아 보여」) — 기록으로 ?home=p 에만 남김 */}
       {/* 서점형(옛 B)은 분위기가 맞지 않아 뺐고, 매거진형(옛 C)을 B로 부릅니다(2026.11). 서점형은 ?home=store 로만 */}
-      {[['a', 'A 카탈로그형'], ['p', 'A+ 맞춤 찾기형'], ['b', 'B 매거진형'], ['c', 'C 플레이어형']].map(([k, n]) => (
+      {[['a', 'A 배너형'], ['b', 'B 매거진형'], ['c', 'C 플레이어형']].map(([k, n]) => (
         <button key={k} data-on={v === k ? '1' : '0'} onClick={() => set(k)}>{n}</button>
       ))}
     </div>
@@ -10550,7 +10739,7 @@ export default function JoongangArtDigitalSheet() {
       if (q === 'store') return 'store';
       if (q === 'a') return 'a';
       const saved = localStorage.getItem('jm-home');
-      return ['b', 'c', 'p'].includes(saved) ? saved : 'a';
+      return ['b', 'c'].includes(saved) ? saved : 'a';   /* 12/23 — A+(p)는 채택하지 않아, 저장돼 있어도 A로 */
     } catch (e) { return 'a'; }
   });
   const pickHome = (k) => { setHomeV(k); try { localStorage.setItem('jm-home', k); } catch (e) {} window.scrollTo?.({ top: 0 }); };
