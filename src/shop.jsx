@@ -4689,7 +4689,7 @@ html,body{overflow-anchor:none;}
   .jm-hd-in:has(.jm-hd-me) .jm-hd-ic,.jm-hd-in:has(.jm-hd-me) .jm-hd-name,.jm-hd-in:has(.jm-hd-me) .jm-hd-out{width:36px;height:36px;min-height:36px;}
   /* 바닥 INTRODUCE — 다섯 줄을 한 줄 묶음으로 */
   .jm-ilinks{flex-direction:row;flex-wrap:wrap;gap:6px;}
-  .jm-ilinks a,.jm-ilinks i{padding:8px 13px;font-size:12px;border-radius:999px;}
+  .jm-ilinks a,.jm-ilinks button{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 16px;font-size:13px;border-radius:999px;}   /* 12/23 — COMPANY만 모양이 달랐음(a와 button이 다른 규칙) */
 }
 /* ══ 푸터 링크 (2026.11.13) — 기존 쇼핑몰과 같은 주소로 연결 ══ */
 .jm-ibank{position:relative;display:inline-flex;align-items:center;border:none;background:none;padding:0;border-radius:0;}
@@ -10795,6 +10795,9 @@ const shareUrlOf = (p) => `${SHARE_HOST}/score/${p.code}`;
 /* 모달이 열려 있는 동안 뒤 페이지를 고정합니다 (12/19 아이패드 점검).
    iPad · iPhone Safari는 body overflow:hidden만으로는 뒤 페이지가 같이 밀려서, body를 제자리에 position:fixed로 붙이고
    닫을 때 원래 스크롤 위치로 돌려놓습니다. 모달 종류가 많아 화면에 덮개가 있는지로 판단합니다 */
+/* 화면을 맨 위부터 — 창이 떠 있는 동안에는 body가 붙어 있어 scrollTo가 듣지 않으므로, 창이 닫힐 때 맨 위로 가라고 적어 둡니다.
+   12/23 — 결제창이 닫히며 주문서의 스크롤 위치로 돌아가, 짧은 주문 완료 화면에서 바닥글이 보이던 것(인광님 확인) */
+const goTop = () => { window.__jmTop = true; window.scrollTo?.({ top: 0 }); };
 const LOCK_SEL = '.jm-veil, .c2, .c2-doc-veil, .jm-pwveil';
 function useScrollLock() {
   useEffect(() => {
@@ -10804,11 +10807,11 @@ function useScrollLock() {
     const sync = () => {
       const open = !!document.querySelector(LOCK_SEL);
       if (open && !on) {
-        y = window.scrollY; on = true; window.__jmLock = true;
+        y = window.scrollY; on = true; window.__jmLock = true; window.__jmTop = false;
         Object.assign(B, { position: 'fixed', top: `-${y}px`, left: '0', right: '0', width: '100%', overflow: 'hidden' });
       } else if (!open && on) {
         Object.assign(B, { position: '', top: '', left: '', right: '', width: '', overflow: '' });
-        window.scrollTo(0, y); on = false; requestAnimationFrame(() => { window.__jmLock = false; });
+        window.scrollTo(0, window.__jmTop ? 0 : y); on = false; requestAnimationFrame(() => { window.__jmLock = false; window.dispatchEvent(new Event('scroll')); });   /* 잠긴 동안 멈춘 머리 접힘을 다시 계산 */
       }
     };
     const mo = new MutationObserver(sync);
@@ -10892,7 +10895,7 @@ export default function JoongangArtDigitalSheet() {
   useEffect(() => {
     const apply = (ev) => {
       /* 뒤로 가기 · 앞으로 가기로 왔으면 맨 위부터 — 안 그러면 전 화면의 스크롤 위치에 새 화면이 걸립니다 */
-      if (ev) window.scrollTo?.({ top: 0 });
+      if (ev) goTop();
       if (!window.location.hash) { if (ev) setView('home'); return; }
       const r = parseRoute(window.location.hash);
       if (!r) return;
@@ -10938,8 +10941,11 @@ export default function JoongangArtDigitalSheet() {
     if (v === 'list') { if (arg) setCat(arg); setSeason(null); setPreset(null); }
     if (v === 'season') { setSeason(arg); setPreset(null); v = 'list'; }
     if (v === 'filter') { setPreset(arg); setSeason(null); v = 'list'; }
-    setView(v); setMega(false); window.scrollTo?.({ top: 0 });
+    setView(v); setMega(false); goTop();
   };
+  /* 화면이 바뀌면 늘 맨 위부터 — go()를 거치지 않는 이동(로그인 → 주문서 → 결제 → 주문 완료)까지 한 곳에서 */
+  const view0 = useRef(view);
+  useEffect(() => { if (view0.current !== view) { view0.current = view; goTop(); } }, [view]);
   /* 화면 → 주소 — 화면이 바뀌면 주소도 바꿔 둡니다. 같으면 건드리지 않습니다(되돌이 방지).
      처음 그릴 때는 건너뜁니다 — 그때는 아직 주소를 읽기 전의 화면(홈)이라,
      여기서 쓰면 들어온 주소를 홈으로 덮어 버립니다(뒤로 가기가 홈으로 튐). */
