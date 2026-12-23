@@ -5,21 +5,22 @@ import { promisify } from 'node:util';
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { E, pack, maskName, maskEmail } from './core.mjs';
+import { E, pack, maskName, maskEmail, kstMonthRange, kstDate } from './core.mjs';
+import { STATEMENT_MAIL, unknownVars, monthKo } from '../../lib/statement.mjs';
 import { parseLyricsTxt, titleKey } from '../../lib/lyrics.mjs';
-/** KST 그달 [1일 0시, 다음 달 1일 0시) — 인덱스를 타는 범위 조건용 (12/19) */
-const kstMonthRange = (m) => { const [y, mo] = m.split('-').map(Number); const ny = mo === 12 ? y + 1 : y; const nm = mo === 12 ? 1 : mo + 1; return [`${m}-01T00:00:00+09:00`, `${ny}-${String(nm).padStart(2, '0')}-01T00:00:00+09:00`]; };
 
 const run = promisify(execFile);
 const P = '/api/admin/v1';
-const SITE_KEYS = ['home', 'menu', 'banners', 'collections'];
+const SITE_KEYS = ['home', 'menu', 'banners', 'collections', 'guide', 'policies'];   // guide · policies = 이용안내 · 약관 화면 (D-13 · D-14, 12/23)
 export const SETTING_DEFAULTS = {
-  company: { name: '중앙아트 J&A MUSIC', tel: '', mail: '' },
+  company: { name: '중앙아트 J&A MUSIC', tel: '', mail: '', ceo: '', bizNo: '', mailOrderNo: '', addr: '', privacyOfficer: '(지정 예정)', bank: [] },
+  watermark: { format: '{구매자명} {부수}부 구매', pos: 'top-center' }, share: { siteName: '중앙아트 디지털 악보', scoreDesc: 'book-arr', image: null }, preview: { watermark: true, pages: [1] }, alerts: { downloadWatchMail: true },   // 12/23 — 화면에만 있던 설정
   mergeLimit: 20, wishMax: 200,
   pdfPasswordRule: 'random6',                                        // DL-05 — 주문마다 무작위 6자리 (12/19 확정. 전: orderNoLast6)
   royaltyRates: { '작곡': 8, '작사': 2, '작사 · 작곡': 10, '편곡': 5, '원곡': 3 },   // 역할 요율 기본값 (S-04)
   downloadWatch: { maxDownloads: 5, places: 3 },                      // D-12 판정: 다운로드 > maxDownloads, 접속 곳 ≥ places. 둘 다 주의 · 하나 관찰 (12/19 확정: 부수와 무관한 고정 기준 — 전: 다운로드 > 구입 부수 × 2)
   best: { range: '최근 3개월', n: 5 },
+  statementMail: STATEMENT_MAIL,                                     // 명세서 메일 제목 · 본문 (S-15)
 };
 const id = (p) => `${p}_${randomBytes(6).toString('base64url')}`;
 
@@ -44,15 +45,16 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
   // ══ 고객 ══
   app.get('/api/v1/home', async (c) => h.ok(c, { home: await published('home'), banners: await published('banners') }));   // 게시한 판만 (H-04)
   app.get('/api/v1/menu', async (c) => h.ok(c, await published('menu')));
+  app.get('/api/v1/pages/:key', async (c) => { if (!['guide', 'policies'].includes(c.req.param('key'))) throw E.notFound('없는 안내입니다'); return h.ok(c, await published(c.req.param('key'))); });   // 이용안내 · 약관 — 게시한 판만 (12/23)
   app.get('/api/v1/collections/:id', async (c) => {
     const col = ((await published('collections')) || []).find((x) => x.id === c.req.param('id')); if (!col) throw E.notFound('없는 기획전입니다');
     const scores = await db.query("select code, title, arr, price, min_copies \"minCopies\" from score where code = any($1) and status='on_sale'", [col.codes || []]);
     return h.ok(c, { ...col, scores: (col.codes || []).map((code) => scores.find((s) => s.code === code)).filter(Boolean) });
   });
   app.get('/api/v1/books/:code', async (c) => {
-    const [b] = await db.query('select * from book where code=$1 and visible', [c.req.param('code')]); if (!b) throw E.notFound('없는 곡집입니다');
-    const scores = await db.query("select code, title, arr, voice, price, min_copies \"minCopies\" from score where book_code=$1 and status='on_sale' order by code", [b.code]);
-    return h.ok(c, { code: b.code, name: b.name, practiceFolder: b.practice_folder, scores });
+    const [b] = await db.query("select * from book where code=$1 and visible and status='on_sale'", [c.req.param('code')]); if (!b) throw E.notFound('없는 곡집입니다');
+    const scores = await db.query("select code, title, arr, voice, acc, level, price, min_copies \"minCopies\", audio_key is not null as \"hasAudio\" from score where book_code=$1 and status='on_sale' order by book_sort nulls last, code", [b.code]);
+    return h.ok(c, { code: b.code, name: b.name, cover: b.cover, intro: b.intro, shopUrl: b.shop_url, leadCode: scores.some((s) => s.code === b.lead_code) ? b.lead_code : scores[0]?.code || null, practiceFolder: b.practice_folder, scores });
   });
   /** 미리보기 — 공개 면의 그림 주소(10분). 나머지 면은 내려주지 않습니다 */
   app.get('/api/v1/scores/:code/preview', async (c) => {
@@ -126,7 +128,7 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
   /** 메일 반송 통지 — 보낸 것으로 적힌 명세서를 실패로 바꿉니다 (S-11) */
   app.post('/api/hooks/mail/events', async (c) => {
     const b = await h.body(c); if (!adapters.mail.verifyEvent?.(b, c.req.header('x-mail-signature')) && !cfg.dev) throw E.validation('서명이 맞지 않습니다');
-    if (['bounce', 'reject', 'complaint'].includes(b.event)) await db.query("update statement_send set status='failed', error=$2 where provider_msg_id=$1", [String(b.messageId || ''), b.reason || '메일이 반송되었습니다']);
+    if (['bounce', 'reject', 'complaint'].includes(b.event)) await db.query("update statement_send set status='failed', error=$2, bounced_at=now(), updated_at=now() where provider_msg_id=$1", [String(b.messageId || ''), b.reason || '메일이 반송되었습니다']);
     return c.body(null, 204);
   });
 
@@ -260,6 +262,8 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
     'T-05': { short: '연락처 없는 권리자', see: ['owner'], act: ['owner'], go: { screen: 'D-17', path: '/admin/royalty', tab: 'payees', filter: { contact: 'missing' } } },
     'T-06': { short: '오래 멈춘 작성 중 악보', see: ['owner', 'manager'], act: ['owner', 'manager'], go: { screen: 'D-08', path: '/admin/scores', filter: { status: 'draft' } } },
     'T-07': { short: '발급 실패', see: ['owner', 'manager'], act: ['owner', 'manager'], go: { screen: 'D-01', path: '/admin/scores', filter: { issueFail: true } } },
+    'T-08': { short: '저작권료 확정', see: ['owner'], act: ['owner'], go: { screen: 'D-17', path: '/admin/royalty', tab: 'month' } },
+    'T-09': { short: '명세서 보내기', see: ['owner'], act: ['owner'], go: { screen: 'D-17', path: '/admin/royalty', tab: 'month', filter: { send: 'waiting' } } },
   };
   async function todoItems() {
     const out = []; const add = (id, n, title, desc, extra = {}) => { if (n > 0) out.push({ id, ...TODO[id], count: n, title, desc, level: TODO[id].urgent ? 'urgent' : extra.warn ? 'warn' : 'normal', oldestAt: extra.oldestAt || null }); };
@@ -276,10 +280,19 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
     const w = (await getSettings()).downloadWatch;
     const hi = withVerdict(await dlRows({ since: new Date(Date.now() - 7 * 864e5).toISOString() }), w).filter((x) => x.flag === 'high' && !x.ack && new Date(x.lastAt) > Date.now() - 7 * 864e5);
     add('T-04', hi.length, `주의 주문 ${hi.length}건`, '구입 부수보다 다운로드가 많고 여러 곳에서 접속했습니다', { oldestAt: hi.length ? hi.map((x) => x.lastAt).sort()[0] : null });
-    const [py] = await db.query(`select count(distinct p.id)::int n from payee p join royalty_line l on l.payee_id=p.id join royalty_month m on m.month=l.month
-      where m.status='confirmed' and p.status='active' and (p.email is null or p.birth_enc is null)
-        and not exists (select 1 from statement_send s where s.month=l.month and s.payee_id=p.id and s.status='sent')`);
+    const [py] = await db.query(`select count(distinct p.id)::int n from royalty_payee l join payee f on f.id=l.payee_id join payee p on p.id=coalesce(f.merged_into, f.id) join royalty_month m on m.month=l.month
+      where m.status='confirmed' and p.status='active' and l.net_pay > 0 and (p.email is null or (p.birth_enc is null and p.kind='person'))
+        and not exists (select 1 from statement_send s where s.month=l.month and s.payee_id=l.payee_id and s.status='sent')`);
     add('T-05', py.n, `연락처 없는 권리자 ${py.n}명`, '저작권료 명세서를 메일로 보낼 수 없습니다 — 이메일 또는 명세서 암호(생년월일)가 없습니다');
+    // T-08 · T-09 (12/23) — 매달 할 정산 일을 잊지 않게. 연락처가 없는 분은 T-05가 따로 알리므로 T-09에서 뺍니다
+    const cur = (cfg.today ? cfg.today() : kstDate()).slice(0, 7);
+    const [cm] = await db.query(`select count(distinct m)::int n, min(m) m from (select to_char(o.paid_at at time zone 'Asia/Seoul','YYYY-MM') m from order_item i join orders o on o.order_no=i.order_no where i.settled_month is null and o.paid_at < $1) t
+      where m > coalesce((select max(month) from royalty_month where status='confirmed'), '')`, [`${cur}-01T00:00:00+09:00`]);
+    add('T-08', cm.n, `${cm.m ? monthKo(cm.m) : ''} 저작권료를 확정할 수 있습니다`, cm.n > 1 ? `모두 ${cm.n}달이 밀려 있습니다 — 앞 달부터 확정해 주세요` : '그달 판매가 모두 끝났습니다. 확정하면 명세서가 발행됩니다', { warn: cm.n > 1 });
+    const [ns] = await db.query(`select count(*)::int n, count(*) filter (where s.status='failed')::int bad, min(l.month) m from royalty_payee l join payee f on f.id=l.payee_id join payee p on p.id=coalesce(f.merged_into, f.id)
+      left join lateral (select status from statement_send s where s.month=l.month and s.payee_id=l.payee_id order by id desc limit 1) s on true
+      where l.net_pay > 0 and p.status='active' and p.email is not null and (p.birth_enc is not null or p.kind='company') and coalesce(s.status,'none') in ('none','failed')`);
+    add('T-09', ns.n, `아직 보내지 못한 명세서 ${ns.n}통`, ns.bad ? `${ns.bad}통은 보내다 실패했습니다 — 주소를 확인해 주세요` : '확정한 명세서를 메일로 보내 주세요', { warn: ns.bad > 0 });
     const [dr] = await db.query("select count(*)::int n, min(updated_at) o from score where status='draft' and updated_at < now() - interval '7 days'");
     add('T-06', dr.n, `7일 넘게 저장만 된 악보 ${dr.n}곡`, '판매 시작 · 숨김 · 삭제 중 하나를 정해 주세요', { oldestAt: dr.o });
     const [fl] = await db.query('select count(distinct score_code)::int n, min(at) o from issue_fail where resolved_at is null');
@@ -328,6 +341,11 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
   app.get(`${P}/settings`, async (c) => { await h.admin(c, 'manager'); return h.ok(c, await publicSettings()); });
   app.patch(`${P}/settings`, async (c) => {
     const a = await h.admin(c, 'owner'); const b = await h.body(c); const before = await getSettings();
+    if (b.statementMail) {
+      const { subject, body } = b.statementMail; if (!String(subject || '').trim() || !String(body || '').trim()) throw E.validation('메일 제목과 본문을 적어 주세요', 'statementMail');
+      const bad = unknownVars(subject + body); if (bad.length) throw E.validation(`{${bad[0]}} 자리는 없습니다 — 쓸 수 있는 자리: {이름} {정산월} {지급액} {명세서번호} {안내}`, 'statementMail');
+      if (!body.includes('{안내}')) throw E.validation('본문에 {안내}를 넣어 주세요 — 첨부 파일 여는 법과 이월 설명이 들어갑니다', 'statementMail');
+    }
     for (const k of Object.keys(b)) { if (!(k in SETTING_DEFAULTS)) throw E.validation('없는 설정입니다', k); await db.query('insert into settings(key,value) values($1,$2) on conflict (key) do update set value=excluded.value', [k, JSON.stringify(b[k])]); }
     await h.audit(db, a, 'settings', 'update', Object.fromEntries(Object.keys(b).map((k) => [k, before[k]])), b);
     return h.ok(c, await publicSettings());

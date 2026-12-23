@@ -231,3 +231,73 @@ create table admin_invite (
   created_by int, created_at timestamptz not null default now()
 );
 create index admin_invite_admin on admin_invite(admin_id);
+
+-- ── 12/23 정산 마감 · 명세서 · 발송 대기열 · 지급 표시 (S-14 ~ S-18) ──
+-- ① 마감 표시 — 판매와 환불마다 '어느 달 정산에 들어갔는지'를 적습니다. 날짜만으로 세면 확정한 뒤 늦게 들어온 기록이 어느 달에도 안 잡힙니다.
+--    비어 있으면 아직 정산 전. 확정한 달보다 앞선 날짜인데 비어 있는 것은 다음에 확정하는 달에 '지난달분'으로 들어갑니다
+alter table order_item add column settled_month text references royalty_month(month);
+alter table order_item add column refund_settled_month text references royalty_month(month);
+create index order_item_unsettled on order_item(order_no) where settled_month is null;
+create index order_item_settled on order_item(settled_month);
+create index order_item_refund_settled on order_item(refund_settled_month) where refunded_at is not null;
+-- ② 권리자가 없어도 되는 곡(회사 소유 · 공유 저작물). 이 표시도 권리자도 없는 곡이 팔리면 그 달을 확정할 수 없습니다
+alter table score add column no_royalty boolean not null default false;
+-- ③ 합친 권리자 — 지난 기록(royalty_* · statement)은 그때 이름 그대로 두고, 앞으로만 합친 분에게 갑니다
+alter table payee add column merged_into int references payee(id);
+-- ④ 금액 조정 — 확정한 달은 고치지 않으므로(S-06) 잘못된 금액은 다음 달에 더하거나 뺍니다. 사유가 명세서에 그대로 찍힙니다
+create table royalty_adjust (
+  id serial primary key, month text not null, payee_id int not null references payee(id),
+  amount int not null check (amount <> 0), reason text not null, kind text not null default 'manual' check (kind in ('manual','merge')),
+  settled_month text references royalty_month(month), by_admin int, at timestamptz not null default now()
+);
+create index royalty_adjust_open on royalty_adjust(payee_id) where settled_month is null;
+alter table royalty_payee add column payee_name text;
+alter table royalty_payee add column adjust int not null default 0;          -- 계산액(gross)에 들어 있는 조정 합계
+alter table royalty_payee add column paid_on date, add column paid_by int, add column paid_at timestamptz;   -- 은행에서 이체한 날. 계좌번호는 두지 않습니다
+alter table royalty_payee add constraint royalty_payee_who foreign key (payee_id) references payee(id);
+create index royalty_line_payee on royalty_line(payee_id, month);
+create index royalty_line_month on royalty_line(month);
+-- ⑤ 명세서 — 확정하면 사람마다 한 장씩 발행합니다. doc이 원본(그때 이름 · 곡 · 요율 · 금액), PDF는 doc으로 한 번 만들어 저장소에 둡니다.
+--    저장한 PDF에는 암호가 없고(비공개 저장소), 내보낼 때마다 그때의 생년월일로 잠급니다. 다시 발행하면 앞 장은 replaced로 남습니다
+create table statement (
+  id serial primary key, no text not null unique, month text not null references royalty_month(month), payee_id int not null references payee(id),
+  version int not null default 1, status text not null default 'issued' check (status in ('issued','replaced')),
+  payee_name text not null, net_pay int not null, doc jsonb not null, storage_key text, sha256 text, reason text,
+  issued_by int, issued_at timestamptz not null default now(),
+  unique (month, payee_id, version)
+);
+create unique index statement_live on statement(month, payee_id) where status = 'issued';
+-- ⑥ 메일 대기열 — 넣는 것과 보내는 것을 나눕니다. 서버가 도중에 꺼져도 남은 메일이 이어서 나가고, 잠깐 막힌 메일은 스스로 다시 보냅니다
+alter table statement_send drop constraint statement_send_status_check;
+alter table statement_send add constraint statement_send_status_check check (status in ('queued','sending','sent','failed'));
+alter table statement_send add column statement_id int references statement(id);
+alter table statement_send add column attempt int not null default 0, add column next_try_at timestamptz not null default now(),
+  add column updated_at timestamptz not null default now(), add column sent_at timestamptz, add column bounced_at timestamptz;
+create unique index statement_send_one on statement_send(month, payee_id) where status in ('queued','sending');   -- 같은 분께 두 통이 동시에 나가지 않게
+create index statement_send_wait on statement_send(next_try_at) where status in ('queued','sending');
+create index statement_send_month on statement_send(month, payee_id, id desc);
+create unique index statement_send_msg on statement_send(provider_msg_id) where provider_msg_id is not null;
+
+-- ── 12/23 분류 · 곡집 · 곡 상세 — 관리자 화면에 입력칸은 있는데 저장할 칸이 없던 것을 모두 채웠습니다 ──
+create table category (                          -- D-11 분류 관리. parent_id가 있으면 하위 분류
+  id serial primary key, parent_id int references category(id), name text not null, en text, intro text,
+  sort int not null default 0, visible boolean not null default true
+);
+create unique index category_name on category(coalesce(parent_id, 0), name);
+alter table book add column category_id int references category(id),
+  add column cover jsonb not null default '{}'::jsonb,        -- { tpl: 'green' } 표지 틀 또는 { image: 저장소 열쇠 }
+  add column intro text, add column shop_url text, add column lead_code text references score(code),
+  add column status text not null default 'draft' check (status in ('draft','on_sale','stopped')),
+  add column sort int not null default 0, add column created_at timestamptz not null default now(), add column updated_at timestamptz not null default now();
+alter table score add column book_sort int;       -- 곡집 안 수록 순서. 비어 있으면 상품코드 순
+alter table score add column intro text,          -- 곡 소개
+  add column memo_by text, add column memo text,  -- 연습 메모와 쓴 사람(지휘자 · 편곡자 …)
+  add column song_key text, add column duration_sec int check (duration_sec > 0),
+  add column bible jsonb not null default '[]'::jsonb,        -- [{ ref, rel: quote|passage|paraphrase|theme }]
+  add column ranges jsonb, add column ranges_ok boolean not null default false,   -- 읽어 낸 음역. 관리자가 확인(ranges_ok)해야 고객에게 보입니다
+  add column badges text[] not null default '{}', add column practice_url text, add column audio_key text;
+create index score_book on score(book_code, book_sort, code);
+create index on wishlist(score_code);
+create index on score_right(payee_id);
+create index on order_item(score_code);
+create index on refund_request(order_no) where status = 'requested';

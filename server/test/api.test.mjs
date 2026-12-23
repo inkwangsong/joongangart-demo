@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parse as parseYaml } from 'yaml';
 import { openDb, applySchema, config, pack, kstDate } from '../src/core.mjs';
-import { devAdapters } from '../src/adapters.mjs';
+import { devAdapters, fakeMailDown } from '../src/adapters.mjs';
+import { statementMail, STATEMENT_MAIL, unknownVars } from '../../lib/statement.mjs';
 import { createApp } from '../src/app.mjs';
 import { seed, DEV_ADMINS } from '../db/seed.mjs';
 import { watermark, statementPdf, topMargins } from '../src/pdf.mjs';
@@ -63,6 +64,7 @@ const code = (r) => r.json?.error?.code;
 
 before(async () => {
   cfg = { ...config({}), storageDir: tmp }; adapters = devAdapters(cfg);
+  cfg.today = () => '2100-01-01';   // 정산 시험은 이번 달 · 먼 달을 확정합니다. '끝난 달만 확정' 규칙은 아래 12/23 시험에서 따로 봅니다
   db = await openDb(); await applySchema(db); await seed(db, adapters);
   app = createApp({ db, cfg, adapters });
 });
@@ -274,7 +276,7 @@ test('권리자 — 같은 사람 막기 · 악보에서 자동 생성 · 이력
 });
 
 test('저작권료 — 계산 · 확정 뒤 고정 · 환불은 환불한 달에 차감 (S-04 · S-06)', async () => {
-  await db.exec('delete from statement_send; delete from royalty_line; delete from royalty_month; delete from download_log; delete from issue; delete from refund; delete from payment_event; delete from order_item; delete from orders;');
+  await db.exec('delete from statement_send; delete from statement; delete from royalty_line; delete from royalty_payee; delete from royalty_adjust; update order_item set settled_month=null, refund_settled_month=null; delete from royalty_month; delete from download_log; delete from issue; delete from refund; delete from payment_event; delete from order_item; delete from orders;');
   const c = await member(1); const ow = await admin('owner'); const month = kstDate().slice(0, 7);
   const o = await paidOrder(c, [{ code: 'JA052001', copies: 100 }, { code: 'JA503001', copies: 50 }]);   // JA052001: 작곡 신상우 8% · 편곡 진선미 5%
   let d = (await ow.get(`/api/admin/v1/royalty/${month}`)).json.data;
@@ -588,6 +590,7 @@ test('저작권료 이월 상계 — 0원 이하인 달은 지급 0원, 모자�
   const ow = await admin('owner');
   await ow.put('/api/admin/v1/scores/JA501019/rights', { json: { rights: [{ name: '이월시험', role: '작곡', rate: 10 }] } });
   await db.query("update score set title='이월 시험곡' where code='JA501019'");
+  await db.query("delete from order_item where order_no='29990101-0000001'");   // 앞 시험의 2027-01 판매 — 확정한 달보다 앞이라 '지난달분'으로 함께 들어옵니다 (S-16)
   const item = async (no, copies, paidAt, refundedAt = null) => {
     await db.query("insert into orders(order_no,member_id,status,amount,agree_digital_at,paid_at) values($1,1,'paid',$2,now(),$3)", [no, copies * 1000, paidAt]);
     await db.query("insert into order_item(order_no,score_code,title_at_order,unit_price,copies,amount,status,refunded_at) values($1,'JA501019','x',1000,$2,$3,$4,$5)", [no, copies, copies * 1000, refundedAt ? 'refunded' : 'active', refundedAt]);
@@ -773,4 +776,149 @@ test('주문서에서 고른 결제 수단으로 결제창을 연다 · 관리�
   /* 달력 기준 — 이번 달 매출은 이번 달 막대와 같아야 한다. 지난달 1일 직전 주문은 견주는 값에 안 들어간다 */
   assert.equal(d.sales, d.months.at(-1).sales);
   for (const pd of ['today', 'week', 'year']) assert.equal((await mg.get(`/api/admin/v1/dashboard?period=${pd}`)).status, 200);
+});
+
+// ── 12/23 정산 마감 · 명세서 · 발송 대기열 · 지급 표시 ──
+let sn = 0;
+const sale = async (code, copies, paidAt, refundedAt = null) => {
+  const no = `21990101-${String(++sn).padStart(7, '0')}`;
+  await db.query("insert into orders(order_no,member_id,status,amount,agree_digital_at,paid_at) values($1,1,'paid',$2,now(),$3)", [no, copies * 1000, paidAt]);
+  const [r] = await db.query("insert into order_item(order_no,score_code,title_at_order,unit_price,copies,amount,status,refunded_at) values($1,$2,'x',1000,$3,$4,$5,$6) returning id", [no, code, copies, copies * 1000, refundedAt ? 'refunded' : 'active', refundedAt]); return r.id;
+};
+const R = '/api/admin/v1/royalty';
+
+test('확정 전 점검 — 안 끝난 달 · 권리자 없는 곡은 막고, 확정하면 늦게 온 판매는 다음 달 「지난달분」으로 (S-16 · S-17)', async () => {
+  const ow = await admin('owner'); const day = cfg.today;
+  await ow.put('/api/admin/v1/scores/JA501019/rights', { json: { rights: [{ name: '마감시험', role: '작곡', rate: 10 }] } });
+  await db.query("update order_item set settled_month='2098-04' where settled_month is null"); await db.query("update order_item set refund_settled_month='2098-04' where refund_settled_month is null and refunded_at is not null");   // 앞 시험에서 남은 주문은 정리
+  await sale('JA501019', 30, '2101-01-31T23:59:59+09:00');
+  const nr = (await db.query("select s.code from score s where not exists (select 1 from score_right r where r.score_code=s.code) order by code limit 1"))[0].code; await sale(nr, 5, '2101-01-10T00:00:00+09:00');
+  cfg.today = () => '2101-01-31';
+  try {
+    assert.equal(code(await ow.post(`${R}/2101-01/confirm`)), 'MONTH_NOT_ENDED', '그달 안에는 확정할 수 없다');
+    cfg.today = () => '2101-02-01';
+    const r = await ow.post(`${R}/2101-01/confirm`); assert.equal(code(r), 'RIGHTS_MISSING'); assert.ok(r.json.error.message.includes(nr), '어느 곡인지 알려 준다');
+    let d = (await ow.get(`${R}/2101-01`)).json.data; const nrc = d.checks.find((x) => x.id === 'NO_RIGHTS'); assert.deepEqual([nrc.level, nrc.items[0].code, nrc.items[0].copies], ['block', nr, 5]);
+    assert.ok((await ow.get('/api/admin/v1/todo')).json.data.items.some((t) => t.id === 'T-08' && t.title.includes('1월')), '할 일에 뜬다');
+    assert.equal((await ow.patch(`/api/admin/v1/scores/${nr}`, { json: { noRoyalty: true } })).status, 200);
+    const cf = await ow.post(`${R}/2101-01/confirm`); assert.equal(cf.status, 200, JSON.stringify(cf.json)); d = cf.json.data; assert.equal(d.status, 'confirmed'); assert.equal(d.payees.find((p) => p.name === '마감시험').pay, 3000, '1월 31일 23:59:59 판매까지');
+    await sale('JA501019', 7, '2101-01-20T00:00:00+09:00');      // 확정한 뒤에야 들어온 1월 결제
+    await sale('JA501019', 1, '2101-02-03T00:00:00+09:00');
+    assert.equal((await ow.get(`${R}/2101-01`)).json.data.payees.find((p) => p.name === '마감시험').pay, 3000, '확정한 달은 그대로');
+    cfg.today = () => '2101-03-01'; d = (await ow.get(`${R}/2101-02`)).json.data;
+    assert.equal(d.payees.find((p) => p.name === '마감시험').pay, 800, '2월 = 2월 1부 + 1월에서 늦게 온 7부'); assert.equal(d.checks.find((x) => x.id === 'LATE_SALES').count, 1);
+    await ow.post(`${R}/2101-02/confirm`); cfg.today = () => '2101-04-01';
+    assert.equal((await ow.get(`${R}/2101-03`)).json.data.payees.length, 0, '한 번 들어간 판매는 다시 세지 않는다');
+  } finally { cfg.today = day; }
+});
+
+test('동시에 두 번 확정해도 한 번만 · 실패하면 아무것도 남지 않는다', async () => {
+  const ow = await admin('owner'); const day = cfg.today; cfg.today = () => '2101-05-01';
+  try {
+    await sale('JA501019', 10, '2101-04-05T00:00:00+09:00');
+    const rs = await Promise.all([ow.post(`${R}/2101-04/confirm`), ow.post(`${R}/2101-04/confirm`)]);
+    assert.deepEqual(rs.map((r) => r.status).sort(), [200, 409]);
+    const [{ n }] = await db.query("select count(*)::int n from royalty_line where month='2101-04'"); assert.equal(n, 1);
+    const [{ m }] = await db.query("select count(*)::int m from statement where month='2101-04'"); assert.equal(m, 1);
+  } finally { cfg.today = day; }
+});
+
+test('명세서 — 확정할 때 번호를 매겨 발행 · 같은 파일 · 다시 발행은 새 번호, 금액은 그대로 (S-14)', async () => {
+  const ow = await admin('owner'); const d = (await ow.get(`${R}/2101-01`)).json.data; const p = d.payees.find((x) => x.name === '마감시험');
+  assert.equal(p.statement.no, `210101-${String(p.id).padStart(4, '0')}`);
+  const url = `${R}/2101-01/payees/${p.id}/statement.pdf`; const one = await ow.get(url); const two = await ow.get(url);
+  assert.ok(pdfText(one.bytes).includes(p.statement.no)); assert.ok(one.bytes.equals(two.bytes), '받을 때마다 같은 파일');
+  const [st] = await db.query('select storage_key, sha256 from statement where no=$1', [p.statement.no]); assert.ok(st.storage_key && st.sha256.length === 64);
+  assert.equal((await ow.patch(`/api/admin/v1/payees/${p.id}`, { json: { name: '마감 시험수정' } })).json.data.name, '마감 시험수정');
+  assert.ok(!pdfText((await ow.get(url)).bytes).includes('시험수정'), '이름을 고쳐도 발행한 장은 그대로');
+  assert.equal(code(await ow.post(`${R}/2101-01/payees/${p.id}/statement:reissue`, { json: {} })), 'VALIDATION', '사유 필요');
+  const re = await ow.post(`${R}/2101-01/payees/${p.id}/statement:reissue`, { json: { reason: '이름 바로잡음' } }); assert.equal(re.status, 201); assert.equal(re.json.data.no, `${p.statement.no}-2`);
+  const t = pdfText((await ow.get(url)).bytes); assert.ok(t.includes('시험수정') && t.includes('3,000원'));
+  const list = (await ow.get(`/api/admin/v1/payees/${p.id}/statements`)).json.data.filter((x) => x.month === '2101-01'); assert.deepEqual(list.map((x) => [x.version, x.status]), [[2, 'issued'], [1, 'replaced']]);
+});
+
+test('메일 대기열 — 잠깐 막히면 스스로 다시 · 두 통이 함께 나가지 않음 · 문구 설정 · 나에게 먼저 (S-15)', async () => {
+  const ow = await admin('owner'); const d = (await ow.get(`${R}/2101-01`)).json.data; const p = d.payees.find((x) => x.name === '마감 시험수정'); const pid = p.id;
+  await ow.patch(`/api/admin/v1/payees/${pid}`, { json: { email: 'closing@example.com', birth: '690101' } });
+  assert.ok((await ow.get('/api/admin/v1/todo')).json.data.items.some((t) => t.id === 'T-09'));
+  assert.equal(code(await ow.patch('/api/admin/v1/settings', { json: { statementMail: { subject: 'x', body: '{이르} {안내}' } } })), 'VALIDATION', '없는 자리는 저장할 때 잡는다');
+  await ow.patch('/api/admin/v1/settings', { json: { statementMail: { subject: '{정산월} 명세서 {이름}', body: '{이름} 님 {지급액}\n{안내}' } } });
+  const pv = (await ow.get(`${R}/2101-01/mail-preview?payeeId=${pid}`)).json.data; assert.equal(pv.subject, '2101년 1월 명세서 마감 시험수정'); assert.ok(pv.text.includes('3,000원') && pv.text.includes('생년월일 6자리'));
+  const me = (await ow.post(`${R}/2101-01/sends:test`, { json: { payeeId: pid } })).json.data; assert.equal(me.to, 'owner@dev.local' ); assert.equal(adapters.mail.outbox.at(-1).to, 'owner@dev.local');
+  assert.equal((await ow.get(`${R}/2101-01/sends`)).json.data.length, 0, '시험 메일은 발송 기록에 남지 않는다');
+  const n0 = adapters.mail.outbox.length; fakeMailDown.n = 1;
+  let r = (await ow.post(`${R}/2101-01/sends`, { json: { payeeIds: [pid] }, headers: idem() })).json.data; assert.deepEqual([r.queued, r.sent, r.waiting], [1, 0, 1]);
+  assert.equal((await ow.get(`${R}/2101-01`)).json.data.payees.find((x) => x.id === pid).send.status, 'queued');
+  r = (await ow.post(`${R}/2101-01/sends`, { json: { payeeIds: [pid] }, headers: idem() })).json.data; assert.equal(r.skipped[0].reason, 'ALREADY_QUEUED');
+  await app.outbox.drain(); assert.equal(adapters.mail.outbox.length, n0, '1분이 지나기 전에는 다시 보내지 않는다');
+  await db.query("update statement_send set next_try_at=now() where payee_id=$1 and status='queued'", [pid]); await app.outbox.drain();
+  assert.equal(adapters.mail.outbox.length, n0 + 1); const m = adapters.mail.outbox.at(-1); assert.equal(m.subject, '2101년 1월 명세서 마감 시험수정'); assert.ok(pdfText(m.attachments[0].data, '690101').includes('3,000원'));
+  // 보내던 중 서버가 꺼진 줄 — 10분 뒤 이어받고, 같은 key라 한 통만 간다
+  await db.query("update statement_send set status='sending', updated_at=now() - interval '11 minutes' where payee_id=$1 and status='sent'", [pid]); await app.outbox.drain();
+  assert.equal(adapters.mail.outbox.length, n0 + 1); assert.equal((await ow.get(`${R}/2101-01/sends`)).json.data[0].status, 'sent');
+  // 끝내 안 되면 실패로
+  fakeMailDown.n = 9; await ow.post(`${R}/2101-01/sends/${pid}:retry`); for (let i = 0; i < 4; i++) { await db.query("update statement_send set next_try_at=now() where status='queued'"); await app.outbox.drain(); } fakeMailDown.n = 0;
+  const last = (await ow.get(`${R}/2101-01/sends`)).json.data[0]; assert.deepEqual([last.status, last.attempt], ['failed', 4]);
+  assert.deepEqual(unknownVars(STATEMENT_MAIL.subject + STATEMENT_MAIL.body), []);
+  assert.ok(!statementMail({ subject: 'a\nBcc: x {이름}', body: '{안내}' }, { name: '홍', month: '2026-11', pay: 1, no: '1' }).subject.includes('\n'), '제목에 줄바꿈을 못 넣는다');
+});
+
+test('조정 · 합치기의 이월 · 지급 표시 (S-18)', async () => {
+  const ow = await admin('owner'); const day = cfg.today; cfg.today = () => '2101-06-01';
+  try {
+    const pid = (await ow.get(`${R}/2101-04`)).json.data.payees[0].id;
+    assert.equal(code(await ow.post(`${R}/2101-04/adjustments`, { json: { payeeId: pid, amount: 500, reason: '누락분' } })), 'MONTH_CONFIRMED', '확정한 달은 고치지 않는다');
+    const ad = await ow.post(`${R}/2101-05/adjustments`, { json: { payeeId: pid, amount: -2500, reason: '4월 요율을 잘못 적어 더 지급한 금액' } }); assert.equal(ad.status, 201);
+    let d = (await ow.get(`${R}/2101-05`)).json.data; let p = d.payees.find((x) => x.id === pid); assert.deepEqual([p.adjust, p.pay, p.carryOut], [-2500, 0, -2500], '판매가 없어도 조정이 있으면 표에 나온다');
+    await sale('JA501019', 40, '2101-05-09T00:00:00+09:00'); d = (await ow.post(`${R}/2101-05/confirm`)).json.data; p = d.payees.find((x) => x.id === pid); assert.deepEqual([p.linesPay, p.gross, p.pay], [4000, 1500, 1500]);
+    const t = pdfText((await ow.get(`${R}/2101-05/payees/${pid}/statement.pdf`)).bytes, '690101'); assert.ok(t.includes('금액 조정') && t.includes('요율을 잘못 적어'), '사유가 명세서에');
+    assert.equal(code(await ow.del(`${R}/2101-05/adjustments/${ad.json.data.id}`)), 'MONTH_CONFIRMED');
+    // 지급 표시
+    assert.equal(code(await ow.post(`${R}/2101-05/paid`, { json: { payeeIds: [pid], paidOn: '2101-06-02' } })), 'VALIDATION', '앞날은 적을 수 없다');
+    assert.equal((await ow.post(`${R}/2101-05/paid`, { json: { payeeIds: [pid, 99999], paidOn: '2101-06-01' } })).json.data.updated, 1);
+    d = (await ow.get(`${R}/2101-05`)).json.data; assert.equal(d.payees.find((x) => x.id === pid).paidOn, '2101-06-01'); assert.equal(d.progress.paidAmount, 1500);
+    assert.equal((await ow.get(R)).json.data.length > 0, true);
+    // 이월이 남은 이름을 합치면 이월도 따라간다
+    await ow.put('/api/admin/v1/scores/JA501019/rights', { json: { rights: [{ name: '마감시험B', role: '작곡', rate: 10 }] } });
+    const id = await sale('JA501019', 20, '2101-06-05T00:00:00+09:00'); cfg.today = () => '2101-07-01'; await ow.post(`${R}/2101-06/confirm`);
+    await db.query("update order_item set refunded_at='2101-07-02T00:00:00+09:00', status='refunded' where id=$1", [id]); cfg.today = () => '2101-08-01'; d = (await ow.post(`${R}/2101-07/confirm`)).json.data;
+    const bid = d.payees.find((x) => x.name === '마감시험B').id; assert.equal(d.payees.find((x) => x.id === bid).carryOut, -2000);
+    assert.equal((await ow.post(`/api/admin/v1/payees/${bid}:merge`, { json: { intoId: pid } })).status, 200);
+    await sale('JA501019', 50, '2101-08-05T00:00:00+09:00'); cfg.today = () => '2101-09-01'; d = (await ow.get(`${R}/2101-08`)).json.data;
+    assert.deepEqual(d.payees.map((x) => [x.id, x.adjust, x.pay]), [[pid, -2000, 3000]], '합친 분에게서 남은 2,000원을 뺀다'); assert.equal(d.openCarries.length, 0);
+    assert.equal((await ow.get(`${R}/2101-06`)).json.data.payees[0].name, '마감시험B', '지난 달 기록은 그때 이름 그대로');
+    await ow.put('/api/admin/v1/scores/JA501019/rights', { json: { rights: [{ name: '마감시험B', role: '작곡', rate: 10 }] } });
+    assert.equal((await ow.get('/api/admin/v1/scores/JA501019')).json.data.rights[0].payeeId, pid, '합친 이름으로 적어도 합친 분에게 붙는다');
+    assert.equal((await (await admin('manager')).get(R)).status, 403);
+  } finally { cfg.today = day; }
+});
+
+test('분류 · 곡집 · 곡 상세 — 관리자가 적은 것이 고객 화면까지 그대로 간다 (D-08 · D-09 · D-11, 12/23)', async () => {
+  const mg = await admin('manager'); const A = '/api/admin/v1'; const c = client();
+  let r = await mg.post(`${A}/categories`, { json: { name: '어린이', intro: '주일학교 찬양', visible: true } }); assert.equal(r.status, 201, JSON.stringify(r.json)); const cid = r.json.data.id;
+  assert.equal(code(await mg.post(`${A}/categories`, { json: { name: '어린이' } })), 'IN_USE'); await mg.post(`${A}/categories`, { json: { name: '2부', parentId: cid } });
+  r = await mg.post(`${A}/books`, { json: { name: '중앙성가 53집', categoryId: cid, intro: '새 곡집', status: 'on_sale', shopUrl: 'https://joongangart.co.kr/' } }); assert.equal(r.json.data.code, 'JA053', '「중앙성가 n집」은 번호가 정해진다');
+  assert.equal(code(await mg.post(`${A}/books`, { json: { name: '중앙성가 53집' } })), 'IN_USE'); assert.equal(code(await mg.patch(`${A}/books/JA053`, { json: { shopUrl: 'javascript:alert(1)' } })), 'VALIDATION');
+  const other = (await mg.post(`${A}/books`, { json: { name: '어린이 합창집', categoryId: cid, practiceFolder: 'kids1' } })).json.data; assert.match(other.code, /^JA5\d\d$/); assert.equal(other.status, 'draft');
+  const mk = async (t) => (await mg.post(`${A}/scores`, { json: { title: t, book: 'JA053', cat: '어린이' } })).json.data.code; const [x, y] = [await mk('첫째 곡'), await mk('둘째 곡')]; assert.deepEqual([x, y], ['JA053001', 'JA053002']);
+  const det = { intro: '어린이 주일에', memoBy: '편곡자', memo: '천천히', key: 'F → G', durationSec: 220, bible: [{ ref: '시편 23:1', rel: 'quote' }], range: [{ part: 'S', lo: 'C4', hi: 'F#5' }], badges: ['new'], voice: 'SA', season: ['어린이주일', '일반예배'] };
+  r = await mg.patch(`${A}/scores/${x}`, { json: det }); assert.equal(r.status, 200, JSON.stringify(r.json));
+  for (const [k, v] of [['durationSec', -1], ['bible', [{ ref: '', rel: 'quote' }]], ['range', [{ part: 'S', lo: '도', hi: 'F5' }]], ['practiceUrl', 'x'], ['book', 'JA999']]) assert.equal((await mg.patch(`${A}/scores/${x}`, { json: { [k]: v } })).json.error.field, k, k);
+  await db.query("update score set status='on_sale' where code = any($1)", [[x, y]]);
+  let d = (await c.get(`/api/v1/scores/${x}`)).json.data; assert.deepEqual([d.intro, d.memo, d.key, d.durationSec, d.bible[0].ref, d.range, d.season.length], ['어린이 주일에', { by: '편곡자', text: '천천히' }, 'F → G', 220, '시편 23:1', null, 2], '확인 전 음역은 고객에게 안 보인다');
+  await mg.patch(`${A}/scores/${x}`, { json: { rangeOk: true } }); assert.equal((await c.get(`/api/v1/scores/${x}`)).json.data.range[0].hi, 'F#5');
+  await mg.put(`${A}/books/JA053/order`, { json: { codes: [y, x] } }); assert.equal(code(await mg.put(`${A}/books/JA053/order`, { json: { codes: [y] } })), 'VALIDATION'); await mg.patch(`${A}/books/JA053`, { json: { leadCode: x } });
+  d = (await c.get('/api/v1/books/JA053')).json.data; assert.deepEqual([d.intro, d.leadCode, d.scores.map((s) => s.code)], ['새 곡집', x, [y, x]]); assert.equal((await c.get(`/api/v1/books/${other.code}`)).status, 404, '작성 중인 곡집은 안 보인다');
+  // 분류 이름을 바꾸면 곡도 따라간다 · 쓰는 분류는 못 지운다
+  await mg.patch(`${A}/categories/${cid}`, { json: { name: '어린이 · 청소년' } }); assert.equal((await mg.get(`${A}/scores/${x}`)).json.data.cat, '어린이 · 청소년'); assert.equal(code(await mg.del(`${A}/categories/${cid}`)), 'IN_USE');
+  const cl = (await c.get('/api/v1/categories')).json.data.find((k) => k.name === '어린이 · 청소년'); assert.deepEqual([cl.count, cl.children[0].name], [2, '2부']);
+  // 빠진 정보 찾기 → 한 번에 채우기
+  const miss = (await mg.get(`${A}/scores?missing=season&book=JA053`)).json.data; assert.deepEqual(miss.map((s) => s.code), [y]); assert.ok(miss[0].missing.includes('voice') && miss[0].missing.includes('rights'));
+  assert.equal((await mg.post(`${A}/scores:bulk`, { json: { codes: [x, y], set: { voice: 'SAB' }, addSeason: '성탄절' } })).json.data.updated, 2); assert.equal((await mg.get(`${A}/scores?missing=season&book=JA053`)).json.data.length, 0);
+  assert.deepEqual((await mg.get(`${A}/scores/${x}`)).json.data.season, ['어린이주일', '일반예배', '성탄절'], '있던 절기는 남기고 더한다'); assert.equal(code(await mg.post(`${A}/scores:bulk`, { json: { codes: [x], set: { price: 1 } } })), 'VALIDATION');
+  assert.equal((await mg.get(`${A}/scores?q=%25`)).json.data.length, 0, '% 같은 글자는 글자로 찾는다');
+  // 미리듣기
+  assert.equal(code(await mg.post(`${A}/scores/${x}/audio`, { body: Buffer.from('not mp3') })), 'FILE_REJECTED'); const mp3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(97, 1)]); await mg.post(`${A}/scores/${x}/audio`, { body: mp3 });
+  const part = await c.get(`/api/v1/scores/${x}/audio`, { headers: { range: 'bytes=10-19' } }); assert.deepEqual([part.status, part.bytes.length, part.headers.get('content-range')], [206, 10, 'bytes 10-19/100']); assert.equal((await c.get(`/api/v1/scores/${y}/audio`)).status, 404);
+  assert.equal((await (await admin('viewer')).post(`${A}/books`, { json: { name: 'x' } })).status, 403);
 });

@@ -1,24 +1,16 @@
 // 관리자 API — /api/admin/v1. 권한: viewer < manager < owner (A-01)
-import { E, ApiError, hashPw, checkPw, encPii, decPii, maskName, maskEmail } from './core.mjs';
-import { statementPdf, protect, topMargins, WM_SAFE_TOP } from './pdf.mjs';
+import { E, ApiError, hashPw, checkPw, maskName, maskEmail } from './core.mjs';
+import { topMargins, WM_SAFE_TOP } from './pdf.mjs';
 import { PDFDocument } from 'pdf-lib';
-import { computeRoyalty } from '../../lib/royalty.mjs';
-import { nameKey, isEmail, isBirth6, contactState, newPayeeNames } from '../../lib/payee.mjs';
-import { csvText, parseCsv } from '../../lib/csv.mjs';
-import { zipBytes } from '../../lib/zip.mjs';
+import { nameKey, newPayeeNames } from '../../lib/payee.mjs';
 import { renderPreviews } from './more.mjs';
+import { scoreFields, detailOut } from './catalog.mjs';
 import { clefOf } from './customer.mjs';
 /* C안 곡 그림의 음자리표 입력 — 'treble' | 'bass' | null(자동). 'auto' · 빈 값도 자동 (12/21) */
 const clefIn = (v) => { if (v == null || v === '' || v === 'auto') return null; if (v === 'treble' || v === 'bass') return v; throw E.validation("음자리표는 'treble'(높은음) · 'bass'(낮은음) · 자동(null) 중 하나입니다", 'clef'); };
-import ExcelJS from 'exceljs';
 import { createHash, randomBytes } from 'node:crypto';
 
 const P = '/api/admin/v1';
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-const COMPANY = '중앙아트 J&A MUSIC';
-/** KST 그달 [1일 0시, 다음 달 1일 0시) — timestamptz 범위 */
-export const kstMonthRange = (m) => { const [y, mo] = m.split('-').map(Number); const ny = mo === 12 ? y + 1 : y; const nm = mo === 12 ? 1 : mo + 1; return [`${m}-01T00:00:00+09:00`, `${ny}-${String(nm).padStart(2, '0')}-01T00:00:00+09:00`]; };
-const ym = (m) => `${m.slice(0, 4)}년${m.slice(5)}월`;
 const slideCount = (t) => String(t).replace(/\r\n?/g, '\n').split(/\n\s*\n/).filter((b) => b.trim()).length;
 
 export function adminRoutes(app, { db, cfg, adapters }, h) {
@@ -156,9 +148,21 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
   const scoreOut = async (code) => {
     const [s] = await db.query('select s.*, l.text lyrics from score s left join score_lyrics l on l.score_code=s.code where s.code=$1', [code]); if (!s) throw E.notFound('없는 악보입니다');
     const rights = await db.query('select r.payee_id "payeeId", p.name, r.role, r.rate::float rate, r.note from score_right r join payee p on p.id=r.payee_id where r.score_code=$1 order by r.rate desc', [code]);
-    return { code: s.code, title: s.title, arr: s.arr, book: s.book_code, cat: s.cat, voice: s.voice, acc: s.acc, season: s.season || [], level: s.level, clef: clefOf(s), clefSetting: s.clef ?? null, price: s.price, minCopies: s.min_copies, status: s.status, fileVersion: s.file_version, pages: s.pages, lyrics: s.lyrics || '', rights };
+    return { code: s.code, title: s.title, arr: s.arr, book: s.book_code, cat: s.cat, voice: s.voice, acc: s.acc, season: s.season || [], level: s.level, clef: clefOf(s), clefSetting: s.clef ?? null, price: s.price, minCopies: s.min_copies, status: s.status, fileVersion: s.file_version, pages: s.pages, openPages: s.open_pages, ...detailOut(s, true), lyrics: s.lyrics || '', rights };
   };
-  app.get(`${P}/scores`, async (c) => { await h.admin(c); return h.ok(c, await db.query('select code, title, price, min_copies "minCopies", status, file_version "fileVersion" from score order by created_at desc, code')); });
+  /** 악보 목록 — 찾기 · 상태 · 곡집 · '빠진 정보'. missing: 파일 · 절기 · 편성 · 권리자가 비어 있는 곡 (12/23 — 전: 전체를 조건 없이) */
+  const MISS = { file: 's.file_version=0', season: "coalesce(array_length(s.season,1),0)=0", voice: "coalesce(s.voice,'')=''", rights: '(not s.no_royalty and not exists (select 1 from score_right r where r.score_code=s.code))' };
+  app.get(`${P}/scores`, async (c) => {
+    await h.admin(c); const w = []; const v = []; const q = String(c.req.query('q') || '').trim(); const { page, size, offset } = h.page(c); const ph = (x) => { v.push(x); return `$${v.length}`; };
+    if (q) { const i = ph(`%${q.replace(/[\\%_]/g, '\\$&')}%`); w.push(`(s.title ilike ${i} or s.code ilike ${i} or s.arr ilike ${i} or b.name ilike ${i})`); }
+    if (c.req.query('status')) w.push(`s.status=${ph(c.req.query('status'))}`); if (c.req.query('book')) w.push(c.req.query('book') === 'none' ? 's.book_code is null' : `s.book_code=${ph(c.req.query('book'))}`);
+    const ms = c.req.query('missing'); if (ms) { if (ms !== 'any' && !MISS[ms]) throw E.validation('빠진 정보는 file · season · voice · rights · any입니다', 'missing'); w.push(ms === 'any' ? `(${Object.values(MISS).join(' or ')})` : MISS[ms]); }
+    const from = `from score s left join book b on b.code=s.book_code ${w.length ? `where ${w.join(' and ')}` : ''}`; const [{ n }] = await db.query(`select count(*)::int n ${from}`, v);
+    const rows = await db.query(`select s.code, s.title, s.arr, s.book_code book, b.name "bookName", s.cat, s.voice, s.season, s.price, s.min_copies "minCopies", s.status, s.file_version "fileVersion", s.updated_at "updatedAt",
+      array_remove(array[${Object.entries(MISS).map(([k, x]) => `case when ${x} then '${k}' end`).join(',')}], null) missing,
+      (select coalesce(sum(i.copies),0)::int from order_item i join orders o on o.order_no=i.order_no where i.score_code=s.code and i.status<>'refunded' and o.paid_at is not null) sold, (select count(*)::int from wishlist x where x.score_code=s.code) wish ${from} order by s.created_at desc, s.code limit ${size} offset ${offset}`, v);
+    return h.ok(c, rows, 200, { total: n, page, size });
+  });
   app.get(`${P}/scores/:code`, async (c) => { await h.admin(c); return h.ok(c, await scoreOut(c.req.param('code'))); });
   /* 절기 · 난이도 확인 (12/22) — 화면 입력칸은 있었는데 받는 곳이 없었습니다 */
   const facets = (b) => {
@@ -166,7 +170,7 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
     if (b.level != null && ![1, 2, 3].includes(b.level)) throw E.validation('난이도는 1 · 2 · 3입니다', 'level');
   };
   app.post(`${P}/scores`, async (c) => {
-    const a = await h.admin(c, 'manager'); const b = await h.body(c); facets(b);
+    const a = await h.admin(c, 'manager'); const b = await h.body(c); facets(b); const more = scoreFields(b);
     if (!b.title) throw E.validation('곡명을 적어 주세요', 'title');
     // 12/20 — 상품코드 = JA + 곡집번호 3자리 + 순번 3자리(낱곡은 곡집번호 000). 기록: 전에는 곡집 코드 2자 + 숫자 5자리(JA52001)
     // 12/21 외부 검토 반영 — code를 비워 보내면 서버가 그 곡집의 다음 번호를 매깁니다(관리자 화면의 번호는 미리보기).
@@ -191,14 +195,17 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
       }
       if (!code) throw E.conflict('IN_USE', '번호를 매기지 못했습니다 — 잠시 뒤 다시 저장해 주세요');
     }
+    if (more.length) await db.query(`update score set ${more.map(([col], i) => `${col}=$${i + 2}`).join(',')} where code=$1`, [code, ...more.map(([, v]) => v)]);
     await h.audit(db, a, `score:${code}`, 'create', null, { ...b, code });
     return h.ok(c, await scoreOut(code), 201);
   });
   app.patch(`${P}/scores/:code`, async (c) => {
     const a = await h.admin(c, 'manager'); const b = await h.body(c); const code = c.req.param('code'); const before = await scoreOut(code);
     if ('clef' in b) b.clef = clefIn(b.clef); facets(b);
-    const map = { title: 'title', arr: 'arr', cat: 'cat', voice: 'voice', acc: 'acc', season: 'season', level: 'level', clef: 'clef', price: 'price', minCopies: 'min_copies', openPages: 'open_pages' }; const sets = []; const vals = [code];
+    const map = { title: 'title', arr: 'arr', cat: 'cat', voice: 'voice', acc: 'acc', season: 'season', level: 'level', clef: 'clef', price: 'price', minCopies: 'min_copies', openPages: 'open_pages', book: 'book_code' }; const sets = []; const vals = [code];
     for (const k of Object.keys(map)) if (k in b) { vals.push(b[k]); sets.push(`${map[k]}=$${vals.length}`); }
+    for (const [col, v] of scoreFields(b)) { vals.push(v); sets.push(`${col}=$${vals.length}`); }
+    if (b.book) { const [bk] = await db.query('select 1 from book where code=$1', [b.book]); if (!bk) throw E.validation('없는 곡집입니다', 'book'); }   // 낱곡을 곡집에 넣어도 상품코드는 그대로 (12/21)
     if ('price' in b && !(Number.isInteger(b.price) && b.price >= 0)) throw E.validation('판매가를 확인해 주세요', 'price');
     if ('minCopies' in b && !(Number.isInteger(b.minCopies) && b.minCopies >= 1 && b.minCopies <= 999)) throw E.validation('최소 부수는 1~999입니다', 'minCopies');
     if (sets.length) await db.query(`update score set ${sets.join(',')}, updated_at=now() where code=$1`, vals);   // 가격을 바꿔도 이미 끝난 주문은 주문 때 단가 그대로 (R-03)
@@ -263,7 +270,7 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
     const a = await h.admin(c, 'manager'); const code = c.req.param('code'); await scoreOut(code); const { rights = [] } = await h.body(c);
     for (const [i, r] of rights.entries()) { if (!String(r.name || '').trim()) throw E.validation('이름을 적어 주세요', `rights[${i}].name`); if (!(r.rate >= 0 && r.rate <= 100)) throw E.validation('요율은 0~100입니다', `rights[${i}].rate`); }
     const newPayees = await db.tx(async (q) => {
-      const all = await q.query('select id, name, name_key from payee');
+      const all = (await q.query('select coalesce(merged_into, id) id, name, name_key from payee'));   // 합쳐진 이름으로 적으면 합친 분에게 붙입니다 (12/23)
       const fresh = newPayeeNames(rights.map((r) => r.name), all.map((p) => p.name));
       for (const n of fresh) { const [p] = await q.query("insert into payee(name,name_key,source) values($1,$2,'score') returning id, name, name_key", [n, nameKey(n)]); all.push(p); await q.query('insert into payee_log(payee_id,name,what,by_admin) values($1,$2,$3,$4)', [p.id, n, '악보 등록에서 새로 생김', a.aid]); }
       await q.query('delete from score_right where score_code=$1', [code]);
@@ -329,253 +336,6 @@ export function adminRoutes(app, { db, cfg, adapters }, h) {
     return h.ok(c, out, 201);
   });
 
-  // ── 권리자 (S-12) — owner만 ──
-  const payeeOut = (p) => ({ id: p.id, name: p.name, kind: p.kind || 'person', email: p.email, hasBirth: !!p.birth_enc, status: p.status, memo: p.memo, source: p.source, songs: p.songs ?? 0,
-    contact: contactState({ status: p.status, email: p.email, hasBirth: !!p.birth_enc, kind: p.kind }) });   // 생년월일 값은 내려주지 않습니다
-  const PAYEES = 'select p.*, (select count(*)::int from score_right r where r.payee_id=p.id) songs from payee p';
-  const plog = (q, a, p, what) => q.query('insert into payee_log(payee_id,name,what,by_admin) values($1,$2,$3,$4)', [p.id, p.name, what, a.aid]);
-  const onePayee = async (id) => { const [p] = await db.query(`${PAYEES} where p.id=$1`, [Number(id) || 0]); if (!p) throw E.notFound('없는 권리자입니다'); return p; };
-  const checkContact = (b) => { if (b.email && !isEmail(b.email)) throw E.validation('이메일 주소 형식을 확인해 주세요', 'email'); if (b.birth && !isBirth6(b.birth)) throw E.validation('생년월일은 숫자 6자리로 적어 주세요', 'birth'); };
-
-  app.get(`${P}/payees`, async (c) => {
-    await h.admin(c, 'owner'); let rows = (await db.query(`${PAYEES} order by p.name`)).map(payeeOut);
-    if (c.req.query('need')) rows = rows.filter((p) => p.contact.startsWith('need'));
-    return h.ok(c, rows.sort((x, y) => Number(y.contact.startsWith('need')) - Number(x.contact.startsWith('need'))));
-  });
-  app.post(`${P}/payees`, async (c) => {
-    const a = await h.admin(c, 'owner'); const b = await h.body(c); const name = String(b.name || '').trim();
-    if (!name) throw E.validation('이름을 적어 주세요', 'name'); checkContact(b);
-    const [dup] = await db.query('select name from payee where name_key=$1', [nameKey(name)]);
-    if (dup) throw E.conflict('PAYEE_DUPLICATE', `‘${dup.name}’ 님이 이미 있습니다 — 목록에서 수정해 주세요`);
-    const [p] = await db.query("insert into payee(name,name_key,email,birth_enc,memo,source) values($1,$2,$3,$4,$5,'manual') returning *", [name, nameKey(name), b.email || null, b.birth ? encPii(cfg.piiKey, b.birth) : null, b.memo || '']);
-    await plog(db, a, p, '직접 추가');
-    return h.ok(c, payeeOut(p), 201);
-  });
-  app.patch(`${P}/payees/:id`, async (c) => {
-    const a = await h.admin(c, 'owner'); const b = await h.body(c); const p = await onePayee(c.req.param('id')); checkContact(b);
-    await db.tx(async (q) => {
-      if ('email' in b && (b.email || null) !== p.email) { await q.query('update payee set email=$2 where id=$1', [p.id, b.email || null]); await plog(q, a, p, `이메일 ${p.email || '(없음)'} → ${b.email || '(지움)'}`); }
-      if (b.birth) { await q.query('update payee set birth_enc=$2 where id=$1', [p.id, encPii(cfg.piiKey, b.birth)]); await plog(q, a, p, p.birth_enc ? '암호(생년월일) 바꿈' : '암호(생년월일) 등록'); }
-      if ('memo' in b && b.memo !== p.memo) { await q.query('update payee set memo=$2 where id=$1', [p.id, b.memo || '']); await plog(q, a, p, '메모 수정'); }
-      if (b.kind && b.kind !== p.kind) { if (!['person', 'company'].includes(b.kind)) throw E.validation('개인 · 법인을 확인해 주세요', 'kind'); await q.query('update payee set kind=$2 where id=$1', [p.id, b.kind]); await plog(q, a, p, b.kind === 'company' ? '법인 · 단체로 바꿈(명세서 암호 없음)' : '개인으로 바꿈'); }
-      if (b.status && b.status !== p.status) { if (!['active', 'stopped'].includes(b.status)) throw E.validation('상태를 확인해 주세요', 'status'); await q.query('update payee set status=$2 where id=$1', [p.id, b.status]); await plog(q, a, p, b.status === 'stopped' ? '보내기 중지' : '보내기 다시 켬'); }
-    });
-    return h.ok(c, payeeOut(await onePayee(p.id)));
-  });
-  app.delete(`${P}/payees/:id`, async (c) => {
-    const a = await h.admin(c, 'owner'); const p = await onePayee(c.req.param('id'));
-    const [used] = await db.query('select 1 from score_right where payee_id=$1 union all select 1 from statement_send where payee_id=$1 union all select 1 from royalty_line where payee_id=$1 limit 1', [p.id]);
-    if (used) throw E.conflict('PAYEE_HAS_HISTORY', '맡은 곡이나 보낸 명세서가 있어 지울 수 없습니다 — 중지로 바꿔 주세요');
-    await db.tx(async (q) => { await plog(q, a, p, '지움'); await q.query('delete from payee where id=$1', [p.id]); });
-    return c.body(null, 204);
-  });
-  /** 같은 사람 합치기 — 맡은 곡과 비어 있는 연락처를 옮기고 원래 것은 없앱니다. 확정된 달의 금액은 바뀌지 않습니다 */
-  app.post(`${P}/payees/:id{[0-9]+:merge}`, async (c) => {
-    const a = await h.admin(c, 'owner'); const from = await onePayee(parseInt(c.req.param('id'), 10)); const into = await onePayee((await h.body(c)).intoId);
-    if (from.id === into.id) throw E.validation('다른 권리자를 골라 주세요', 'intoId');
-    const moved = await db.tx(async (q) => {
-      await q.query('delete from score_right a using score_right b where a.payee_id=$1 and b.payee_id=$2 and a.score_code=b.score_code and a.role=b.role', [from.id, into.id]);
-      const r = await q.query('update score_right set payee_id=$2 where payee_id=$1 returning 1', [from.id, into.id]);
-      await q.query('update payee set email=coalesce(email,$2), birth_enc=coalesce(birth_enc,$3) where id=$1', [into.id, from.email, from.birth_enc]);
-      for (const t of ['statement_send', 'royalty_line']) await q.query(`update ${t} set payee_id=$2 where payee_id=$1`, [from.id, into.id]);
-      await plog(q, a, into, `‘${from.name}’과 합침 — 곡 ${r.length}개를 옮김`); await q.query('delete from payee where id=$1', [from.id]);
-      return r.length;
-    });
-    return h.ok(c, { into: payeeOut(await onePayee(into.id)), movedRights: moved });
-  });
-  /** 엑셀(CSV)로 한 번에 — 이름,이메일,생년월일,메모. 없는 이름은 추가, 있는 이름은 비어 있는 칸만 채움(이메일은 바뀌면 고치고 기록) */
-  app.post(`${P}/payees:import`, async (c) => {
-    const a = await h.admin(c, 'owner'); const lines = parseCsv(await c.req.text());   // 따옴표 안 쉼표까지 (12/19)
-    const res = { added: 0, updated: 0, skipped: [] };
-    await db.tx(async (q) => {
-      for (const [i, [name, email = '', birth = '', memo = '']] of lines.entries()) {
-        if (!name || /^이름/.test(name)) continue;
-        if ((email && !isEmail(email)) || (birth && !isBirth6(birth))) { res.skipped.push({ line: i + 1, reason: email && !isEmail(email) ? '이메일 형식' : '생년월일 형식' }); continue; }
-        const [p] = await q.query('select * from payee where name_key=$1', [nameKey(name)]);
-        if (!p) { const [n] = await q.query("insert into payee(name,name_key,email,birth_enc,memo,source) values($1,$2,$3,$4,$5,'import') returning *", [name, nameKey(name), email || null, birth ? encPii(cfg.piiKey, birth) : null, memo]); await plog(q, a, n, '엑셀로 추가'); res.added += 1; continue; }
-        let ch = false;
-        if (email && email !== p.email) { await q.query('update payee set email=$2 where id=$1', [p.id, email]); await plog(q, a, p, `엑셀로 이메일 ${p.email || '(없음)'} → ${email}`); ch = true; }
-        if (birth && !p.birth_enc) { await q.query('update payee set birth_enc=$2 where id=$1', [p.id, encPii(cfg.piiKey, birth)]); await plog(q, a, p, '엑셀로 암호(생년월일) 등록'); ch = true; }
-        if (memo && !p.memo) { await q.query('update payee set memo=$2 where id=$1', [p.id, memo]); ch = true; }
-        if (ch) res.updated += 1;
-      }
-    });
-    return h.ok(c, res);
-  });
-  app.get(`${P}/payees/:id/logs`, async (c) => { await h.admin(c, 'owner'); return h.ok(c, await db.query('select what, at from payee_log where payee_id=$1 order by id desc', [Number(c.req.param('id')) || 0])); });
-
-  // ── 저작권료 (S-04~08 · S-10~12) — owner만 ──
-  /** 그 달 곡별 순판매 — 결제된 달에 더하고, 환불은 환불이 일어난 달에 뺍니다 (S-06) */
-  async function monthSales(month) {
-    const rows = await db.query(`
-      select score_code code, sum(copies)::int copies, sum(amount)::int amount from (
-        select i.score_code, i.copies, i.amount from order_item i join orders o on o.order_no=i.order_no
-          where o.paid_at >= $1 and o.paid_at < $2
-        union all
-        select i.score_code, -i.copies, -i.amount from order_item i
-          where i.refunded_at >= $1 and i.refunded_at < $2
-      ) t group by score_code`, kstMonthRange(month));   // 인덱스를 타는 범위 조건 — KST 그달 1일 0시 ~ 다음 달 1일 0시 (12/19)
-    return Object.fromEntries(rows.map((r) => [r.code, { copies: r.copies, amount: r.amount }]));
-  }
-  async function royaltyMonth(month) {
-    if (!MONTH.test(month)) throw E.validation('정산 월은 2026-10 형식입니다', 'month');
-    const [rm] = await db.query('select * from royalty_month where month=$1', [month]);
-    const payees = await db.query(PAYEES); let rows; let totals;
-    if (rm?.status === 'confirmed') {            // 확정된 달은 그때 복사해 둔 값만 봅니다
-      const lines = await db.query('select * from royalty_line where month=$1', [month]); const by = new Map();
-      for (const l of lines) { const p = by.get(l.payee_id) || { payeeId: l.payee_id, name: l.payee_name, roles: [], lines: [], copies: 0, pay: 0 }; if (!p.roles.includes(l.role)) p.roles.push(l.role); p.lines.push({ code: l.score_code, title: l.title, role: l.role, rate: Number(l.rate), copies: l.copies, sales: l.sales, pay: l.pay }); p.copies += l.copies; p.pay += l.pay; by.set(l.payee_id, p); }
-      rows = [...by.values()].sort((x, y) => y.pay - x.pay); totals = { totalCopies: rm.total_copies, totalPay: rm.total_pay };
-      // 이월 상계(12/19) — 확정 때 적어 둔 결과를 그대로 씁니다. 12/19 전에 확정한 달은 기록이 없어 이월 0으로 봅니다
-      const rp = await db.query('select * from royalty_payee where month=$1', [month]);
-      for (const p of rows) { const r = rp.find((x) => x.payee_id === p.payeeId); p.gross = p.pay; p.carryIn = r ? r.carry_in : 0; p.carryFrom = r ? r.carry_from : null; p.carryOut = r ? r.carry_out : 0; p.pay = r ? r.net_pay : Math.max(0, p.pay); }
-    } else {
-      const sales = await monthSales(month);
-      const rr = await db.query('select r.score_code, r.role, r.rate::float rate, p.id, p.name, s.title from score_right r join payee p on p.id=r.payee_id join score s on s.code=r.score_code');
-      const rights = {}; const titles = {}; const ids = {};
-      for (const r of rr) { (rights[r.score_code] ||= []).push({ role: r.role, name: r.name, rate: r.rate }); titles[r.score_code] = r.title; ids[r.name] = r.id; }
-      const calc = computeRoyalty(sales, rights, () => 0);
-      rows = calc.payees.map((p) => ({ payeeId: ids[p.name], name: p.name, roles: p.roles, lines: p.lines.map((l) => ({ ...l, title: titles[l.code] })), copies: p.copies, pay: p.pay }));
-      // 이월 상계(12/19, S-13) — 지난 확정 달에서 넘어온 마이너스를 이번 달 계산액에 더합니다.
-      //   더한 값이 0보다 크면 그만큼 지급하고 이월은 끝, 0 이하면 지급 0원 · 그 값을 다음 수익 달로 넘깁니다
-      const carry = await carriesBefore(month);
-      for (const p of rows) { const c0 = carry.get(p.payeeId); const net = p.pay + (c0 ? c0.amount : 0);
-        Object.assign(p, { gross: p.pay, carryIn: c0 ? c0.amount : 0, carryFrom: c0 ? c0.from : null, pay: Math.max(0, net), carryOut: Math.min(0, net) }); }
-      totals = { totalCopies: calc.totalCopies, totalPay: rows.reduce((s, p) => s + p.pay, 0) };
-    }
-    const sends = await db.query('select distinct on (payee_id) payee_id, status, to_email, error, at from statement_send where month=$1 order by payee_id, id desc', [month]);
-    // 이 달에 판매가 없어 표에 없지만 아직 갚지 못한 이월이 남은 권리자 — 잊히지 않게 따로 보여 줍니다
-    const open = [...(await carriesBefore(month, true)).entries()].filter(([id]) => !rows.some((p) => p.payeeId === id))
-      .map(([id, c0]) => ({ id, name: (payees.find((x) => x.id === id) || {}).name || c0.name, amount: c0.amount, from: c0.from }));
-    return { month, status: rm?.status || 'draft', ...totals, totalGross: rows.reduce((s, p) => s + p.gross, 0), openCarries: open, payees: rows.map((p) => {
-      const info = payees.find((x) => x.id === p.payeeId); const s = sends.find((x) => x.payee_id === p.payeeId);
-      return { id: p.payeeId, name: p.name, roles: p.roles, songs: p.lines.length, copies: p.copies, pay: p.pay, gross: p.gross, carryIn: p.carryIn, carryFrom: p.carryFrom, carryOut: p.carryOut, lines: p.lines,
-        contact: info ? payeeOut(info).contact : 'need_email', send: s ? { status: s.status, to: s.to_email, error: s.error, at: s.at } : null };
-    }) };
-  }
-  /** 그 달보다 앞선 확정 달에서 넘어온, 아직 갚지 못한 이월(음수) — 권리자마다 가장 최근 확정 기록 한 줄을 봅니다.
-      upTo=true면 그 달 자신도 포함(확정한 달을 볼 때 "이 달 뒤에 남은 이월") */
-  async function carriesBefore(month, upTo = false) {
-    const rs = await db.query(`select distinct on (rp.payee_id) rp.payee_id, rp.month, rp.carry_out, rp.carry_from, p.name from royalty_payee rp left join payee p on p.id=rp.payee_id
-      where rp.month ${upTo ? '<=' : '<'} $1 order by rp.payee_id, rp.month desc`, [month]);
-    return new Map(rs.filter((r) => r.carry_out < 0).map((r) => [r.payee_id, { amount: r.carry_out, from: r.carry_from || r.month, name: r.name }]));
-  }
-  async function confirmMonth(q, a, month, data) {
-    // 이월은 앞 달에서 뒤 달로만 흐릅니다 — 뒤 달이 이미 확정됐으면 앞 달을 확정할 수 없습니다 (12/19)
-    const [later] = await q.query("select month from royalty_month where month > $1 and status='confirmed' order by month limit 1", [month]);
-    if (later) throw E.conflict('MONTH_ORDER', `${later.month}이(가) 이미 확정되어 그보다 앞 달은 확정할 수 없습니다 — 이월 상계 순서가 틀어집니다`);
-    await q.query("insert into royalty_month(month,status,total_copies,total_pay,confirmed_by,confirmed_at) values($1,'confirmed',$2,$3,$4,now())", [month, data.totalCopies, data.totalPay, a.aid]);
-    for (const p of data.payees) for (const l of p.lines) await q.query('insert into royalty_line(month,payee_id,payee_name,score_code,title,role,rate,copies,sales,pay) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [month, p.id, p.name, l.code, l.title, l.role, l.rate, l.copies, l.sales, l.pay]);
-    for (const p of data.payees) {
-      // 권리자별 결과를 남깁니다: 계산액 · 받은 이월 · 지급액 · 넘긴 이월. 이월이 생기거나 갚아지면 감사 기록에도 남깁니다
-      const from = p.carryOut < 0 ? (p.carryIn < 0 ? p.carryFrom : month) : null;
-      await q.query('insert into royalty_payee(month,payee_id,gross,carry_in,carry_from,net_pay,carry_out) values($1,$2,$3,$4,$5,$6,$7)', [month, p.id, p.gross, p.carryIn, p.carryIn < 0 ? p.carryFrom : null, p.pay, p.carryOut]);
-      if (p.carryIn < 0 || p.carryOut < 0) await h.audit(q, a, `payee:${p.id}`, 'royalty_carry', { month, carryIn: p.carryIn, from: p.carryFrom }, { gross: p.gross, pay: p.pay, carryOut: p.carryOut, carryFrom: from });
-      if (p.carryOut < 0) await plog(q, a, p, `${month} 저작권료 ${p.gross.toLocaleString('ko-KR')}원${p.carryIn < 0 ? `(이월 ${p.carryIn.toLocaleString('ko-KR')}원 포함)` : ''} — 지급 없음, ${(-p.carryOut).toLocaleString('ko-KR')}원을 다음 수익 달에서 뺍니다`);
-      else if (p.carryIn < 0) await plog(q, a, p, `${month} 저작권료에서 ${p.carryFrom}부터 넘어온 ${(-p.carryIn).toLocaleString('ko-KR')}원을 뺐습니다 — 지급 ${p.pay.toLocaleString('ko-KR')}원, 이월 끝`);
-    }
-    await h.audit(q, a, `royalty:${month}`, 'confirm', null, { totalPay: data.totalPay });
-  }
-  app.get(`${P}/royalty/:month`, async (c) => { await h.admin(c, 'owner'); return h.ok(c, await royaltyMonth(c.req.param('month'))); });
-  app.post(`${P}/royalty/:month/confirm`, async (c) => {
-    const a = await h.admin(c, 'owner'); const month = c.req.param('month'); const data = await royaltyMonth(month);
-    if (data.status === 'confirmed') throw E.conflict('MONTH_CONFIRMED', '이미 확정된 달입니다 — 금액은 다시 계산하지 않습니다');
-    await db.tx((q) => confirmMonth(q, a, month, data));
-    return h.ok(c, await royaltyMonth(month));
-  });
-  /** 전체 정산표 — 권리자별 · 곡별. 수식 주입을 막습니다(lib/csv). 실서비스는 XLSX */
-  app.get(`${P}/royalty/:month/export.csv`, async (c) => {
-    await h.admin(c, 'owner'); const d = await royaltyMonth(c.req.param('month'));
-    const rows = [['권리자', '상품 코드', '곡명', '역할', '요율(%)', '부수', '판매액(원)', '지급액(원)']];
-    for (const p of d.payees) {
-      for (const l of p.lines) rows.push([p.name, l.code, l.title, l.role, l.rate, l.copies, l.sales, l.pay]);
-      if (p.carryIn < 0) rows.push([p.name, '', `이월 차감(${p.carryFrom}부터)`, '', '', '', '', p.carryIn]);
-      if (p.carryOut < 0) rows.push([p.name, '', '다음 수익 달로 이월', '', '', '', '', p.carryOut]);
-    }
-    rows.push(['합계(지급)', '', '', '', '', d.totalCopies, '', d.totalPay]);
-    return c.body(Buffer.from('﻿' + csvText(rows), 'utf8'), 200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`저작권료_${ym(d.month)}.csv`)}` });
-  });
-  /** 한 사람 명세서 PDF — 생년월일이 있으면 그 6자리로 잠급니다 */
-  async function statementFor(d, p) {
-    const pdf = await statementPdf({ company: COMPANY, month: ym(d.month), issued: new Date().toISOString().slice(0, 10), payee: p.name, lines: p.lines, total: p.pay, gross: p.gross, carryIn: p.carryIn, carryFrom: p.carryFrom, carryOut: p.carryOut });
-    const [info] = await db.query('select birth_enc from payee where id=$1', [p.id]);
-    return info?.birth_enc ? protect(pdf, decPii(cfg.piiKey, info.birth_enc), cfg.pdfOwnerPw) : Buffer.from(pdf);
-  }
-  const fnStmt = (d, p) => `지급명세서_${ym(d.month)}_${p.name}.pdf`;
-  app.get(`${P}/royalty/:month/payees/:id/statement.pdf`, async (c) => {
-    await h.admin(c, 'owner'); const d = await royaltyMonth(c.req.param('month')); const p = d.payees.find((x) => x.id === Number(c.req.param('id'))); if (!p) throw E.notFound('이 달 지급 내역이 없는 권리자입니다');
-    return c.body(await statementFor(d, p), 200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(fnStmt(d, p))}` });
-  });
-  app.get(`${P}/royalty/:month/statements.zip`, async (c) => {
-    await h.admin(c, 'owner'); const d = await royaltyMonth(c.req.param('month')); const files = [];
-    for (const p of d.payees) files.push({ name: fnStmt(d, p), data: new Uint8Array(await statementFor(d, p)) });
-    return c.body(zipBytes(files), 200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`중앙아트_저작권료_${ym(d.month)}_사람별.zip`)}` });
-  });
-  async function sendStatements(a, month, d, payeeIds, retry = false) {
-    const res = { queued: 0, sent: 0, failed: 0, skipped: [] };
-    for (const id of payeeIds) {
-      const p = d.payees.find((x) => x.id === id); if (!p) { res.skipped.push({ payeeId: id, reason: 'NOT_FOUND' }); continue; }
-      if (p.contact !== 'ok') { res.skipped.push({ payeeId: id, reason: p.contact === 'stopped' ? 'PAYEE_STOPPED' : 'PAYEE_NO_CONTACT' }); continue; }
-      if (p.pay <= 0) { res.skipped.push({ payeeId: id, reason: 'NON_POSITIVE_PAY' }); continue; }   // 지급액 0원인 달(환불로 마이너스 → 다음 수익 달로 이월)은 보내지 않습니다 (12/19)
-      if (!retry && p.send?.status === 'sent') { res.skipped.push({ payeeId: id, reason: 'ALREADY_SENT' }); continue; }   // 같은 달 두 번 보내지 않게. 다시 보내기는 retry로
-      const [info] = await db.query('select email from payee where id=$1', [id]); const file = fnStmt(d, p);
-      const r = await mail.send({ to: info.email, subject: `[중앙아트] ${ym(month)} 저작권료 지급 명세서 — ${p.name} 님`,
-        text: `${p.name} 님, 안녕하세요. ${COMPANY}입니다.\n${ym(month)} 저작권료 지급 명세서를 보내 드립니다. 이번 달 지급액은 ${p.pay.toLocaleString('ko-KR')}원입니다.${p.carryIn < 0 ? `\n(${p.carryFrom} 환불로 생긴 ${(-p.carryIn).toLocaleString('ko-KR')}원을 이번 달 계산액 ${p.gross.toLocaleString('ko-KR')}원에서 뺐습니다.)` : ''}\n첨부 파일은 생년월일 6자리를 넣으면 열립니다.`,
-        attachments: [{ name: file, data: await statementFor(d, p) }] });
-      await db.query('insert into statement_send(month,payee_id,to_email,files,status,error,by_admin,provider_msg_id) values($1,$2,$3,$4,$5,$6,$7,$8)', [month, id, info.email, [file], r.ok ? 'sent' : 'failed', r.ok ? null : r.error, a.aid, r.id || null]);
-      res.queued += 1; res[r.ok ? 'sent' : 'failed'] += 1;
-    }
-    return res;
-  }
-  /** 메일로 보내기 (S-11) — 한 통에 받는 사람 한 명, 그 사람 명세서만. 연락처가 없거나 중지된 사람은 건너뜁니다.
-      지금은 요청 안에서 바로 보냅니다. 실서비스는 대기열에 넣고 작업자가 보내도록 바꿉니다(응답 모양은 같음) */
-  app.post(`${P}/royalty/:month/sends`, async (c) => {
-    const a = await h.admin(c, 'owner'); const month = c.req.param('month'); const b = await h.body(c);
-    const key = c.req.header('idempotency-key'); if (!key) throw E.validation('Idempotency-Key 헤더가 필요합니다');
-    const [dup] = await db.query('select response from idempotency where scope=$1 and key=$2', [`send:${month}`, key]); if (dup) return h.ok(c, dup.response, 202);
-    let d = await royaltyMonth(month);
-    // 확정 전 달은 confirmMonth: true를 함께 보내야 보냅니다 — 버튼 한 번에 모르고 확정되는 일을 막습니다 (12/19 UX 검토. 전: 보내는 순간 말없이 확정)
-    if (d.status !== 'confirmed') {
-      if (b.confirmMonth !== true) throw E.rule('MONTH_NOT_CONFIRMED', '아직 확정하지 않은 달입니다 — 금액을 확인하고 「이 달 확정」에 동의한 뒤 보내 주세요');
-      await db.tx((q) => confirmMonth(q, a, month, d)); d = await royaltyMonth(month);
-    }
-    const res = await sendStatements(a, month, d, b.payeeIds || []);
-    await db.query('insert into idempotency(scope,key,response) values($1,$2,$3)', [`send:${month}`, key, JSON.stringify(res)]);
-    return h.ok(c, res, 202);
-  });
-  /** 한 사람 다시 보내기 — 주소를 고친 뒤. 새 줄로 남습니다 */
-  app.post(`${P}/royalty/:month/sends/:payeeId{[0-9]+:retry}`, async (c) => {
-    const a = await h.admin(c, 'owner'); const month = c.req.param('month'); const d = await royaltyMonth(month);
-    if (d.status !== 'confirmed') throw E.rule('VALIDATION', '아직 보낸 적이 없는 달입니다 — 메일로 보내기를 써 주세요');
-    const res = await sendStatements(a, month, d, [parseInt(c.req.param('payeeId'), 10)], true);
-    if (res.skipped.length) throw E.rule(res.skipped[0].reason, '연락처가 없거나 보내기를 중지한 권리자입니다');
-    return h.ok(c, res, 202);
-  });
-  /** XLSX — 글자는 글자 칸으로만 넣으므로 수식으로 실행되지 않습니다 */
-  const xlsx = async (c, name, sheets) => {
-    const wb = new ExcelJS.Workbook();
-    for (const [title, rows] of sheets) { const ws = wb.addWorksheet(title); rows.forEach((r) => ws.addRow(r.map((v) => (typeof v === 'number' ? v : String(v ?? ''))))); ws.getRow(1).font = { bold: true }; ws.columns.forEach((col) => { col.width = 16; }); }
-    return c.body(Buffer.from(await wb.xlsx.writeBuffer()), 200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}` });
-  };
-  const HEAD = ['상품 코드', '곡명', '역할', '요율(%)', '부수', '판매액(원)', '지급액(원)'];
-  const lineRow = (l) => [l.code, l.title, l.role, l.rate, l.copies, l.sales, l.pay];
-  app.get(`${P}/royalty/:month/export.xlsx`, async (c) => {
-    await h.admin(c, 'owner'); const d = await royaltyMonth(c.req.param('month'));
-    const sum = [['권리자', '역할', '곡 수', '부수', '이번 달 계산액(원)', '이월 차감(원)', '이월 시작 달', '지급액(원)', '다음 달로 이월(원)'],
-      ...d.payees.map((p) => [p.name, p.roles.join(' · '), p.songs, p.copies, p.gross, p.carryIn, p.carryFrom || '', p.pay, p.carryOut]),
-      ['합계', '', '', d.totalCopies, d.totalGross, '', '', d.totalPay, ''],
-      ...d.openCarries.map((x) => [x.name, '(이 달 판매 없음 · 이월 남음)', '', '', '', '', x.from, 0, x.amount])];
-    const det = [['권리자', ...HEAD], ...d.payees.flatMap((p) => p.lines.map((l) => [p.name, ...lineRow(l)]))];
-    return xlsx(c, `저작권료_${ym(d.month)}.xlsx`, [['권리자별', sum], ['곡별', det]]);
-  });
-  app.get(`${P}/royalty/:month/payees/:id/statement.xlsx`, async (c) => {
-    await h.admin(c, 'owner'); const d = await royaltyMonth(c.req.param('month')); const p = d.payees.find((x) => x.id === Number(c.req.param('id'))); if (!p) throw E.notFound('이 달 지급 내역이 없는 권리자입니다');
-    const tail = [['계산액', '', '', '', p.copies, '', p.gross], ...(p.carryIn < 0 ? [[`이월 차감(${p.carryFrom}부터)`, '', '', '', '', '', p.carryIn]] : []), ['지급액', '', '', '', '', '', p.pay], ...(p.carryOut < 0 ? [['다음 수익 달로 이월', '', '', '', '', '', p.carryOut]] : [])];
-    return xlsx(c, `정산내역_${ym(d.month)}_${p.name}.xlsx`, [[p.name, [HEAD, ...p.lines.map(lineRow), ...tail]]]);
-  });
-  app.get(`${P}/royalty/:month/sends`, async (c) => {
-    await h.admin(c, 'owner');
-    return h.ok(c, await db.query('select payee_id "payeeId", to_email "to", files, status, error, at from statement_send where month=$1 order by id desc', [c.req.param('month')]));
-  });
 }
 
 /** 관리자 계정 만들기 — 시드 · 운영 초기 설정에서 씁니다 */

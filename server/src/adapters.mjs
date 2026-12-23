@@ -1,6 +1,7 @@
 // 바깥 서비스 연결 자리 — 지금은 개발 · 테스트용 가짜입니다.
 // 실서비스에서는 같은 모양(함수 이름 · 인자 · 돌려주는 값)으로 진짜를 끼웁니다. 서버 코드는 바꾸지 않습니다.
 import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { sign, safeEq } from './core.mjs';
 
@@ -27,14 +28,19 @@ export function fakePg(signKey) {
   };
 }
 
-/** 메일 — 실서비스: 발송 서비스(SES · SendGrid 등). 반송은 /api/hooks/mail/events로 들어옵니다 */
+/** 메일 — 실서비스: 발송 서비스(SES · SendGrid 등). 반송은 /api/hooks/mail/events로 들어옵니다.
+    돌려주는 값: { ok:true, id } · { ok:false, error } = 다시 보내도 안 되는 오류(주소 없음) · { ok:false, retry:true, error } = 잠깐 막힘(대기열이 다시 보냄).
+    m.key = 이 메일의 고유 번호. 발송 서비스가 중복 방지 키를 받으면 그대로 넘깁니다 — 서버가 도중에 꺼졌다 다시 보내도 한 통만 가게 (12/23) */
+export const fakeMailDown = { n: 0 };   // 시험용 — 앞으로 n번은 '잠깐 막힘'으로 답합니다
 export function fakeMail() {
   const outbox = [];
   return {
     fake: true, outbox,
     send: async (m) => {
-      if (!/^[^\s@]+@[^\s@]+\.(com|net|org|kr|co\.kr|io|dev)$/i.test(m.to)) return { ok: false, error: '받는 메일 서버를 찾을 수 없음 — 주소를 확인하세요' };
-      outbox.push(m); return { ok: true, id: `m${outbox.length}` };
+      if (m.key && outbox.some((x) => x.key === m.key)) return { ok: true, id: outbox.find((x) => x.key === m.key).id };
+      if (m.attachments && fakeMailDown.n > 0) { fakeMailDown.n -= 1; return { ok: false, retry: true, error: '메일 서버가 잠시 응답하지 않음' }; }
+      if (!/^[^\s@]+@[^\s@]+\.(com|net|org|kr|co\.kr|io|dev|local)$/i.test(m.to)) return { ok: false, error: '받는 메일 서버를 찾을 수 없음 — 주소를 확인하세요' };
+      const id = `m_${randomUUID()}`; outbox.push({ ...m, id }); return { ok: true, id };
     },
   };
 }

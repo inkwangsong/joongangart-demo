@@ -6,6 +6,8 @@ import { ApiError, E, pack, unpack, safeEq } from './core.mjs';
 import { customerRoutes } from './customer.mjs';
 import { adminRoutes } from './admin.mjs';
 import { moreRoutes } from './more.mjs';
+import { royaltyRoutes } from './royalty.mjs';
+import { catalogRoutes } from './catalog.mjs';
 
 export const MEMBER_COOKIE = 'jm_sid'; export const ADMIN_COOKIE = 'ja_admin_sid'; const CSRF_COOKIE = 'csrf';
 const RANK = { viewer: 1, manager: 2, owner: 3 };
@@ -89,7 +91,10 @@ export function createApp({ db, cfg, adapters }) {
   };
 
   customerRoutes(app, ctx, h);
+  catalogRoutes(app, ctx, h);
   moreRoutes(app, ctx, h);   // 글자 그대로인 경로(payees/template.csv)가 :id 경로보다 먼저 걸리도록 앞에 둡니다
   adminRoutes(app, ctx, h);
+  const { outbox } = royaltyRoutes(app, ctx, h);
+  app.outbox = outbox;   // 메일 대기열 — 운영에서는 main.mjs의 타이머가 비웁니다 (S-15)
   return app;
 }

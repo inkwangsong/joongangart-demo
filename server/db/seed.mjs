@@ -19,7 +19,8 @@ export async function seed(db, { storage }) {
   const [{ key: pk }] = await renderPreviews(storage, '_seed', 1, pdf, [1]); const preview = await storage.get(pk);
   for (const s of data.scores) {
     const bookCode = s.code.slice(0, 5);   // 12/20 — 곡집 코드 = JA + 곡집번호 3자리 (전: 앞 4자, JA52)
-    if (s.book) await db.query('insert into book(code,name) values($1,$2) on conflict do nothing', [bookCode, s.book]);
+    if (s.cat) await db.query('insert into category(name,visible,sort) values($1,true,(select coalesce(max(sort),0)+1 from category)) on conflict do nothing', [s.cat]);
+    if (s.book) await db.query("insert into book(code,name,category_id,status) values($1,$2,(select id from category where name=$3 and parent_id is null),'on_sale') on conflict do nothing", [bookCode, s.book, s.cat]);
     await db.query("insert into score(code,book_code,title,arr,cat,voice,price,min_copies,season,acc,level,status,file_version,pages) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'on_sale',1,2)",
       [s.code, s.book ? bookCode : null, s.title, s.arr || null, s.cat, s.voice || null, s.price, s.minCopies, s.season || [], s.acc || null, s.level || null]);
     const key = `scores/${s.code}/v1.pdf`; await storage.put(key, pdf); await storage.put(`previews/${s.code}/v1-p1.png`, preview);

@@ -79,9 +79,14 @@ export function config(env = process.env) {
     storageDir: env.STORAGE_DIR || new URL('../var/', import.meta.url).pathname,
     mergeLimit: Number(env.MERGE_LIMIT || 20),
     urlTtlSec: 600,
+    mailInline: env.MAIL_INLINE ? env.MAIL_INLINE === '1' : dev,   // 1 = 요청 안에서 바로 보냄(개발 · 시험), 0 = 대기열 타이머가 보냄(운영) (12/23)
     trustProxy: env.TRUST_PROXY === '1',   // 앞단 프록시(로드밸런서)가 X-Forwarded-For를 붙일 때만 1
     revealPerHour: Number(env.REVEAL_PER_HOUR || 30),   // 관리자 1명이 1시간에 펼칠 수 있는 회원 개인정보 수 (M-08)
     adminUrl: need('ADMIN_URL', 'http://localhost:3000/admin.html'),   // 초대 · 비밀번호 재설정 메일의 링크가 여는 관리자 화면 주소 (A-06, 12/19)
     inviteHours: Number(env.INVITE_HOURS || 72),          // 초대 링크 유효 시간
   };
 }
+
+/** KST 그달 [1일 0시, 다음 달 1일 0시) — timestamptz 범위 (12/23 — admin · more에 따로 있던 것을 한 곳으로) */
+export const kstMonthRange = (m) => { const [y, mo] = m.split('-').map(Number); const ny = mo === 12 ? y + 1 : y; const nm = mo === 12 ? 1 : mo + 1; return [`${m}-01T00:00:00+09:00`, `${ny}-${String(nm).padStart(2, '0')}-01T00:00:00+09:00`]; };
+export const nextMonth = (m) => kstMonthRange(m)[1].slice(0, 7);

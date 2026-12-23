@@ -1286,6 +1286,44 @@ paths:
   /api/admin/v1/scores:
     get:
       summary: 악보 목록
+      description: 응답의 missing은 비어 있는 정보(file · season · voice · rights)입니다.
+      parameters:
+      - name: q
+        in: query
+        description: 곡명 · 상품코드 · 편곡자 · 곡집
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: draft · on_sale · stopped
+        schema:
+          type: string
+      - name: book
+        in: query
+        description: 곡집 코드. none = 낱곡
+        schema:
+          type: string
+      - name: missing
+        in: query
+        description: 비어 있는 정보로 거르기
+        schema:
+          type: string
+          enum:
+          - file
+          - season
+          - voice
+          - rights
+          - any
+      - name: page
+        in: query
+        description: 쪽
+        schema:
+          type: string
+      - name: size
+        in: query
+        description: 쪽 크기(최대 100)
+        schema:
+          type: string
       tags:
       - 관리자 · 악보
       responses:
@@ -1972,7 +2010,7 @@ paths:
                           properties:
                             id:
                               type: string
-                              enum: [T-01, T-02, T-03, T-04, T-05, T-06, T-07]
+                              enum: [T-01, T-02, T-03, T-04, T-05, T-06, T-07, T-08, T-09]
                               description: 할 일 종류 — 상세 기획서 D-07 할 일 규칙표
                             level:
                               type: string
@@ -2132,7 +2170,7 @@ paths:
   /api/admin/v1/royalty/{month}/confirm:
     post:
       summary: 그 달 확정
-      description: 확정할 때 권리자별 계산액 · 받은 이월 · 지급액 · 넘긴 이월을 royalty_payee에 남깁니다(S-13). 뒤 달이 이미 확정됐으면 409 MONTH_ORDER — 이월은 앞 달에서 뒤 달로만 흐릅니다. 이미 확정된 달은 409 MONTH_CONFIRMED.
+      description: 확정할 때 권리자별 계산액 · 받은 이월 · 지급액 · 넘긴 이월을 royalty_payee에 남깁니다(S-13). 뒤 달이 이미 확정됐으면 409 MONTH_ORDER — 이월은 앞 달에서 뒤 달로만 흐릅니다. 이미 확정된 달은 409 MONTH_CONFIRMED. 12/23 — 그달이 끝나야 확정됩니다(422 MONTH_NOT_ENDED). 권리자 없는 곡이 팔렸으면 422 RIGHTS_MISSING. 확정하면 권리자마다 명세서가 번호와 함께 발행됩니다(S-14).
       tags:
       - 관리자 · 저작권료
       responses:
@@ -2251,7 +2289,7 @@ paths:
           $ref: '#/components/responses/E403'
         '409':
           $ref: '#/components/responses/E409'
-      description: 한 통에 받는 사람 한 명 · 그 사람 명세서만 · 첨부 PDF는 생년월일 6자리. 연락처 없음 · 중지는 skipped 12/19 — 확정 전 달은 본문 confirmMonth true가 있어야 확정하고 보냄(없으면 422 MONTH_NOT_CONFIRMED). 지급액 0원 이하 · 이미 보낸 사람은 건너뜀(NON_POSITIVE_PAY · ALREADY_SENT).
+      description: 한 통에 받는 사람 한 명 · 그 사람 명세서만 · 첨부 PDF는 생년월일 6자리. 연락처 없음 · 중지는 skipped 12/19 — 확정 전 달은 본문 confirmMonth true가 있어야 확정하고 보냄(없으면 422 MONTH_NOT_CONFIRMED). 지급액 0원 이하 · 이미 보낸 사람은 건너뜀(NON_POSITIVE_PAY · ALREADY_SENT). 12/23 — 대기열에 넣고 작업자가 보냄(S-15).
       security:
       - admin: []
       parameters:
@@ -2849,6 +2887,912 @@ paths:
             schema:
               type: string
               format: binary
+  /api/v1/categories:
+    get:
+      summary: 분류 — 보이는 것만, 하위 분류 포함
+      tags:
+      - 고객 · 둘러보기
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Category'
+      security: []
+      x-screen: A-02
+  /api/v1/scores/{code}/audio:
+    get:
+      summary: 미리듣기(MP3 스트리밍)
+      description: '부분 요청(Range: bytes=…)에 답합니다. 아이폰 재생에 필요합니다.'
+      tags:
+      - 고객 · 둘러보기
+      responses:
+        '200':
+          description: 전체
+        '206':
+          description: 일부(Range)
+        '404':
+          $ref: '#/components/responses/E404'
+      security: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: '상품코드 (예: JA052001)'
+        schema:
+          type: string
+      x-screen: A-03
+  /api/v1/pages/{key}:
+    get:
+      summary: 이용안내 · 약관 — 게시한 판
+      tags:
+      - 고객 · 둘러보기
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+      security: []
+      parameters:
+      - name: key
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          enum:
+          - guide
+          - policies
+  /api/admin/v1/categories:
+    get:
+      summary: 분류 목록
+      tags:
+      - 관리자 · 악보
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Category'
+      security:
+      - admin: []
+      x-screen: D-11
+    post:
+      summary: 분류 등록
+      description: 새 분류는 숨김으로 만들어집니다(악보가 없는 분류가 고객에게 보이지 않게). parentId를 보내면 하위 분류입니다.
+      tags:
+      - 관리자 · 악보
+      responses:
+        '201':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Category'
+        '409':
+          $ref: '#/components/responses/E409'
+      security:
+      - admin: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+                en:
+                  type: string
+                intro:
+                  type: string
+                parentId:
+                  type: integer
+                visible:
+                  type: boolean
+      x-screen: D-11
+  /api/admin/v1/categories/{id}:
+    patch:
+      summary: 분류 수정
+      description: 이름을 바꾸면 그 분류의 악보도 함께 바뀝니다.
+      tags:
+      - 관리자 · 악보
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Category'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+      security:
+      - admin: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                en:
+                  type: string
+                intro:
+                  type: string
+                visible:
+                  type: boolean
+      x-screen: D-11
+    delete:
+      summary: 분류 삭제 — 악보 · 곡집이 있으면 409
+      tags:
+      - 관리자 · 악보
+      responses:
+        '204':
+          description: 지움
+        '409':
+          $ref: '#/components/responses/E409'
+      security:
+      - admin: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: integer
+      x-screen: D-11
+  /api/admin/v1/categories/order:
+    put:
+      summary: 분류 순서
+      tags:
+      - 관리자 · 악보
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Category'
+      security:
+      - admin: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ids
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: integer
+      x-screen: D-11
+  /api/admin/v1/books:
+    get:
+      summary: 곡집 목록
+      tags:
+      - 관리자 · 곡집
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BookAdmin'
+      security:
+      - admin: []
+      x-screen: D-09
+    post:
+      summary: 곡집 등록
+      description: code를 비우면 서버가 매깁니다 — 「중앙성가 n집」은 JA+n(3자리), 그 밖에는 JA500부터 다음 번호.
+      tags:
+      - 관리자 · 곡집
+      responses:
+        '201':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BookAdmin'
+        '409':
+          $ref: '#/components/responses/E409'
+      security:
+      - admin: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+                categoryId:
+                  type: integer
+                cover:
+                  type: object
+                intro:
+                  type: string
+                shopUrl:
+                  type: string
+                practiceFolder:
+                  type: string
+                status:
+                  type: string
+                code:
+                  type: string
+      x-screen: D-09
+  /api/admin/v1/books/{code}:
+    get:
+      summary: 곡집 하나 — 수록곡 포함
+      tags:
+      - 관리자 · 곡집
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BookAdmin'
+      security:
+      - admin: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: '곡집 코드 (예: JA052)'
+        schema:
+          type: string
+      x-screen: D-09
+    patch:
+      summary: 곡집 수정
+      description: 'categoryId와 moveScores: true를 함께 보내면 수록곡의 분류도 옮깁니다. leadCode는 이 곡집에 담긴 곡이어야 합니다.'
+      tags:
+      - 관리자 · 곡집
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BookAdmin'
+        '404':
+          $ref: '#/components/responses/E404'
+      security:
+      - admin: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                categoryId:
+                  type: integer
+                moveScores:
+                  type: boolean
+                cover:
+                  type: object
+                intro:
+                  type: string
+                shopUrl:
+                  type: string
+                leadCode:
+                  type: string
+                practiceFolder:
+                  type: string
+                status:
+                  type: string
+                  enum:
+                  - draft
+                  - on_sale
+                  - stopped
+                visible:
+                  type: boolean
+      x-screen: D-09
+    delete:
+      summary: 곡집 삭제 — 수록곡이 없을 때만
+      tags:
+      - 관리자 · 곡집
+      responses:
+        '204':
+          description: 지움
+        '409':
+          $ref: '#/components/responses/E409'
+      security:
+      - admin: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+      x-screen: D-09
+  /api/admin/v1/books/{code}/order:
+    put:
+      summary: 수록 순서
+      description: 그 곡집의 곡을 모두 한 번씩 보내야 합니다.
+      tags:
+      - 관리자 · 곡집
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      codes:
+                        type: array
+                        items:
+                          type: string
+      security:
+      - admin: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - codes
+              properties:
+                codes:
+                  type: array
+                  items:
+                    type: string
+      x-screen: D-09
+  /api/admin/v1/scores:bulk:
+    post:
+      summary: 여러 곡 한 번에 고치기
+      description: 분류 · 편성 · 반주 · 절기 · 난이도만. addSeason은 있던 절기를 남기고 하나를 더합니다. 곡명 · 판매가 · 권리자는 받지 않습니다. 고치기 전 값은 감사 기록에 남습니다.
+      tags:
+      - 관리자 · 악보
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      updated:
+                        type: integer
+      security:
+      - admin: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - codes
+              properties:
+                codes:
+                  type: array
+                  items:
+                    type: string
+                set:
+                  type: object
+                  properties:
+                    cat:
+                      type: string
+                    voice:
+                      type: string
+                    acc:
+                      type: string
+                    season:
+                      type: array
+                      items:
+                        type: string
+                    level:
+                      type: integer
+                addSeason:
+                  type: string
+      x-screen: D-08
+  /api/admin/v1/scores/{code}/audio:
+    post:
+      summary: 미리듣기 올리기(MP3 · 20MB)
+      tags:
+      - 관리자 · 악보
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      hasAudio:
+                        type: boolean
+        '422':
+          $ref: '#/components/responses/E422'
+      security:
+      - admin: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: '상품코드 (예: JA052001)'
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          audio/mpeg:
+            schema:
+              type: string
+              format: binary
+      x-screen: D-01
+    delete:
+      summary: 미리듣기 지우기
+      tags:
+      - 관리자 · 악보
+      responses:
+        '204':
+          description: 지움
+      security:
+      - admin: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: '상품코드 (예: JA052001)'
+        schema:
+          type: string
+      x-screen: D-01
+  /api/admin/v1/royalty:
+    get:
+      summary: 정산 달 목록
+      description: 판매가 있었거나 확정한 달. 최근 24달.
+      tags:
+      - 관리자 · 저작권료
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        month:
+                          type: string
+                          example: 2026-11
+                        closed:
+                          type: boolean
+                          description: 그달이 끝났는지
+                        status:
+                          type: string
+                          enum:
+                          - draft
+                          - confirmed
+                        totalPay:
+                          type: integer
+                        due:
+                          type: integer
+                          description: 지급할 사람 수
+                        sent:
+                          type: integer
+                          description: 명세서를 보낸 사람 수
+                        paid:
+                          type: integer
+                          description: 지급 표시한 사람 수
+      security:
+      - admin: []
+      x-screen: D-17
+  /api/admin/v1/royalty/{month}/adjustments:
+    post:
+      summary: 금액 조정 넣기
+      description: 확정한 달에는 넣을 수 없습니다(409 MONTH_CONFIRMED). 사유는 명세서에 그대로 찍힙니다.
+      tags:
+      - 관리자 · 저작권료
+      responses:
+        '201':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                    - $ref: '#/components/schemas/RoyaltyAdjust'
+                    - type: object
+                      properties:
+                        payeeId:
+                          type: integer
+                        month:
+                          type: string
+        '409':
+          $ref: '#/components/responses/E409'
+      security:
+      - admin: []
+      parameters:
+      - name: month
+        in: path
+        required: true
+        description: '정산 월 (예: 2026-10)'
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - payeeId
+              - amount
+              - reason
+              properties:
+                payeeId:
+                  type: integer
+                amount:
+                  type: integer
+                  description: 더하면 양수, 빼면 음수. 0은 안 됨
+                reason:
+                  type: string
+                  description: 2~200자
+      x-policy: S-18
+      x-screen: D-17
+  /api/admin/v1/royalty/{month}/adjustments/{id}:
+    delete:
+      summary: 조정 지우기 — 확정 전에만
+      tags:
+      - 관리자 · 저작권료
+      responses:
+        '204':
+          description: 지움
+        '409':
+          $ref: '#/components/responses/E409'
+      security:
+      - admin: []
+      parameters:
+      - name: month
+        in: path
+        required: true
+        description: '정산 월 (예: 2026-10)'
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: 조정 id
+        schema:
+          type: integer
+      x-policy: S-18
+  /api/admin/v1/royalty/{month}/payees/{id}/statement:reissue:
+    post:
+      summary: 명세서 다시 발행
+      description: 금액은 확정한 그대로, 이름만 지금 이름으로 새로 찍습니다. 번호 뒤에 -2, -3이 붙고 앞 장은 replaced로 남습니다.
+      tags:
+      - 관리자 · 저작권료
+      responses:
+        '201':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StatementRef'
+        '409':
+          $ref: '#/components/responses/E409'
+      security:
+      - admin: []
+      parameters:
+      - name: month
+        in: path
+        required: true
+        description: '정산 월 (예: 2026-10)'
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: 권리자 id
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - reason
+              properties:
+                reason:
+                  type: string
+      x-policy: S-14
+      x-screen: D-17
+  /api/admin/v1/payees/{id}/statements:
+    get:
+      summary: 한 사람에게 발행한 명세서 모두
+      tags:
+      - 관리자 · 권리자
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        'no':
+                          type: string
+                        month:
+                          type: string
+                        version:
+                          type: integer
+                        status:
+                          type: string
+                          enum:
+                          - issued
+                          - replaced
+                        name:
+                          type: string
+                          description: 발행할 때 이름
+                        pay:
+                          type: integer
+                        reason:
+                          type: string
+                        issuedAt:
+                          type: string
+                          format: date-time
+                        sentAt:
+                          type: string
+                          format: date-time
+                        paidOn:
+                          type: string
+                          format: date
+      security:
+      - admin: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: 권리자 id
+        schema:
+          type: integer
+      x-policy: S-14
+      x-screen: D-17
+  /api/admin/v1/royalty/{month}/mail-preview:
+    get:
+      summary: 보낼 메일 미리보기
+      tags:
+      - 관리자 · 저작권료
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      to:
+                        type: string
+                      subject:
+                        type: string
+                      text:
+                        type: string
+                      attachment:
+                        type: string
+      security:
+      - admin: []
+      parameters:
+      - name: month
+        in: path
+        required: true
+        description: '정산 월 (예: 2026-10)'
+        schema:
+          type: string
+      - name: payeeId
+        in: query
+        description: 권리자 id
+        schema:
+          type: string
+        required: true
+      x-policy: S-15
+      x-screen: D-17
+  /api/admin/v1/royalty/{month}/sends:test:
+    post:
+      summary: 나에게 먼저 보내기
+      description: 권리자에게는 가지 않습니다. 발송 기록에 남지 않고 감사 기록에만 남습니다.
+      tags:
+      - 관리자 · 저작권료
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      to:
+                        type: string
+                        description: 로그인한 담당자 주소
+        '422':
+          $ref: '#/components/responses/E422'
+      security:
+      - admin: []
+      parameters:
+      - name: month
+        in: path
+        required: true
+        description: '정산 월 (예: 2026-10)'
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - payeeId
+              properties:
+                payeeId:
+                  type: integer
+                  description: 견본으로 쓸 권리자
+      x-policy: S-15
+      x-screen: D-17
+  /api/admin/v1/royalty/{month}/paid:
+    post:
+      summary: 지급 표시
+      description: '은행에서 이체한 뒤 날짜를 적습니다. 돈은 여기서 나가지 않습니다. paidOn: null이면 표시를 지웁니다. 확정한 달 · 지급액이 있는 사람만.'
+      tags:
+      - 관리자 · 저작권료
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      updated:
+                        type: integer
+                      paidOn:
+                        type: string
+                        format: date
+        '422':
+          $ref: '#/components/responses/E422'
+      security:
+      - admin: []
+      parameters:
+      - name: month
+        in: path
+        required: true
+        description: '정산 월 (예: 2026-10)'
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - payeeIds
+              properties:
+                payeeIds:
+                  type: array
+                  items:
+                    type: integer
+                paidOn:
+                  type: string
+                  format: date
+                  nullable: true
+      x-policy: S-18
+      x-screen: D-17
   /api/hooks/inicis/return:
     post:
       summary: 결제창 복귀 — 승인 · 금액 대조 · 주문 확정
@@ -3141,8 +4085,32 @@ components:
             type: integer
           key:
             type: string
-          level:
+          intro:
             type: string
+            description: 곡 소개
+            nullable: true
+          memo:
+            type: object
+            properties:
+              by:
+                type: string
+                example: 지휘자
+              text:
+                type: string
+            nullable: true
+          badges:
+            type: array
+            items:
+              type: string
+          practiceUrl:
+            type: string
+            description: 파트연습실 주소 — 곡에 적은 것이 먼저, 없으면 곡집 폴더 + 순번
+            nullable: true
+          hasAudio:
+            type: boolean
+          bookName:
+            type: string
+            nullable: true
           range:
             type: array
             nullable: true
@@ -3170,6 +4138,7 @@ components:
                   type: string
                   enum:
                   - quote
+                  - passage
                   - paraphrase
                   - theme
           people:
@@ -3196,6 +4165,19 @@ components:
             - stopped
           fileVersion:
             type: integer
+          rangeOk:
+            type: boolean
+            description: 음역을 확인했는지. true여야 고객에게 보임
+          noRoyalty:
+            type: boolean
+            description: 저작권료 없는 곡(회사 소유 · 공유 저작물). 권리자가 없어도 정산을 확정할 수 있음
+          openPages:
+            type: array
+            items:
+              type: integer
+          memoBy:
+            type: string
+            description: 요청에서는 memo와 memoBy를 따로 보냅니다
           clefSetting:
             type: string
             nullable: true
@@ -3512,6 +4494,134 @@ components:
           type: string
           format: date-time
           nullable: true
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+        parentId:
+          type: integer
+          nullable: true
+        name:
+          type: string
+        en:
+          type: string
+        intro:
+          type: string
+        visible:
+          type: boolean
+        sort:
+          type: integer
+        count:
+          type: integer
+          description: 악보 수(하위 분류는 null)
+        children:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+    BookAdmin:
+      type: object
+      properties:
+        code:
+          type: string
+          example: JA052
+        name:
+          type: string
+        categoryId:
+          type: integer
+        category:
+          type: string
+        cover:
+          type: object
+          description: '{ tpl: 표지 틀 이름 } 또는 { image: 올린 그림 }'
+        intro:
+          type: string
+        shopUrl:
+          type: string
+          description: 실물 곡집 주소
+        leadCode:
+          type: string
+          description: 대표곡
+        practiceFolder:
+          type: string
+        status:
+          type: string
+          enum:
+          - draft
+          - on_sale
+          - stopped
+        visible:
+          type: boolean
+        songs:
+          type: integer
+        onSale:
+          type: integer
+        scores:
+          type: array
+          items:
+            type: object
+    RoyaltyAdjust:
+      type: object
+      properties:
+        id:
+          type: integer
+        amount:
+          type: integer
+        reason:
+          type: string
+        kind:
+          type: string
+          description: merge = 권리자를 합치며 옮겨 온 이월
+          enum:
+          - manual
+          - merge
+    StatementRef:
+      type: object
+      properties:
+        'no':
+          type: string
+          description: 정산 달 + 권리자 번호(4자리). 다시 발행하면 -2, -3
+          example: 202611-0012
+        version:
+          type: integer
+        issuedAt:
+          type: string
+          format: date-time
+    RoyaltyCheck:
+      type: object
+      properties:
+        id:
+          type: string
+          enum:
+          - MONTH_OPEN
+          - LATER_CONFIRMED
+          - NO_RIGHTS
+          - EARLIER_OPEN
+          - PAY_CHECKING
+          - REFUND_WAIT
+          - LATE_SALES
+        level:
+          type: string
+          description: block = 확정을 막음, warn = 알려만 줌, info = 참고
+          enum:
+          - block
+          - warn
+          - info
+        count:
+          type: integer
+        title:
+          type: string
+        desc:
+          type: string
+        items:
+          type: array
+          items:
+            type: object
     RoyaltyMonth:
       type: object
       properties:
@@ -3531,6 +4641,41 @@ components:
         totalGross:
           type: integer
           description: 이월 차감 전 계산액 합계
+        closed:
+          type: boolean
+          description: 그달이 끝났는지. 끝나야 확정할 수 있음(S-17)
+        confirmedAt:
+          type: string
+          format: date-time
+          nullable: true
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoyaltyCheck'
+          description: 확정 전 점검 — 확정한 달은 빈 목록
+        progress:
+          type: object
+          properties:
+            payees:
+              type: integer
+            due:
+              type: integer
+              description: 지급액이 있는 사람
+            needContact:
+              type: integer
+            issued:
+              type: integer
+            sent:
+              type: integer
+            waiting:
+              type: integer
+              description: 보내는 중 · 다시 시도 대기
+            failed:
+              type: integer
+            paid:
+              type: integer
+            paidAmount:
+              type: integer
         openCarries:
           type: array
           description: 이 달에 판매가 없어 표에는 없지만 아직 갚지 못한 이월이 남은 권리자 (S-13)
@@ -3558,7 +4703,31 @@ components:
                 type: string
               gross:
                 type: integer
-                description: 이번 달 계산액 — 환불이 많으면 음수일 수 있음
+                description: 이번 달 계산액 = 곡별 합계(linesPay) + 조정(adjust) — 환불이 많으면 음수일 수 있음
+              linesPay:
+                type: integer
+                description: 곡별 지급액 합계
+              adjust:
+                type: integer
+                description: 조정 합계
+              adjustments:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoyaltyAdjust'
+              kind:
+                type: string
+                enum:
+                - person
+                - company
+              statement:
+                allOf:
+                - $ref: '#/components/schemas/StatementRef'
+                nullable: true
+              paidOn:
+                type: string
+                description: 은행에서 이체한 날
+                format: date
+                nullable: true
               carryIn:
                 type: integer
                 description: 지난 달들에서 넘어와 이번에 뺀 이월(0 이하)
@@ -3619,22 +4788,22 @@ components:
           type: array
           items:
             type: integer
-        attach:
-          type: object
-          properties:
-            statementPdf:
-              type: boolean
-              const: true
-            detailXlsx:
-              type: boolean
-              default: false
+        confirmMonth:
+          type: boolean
+          description: 확정 전 달이면 true를 보내야 확정하고 보냅니다
     SendBatch:
       type: object
       properties:
-        batchId:
-          type: string
         queued:
           type: integer
+          description: 대기열에 넣은 수
+        sent:
+          type: integer
+        failed:
+          type: integer
+        waiting:
+          type: integer
+          description: 아직 보내는 중
         skipped:
           type: array
           items:
@@ -3644,6 +4813,13 @@ components:
                 type: integer
               reason:
                 type: string
+                enum:
+                - NOT_FOUND
+                - PAYEE_NO_CONTACT
+                - PAYEE_STOPPED
+                - NON_POSITIVE_PAY
+                - ALREADY_SENT
+                - ALREADY_QUEUED
     Send:
       type: object
       properties:
@@ -3659,10 +4835,27 @@ components:
           type: string
           enum:
           - queued
+          - sending
           - sent
           - failed
         error:
           type: string
+          nullable: true
+        statementNo:
+          type: string
+        name:
+          type: string
+          description: 명세서에 찍힌 이름
+        attempt:
+          type: integer
+          description: 보낸 횟수. 잠깐 막히면 1분 · 5분 · 30분 뒤 스스로 다시 보냄
+        sentAt:
+          type: string
+          format: date-time
+          nullable: true
+        bouncedAt:
+          type: string
+          format: date-time
           nullable: true
         at:
           type: string
@@ -3708,7 +4901,12 @@ components:
       properties:
         name:
           type: string
-          description: 추가할 때만
+          description: 고치면 앞으로 만드는 명세서부터 새 이름. 이미 발행한 장은 다시 발행해야 바뀝니다
+        kind:
+          type: string
+          enum:
+          - person
+          - company
         email:
           type: string
           format: email

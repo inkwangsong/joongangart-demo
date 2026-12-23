@@ -26,6 +26,8 @@ app.get('*', async (c) => {
     return c.body(buf, 200, { 'Content-Type': TYPES[ext] });
   } catch { return c.notFound(); }
 });
+// 메일 대기열 — 5초마다 비웁니다. 잠깐 막혀 미뤄 둔 메일과, 서버가 꺼지며 남은 메일도 여기서 이어 보냅니다 (S-15)
+setInterval(() => app.outbox.drain().catch((e) => console.error('outbox', e)), 5000).unref();
 const port = Number(process.env.PORT || 3000);
 serve({ fetch: app.fetch, port });
 console.log(`http://localhost:${port}/sheet.html  (${process.env.DATABASE_URL ? 'PostgreSQL' : '내장 DB'})`);

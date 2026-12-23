@@ -105,13 +105,13 @@ export async function protect(bytes, userPw, ownerPw) {
 }
 
 /** 지급 명세서 — 한 사람. 곡이 많으면 다음 면으로 넘기고 표 머리를 다시 그립니다 (12/19 검토 반영. 전: 한 면만, 40곡쯤부터 잘림) */
-export async function statementPdf({ company, month, issued, payee, lines, total, gross = total, carryIn = 0, carryFrom = null, carryOut = 0 }) {
+export async function statementPdf({ company, month, issued, payee, lines, total, gross = total, carryIn = 0, carryFrom = null, carryOut = 0, no = null, adjustments = [], draft = false }) {
   const doc = await PDFDocument.create(); const font = await embed(doc); const won = (n) => `${Number(n).toLocaleString('ko-KR')}원`;
   const COLS = [50, 110, 300, 350, 395, 440, 500]; const BOTTOM = 70;
   let pg = doc.addPage([595.28, 841.89]); let y = 780;
   const T = (t, x, size = 10, color = rgb(0.1, 0.1, 0.15)) => pg.drawText(String(t), { x, y, size, font, color });
   const head = () => { ['코드', '곡명', '역할', '요율', '부수', '판매액', '지급액'].forEach((h, i) => T(h, COLS[i], 8.5, WM_COLOR)); y -= 16; };
-  T('저작권료 지급 명세서', 50, 18); y -= 26; T(`${month} · 작성 ${issued} · ${company}`, 50, 9, WM_COLOR); y -= 36;
+  T('저작권료 지급 명세서', 50, 18); y -= 26; T(`${month} · ${draft ? '확정 전 미리보기 — 금액이 바뀔 수 있습니다' : `발행 ${issued}`} · ${company}`, 50, 9, WM_COLOR); if (no) T(`명세서 번호 ${no}`, 400, 9, WM_COLOR); y -= 36;
   T(`${payee} 님`, 50, 13); T(`지급액 ${won(total)}`, 400, 13); y -= 30; head();
   for (const l of lines) {
     if (y < BOTTOM) { pg = doc.addPage([595.28, 841.89]); y = 790; T(`${payee} 님 · ${month} (이어서)`, 50, 9, WM_COLOR); y -= 24; head(); }
@@ -120,13 +120,15 @@ export async function statementPdf({ company, month, issued, payee, lines, total
     y -= 16;
   }
   // 이월 상계(12/19) — 계산액 · 이월 차감 · 지급액을 따로 적어 어디서 얼마가 빠졌는지 남깁니다
-  const sumRows = [['이번 달 계산액', gross]];
+  const linesPay = lines.reduce((n, l) => n + l.pay, 0); const sumRows = adjustments.length ? [['곡별 합계', linesPay], ['금액 조정', adjustments.reduce((n, x) => n + x.amount, 0)]] : [];
+  sumRows.push(['이번 달 계산액', gross]);
   if (carryIn < 0) sumRows.push([`이월 차감 (${carryFrom}부터 남은 금액)`, carryIn]);
   sumRows.push(['지급액', total]);
   if (carryOut < 0) sumRows.push(['다음 수익 달로 이월', carryOut]);
   if (y < BOTTOM + 16 * sumRows.length + 30) { pg = doc.addPage([595.28, 841.89]); y = 790; }
   y -= 8; pg.drawLine({ start: { x: 50, y: y + 10 }, end: { x: 545, y: y + 10 }, thickness: 0.5, color: WM_COLOR });
   for (const [k, v] of sumRows) { T(k, 300, 9.5); T(won(v), 470, 9.5); y -= 16; }
+  if (adjustments.length) { y -= 6; for (const x of adjustments) { const t = `조정 ${x.amount > 0 ? '+' : ''}${won(x.amount)} — ${x.reason}`; for (let i = 0; i < t.length; i += 56) { if (y < 50) { pg = doc.addPage([595.28, 841.89]); y = 790; } T((i ? '   ' : '· ') + t.slice(i, i + 56), 50, 8.5); y -= 14; } } }
   y -= 12; T('※ 금액은 원 단위이며, 환불은 환불한 달에 뺍니다. 한 달 합계가 0원 이하면 그 달은 지급하지 않고, 모자란 금액을 다음 수익 달에서 뺍니다.', 50, 8, WM_COLOR);
   const n = doc.getPageCount(); if (n > 1) doc.getPages().forEach((p, i) => p.drawText(`${i + 1} / ${n}`, { x: 285, y: 30, size: 8, font, color: WM_COLOR }));
   return doc.save();
