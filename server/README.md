@@ -25,7 +25,7 @@ npm run dev     # http://localhost:3000/sheet.html — 내장 DB에 예시 데�
 | `src/more.mjs` | 화면 관리(작성 · 게시 · 되돌리기) · 관심 악보 · 미리보기 · 환불 요청 · 대시보드 · 매출 정산 · 다운로드 이력 · 회원 · 설정 · 올리기 · 곡집 가사 |
 | `src/pdf.mjs` | 워터마크 · 묶기 · 여는 암호(qpdf) · 지급 명세서 PDF |
 | `src/adapters.mjs` | 바깥 서비스 자리 — 저장소 · PG · 메일 · 카페24 (지금은 가짜) |
-| `test/api.test.mjs` | API 테스트 43개 |
+| `test/api.test.mjs` | API 테스트 44개 |
 | `../lib/` | 시안과 같이 쓰는 순수 함수 — 가사 TXT · 저작권료 계산 · 권리자 · CSV · ZIP |
 
 ## 테스트가 확인하는 것

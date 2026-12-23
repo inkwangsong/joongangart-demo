@@ -250,6 +250,7 @@ paths:
         description: |
           new 최근 등록(기본) · popular 최근 3개월 결제 부수(환불 제외, H-11) · price 낮은 가격 · easy 쉬운 순 · title 곡명.
           q가 있으면 악보번호 · 곡명이 맞는 정도가 먼저이고 그다음 이 순서입니다.
+          popular일 때만 곡마다 sold(최근 3개월 판매 부수, 정수)가 함께 옵니다. 가장 많이 팔린 곡이 100부 미만이면 모든 곡의 sold가 null입니다(홈 순위의 「N부 판매」를 숨김).
         schema:
           type: string
           enum: [new, popular, price, easy, title]

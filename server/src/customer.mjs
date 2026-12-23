@@ -91,7 +91,12 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     }
     const [{ n }] = await db.query(`select count(*)::int n from score s left join book b on b.code = s.book_code where ${w.join(' and ')}`, p);
     const rows = await db.query(`${SCORE_SQL} left join book b on b.code = s.book_code where ${w.join(' and ')} order by ${order} limit ${size} offset ${offset}`, [...p, ...op]);
-    return h.ok(c, rows.map(card), 200, { total: n, page, size });
+    if (sort !== 'popular') return h.ok(c, rows.map(card), 200, { total: n, page, size });
+    // 12/23 — 순위의 「412부 판매」. 정렬과 같은 기준(석 달 · 환불 제외)으로 센 부수. 가장 많이 팔린 곡이 100부가 안 되면 모두 null(오픈 직후 「3부 판매」를 내보이지 않음)
+    const sums = await db.query(`select i.score_code as code, sum(i.copies)::int n from order_item i join orders o on o.order_no = i.order_no
+      where i.status = 'active' and o.paid_at >= now() - interval '3 months' group by 1`);
+    const show = sums.some((x) => x.n >= 100); const of = new Map(sums.map((x) => [x.code, x.n]));
+    return h.ok(c, rows.map((r) => ({ ...card(r), sold: show ? of.get(r.code) || 0 : null })), 200, { total: n, page, size });
   });
   // 12/22 — 찾기 선택지(홈 「바로 찾기」 · A+ 맞춤 찾기). 판매 중인 곡만 세고, 곡이 없는 값은 아예 나오지 않습니다. 절기가 여러 개인 곡은 절기마다 한 번씩 셉니다.
   app.get('/api/v1/scores/counts', async (c) => {

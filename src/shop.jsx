@@ -4160,12 +4160,12 @@ html,body{overflow-anchor:none;}
 /* 바로 찾기 — 누르기 쉬운 크기로 */
 .jm-quick{background:#fff;}
 .jm-quick-in{padding-top:22px;padding-bottom:22px;gap:28px;}
-.jm-quick-q{font-size:20px;font-weight:800;letter-spacing:-.03em;margin:0;}
+.jm-quick-q{font-size:24px;font-weight:800;letter-spacing:-.03em;margin:0;}
 .jm-quick-rows{gap:8px;}
 .jm-quick-l{font-size:14px;font-weight:600;color:var(--tx2);width:32px;}
 .jm-quick-g{gap:8px;}
 .jm-quick-g svg:empty{display:none;}  /* 그림이 없는 새 절기는 글자만 */
-.jm-quick-g button{min-height:42px;padding:0 16px;font-size:15px;font-weight:600;color:var(--tx);}
+.jm-quick-g button{min-height:46px;padding:0 17px;font-size:16px;font-weight:600;color:var(--tx);}
 .jm-quick-g button[data-k="cond"]{font-weight:600;color:var(--tx);}
 .jm-quick-g button em{font-family:inherit;font-size:13px;font-weight:600;color:var(--pt);}
 .jm-quick-g button[data-k="more"]{border:0;padding:0 8px;color:var(--tx2);font-weight:600;}
@@ -4178,22 +4178,27 @@ html,body{overflow-anchor:none;}
   .jm-hx .jm-season[data-picks="1"] .jm-up{border:0;border-radius:0;height:100%;padding:0;box-shadow:none;}
   .jm-hx .jm-season[data-picks="1"] .jm-up-in{height:100%;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:28px;padding:34px 34px 34px;}
   .jm-hx .jm-season[data-picks="1"] .jm-up-l{flex-direction:column;align-items:flex-start;gap:18px;}
+  .jm .jm-hx .jm-season[data-picks="1"] .jm-up-d{font-size:188px;}
+  .jm .jm-hx .jm-season[data-picks="1"] .jm-up-d[data-len="3"]{font-size:136px;}   /* 최대 140일 전부터 나옵니다 */
   .jm-hx .jm-season[data-picks="1"] .jm-up-bg{width:100%;height:70%;top:auto;}
   .jm-hx .jm-season[data-picks="1"] .jm-now{border:0;border-radius:0;box-shadow:none;}
   .jm-hx .jm-now[data-cols="1"] .jm-now-col{display:block;padding:30px 34px 26px;}
   .jm-hx .jm-now[data-cols="1"] .jm-now-h{display:flex;flex-direction:row;align-items:baseline;gap:12px;}
   .jm-hx .jm-now[data-cols="1"] .jm-now-list{margin-top:6px;}
 }
-.jm-hx .jm-up-tag{font-family:inherit;font-size:14px;letter-spacing:0;font-weight:600;}
-.jm-hx .jm-up-l em{font-size:15px;}
-.jm-hx .jm-now-h b{font-size:21px;font-weight:800;letter-spacing:-.03em;}
-.jm-hx .jm-now-h span{font-size:14px;color:var(--tx2);}
+.jm-up-k{display:block;font-size:30px;font-weight:800;letter-spacing:-.04em;line-height:1.2;color:#fff;}
+.jm .jm-hx .jm-up-d{display:block;font-size:150px;line-height:.86;letter-spacing:-.065em;}
+.jm-up-d i{font-style:normal;font-size:.3em;letter-spacing:-.04em;margin-left:.1em;color:#fff;}
+.jm-up-w{display:block;font-size:18px;font-weight:600;line-height:1.6;color:#fff;}
+.jm-hx .jm-now-h b{font-size:26px;font-weight:800;letter-spacing:-.04em;}
+.jm-hx .jm-now-h span{font-size:15px;color:var(--tx2);}
 .jm-hx .jm-now-lead{font-size:15px;margin-bottom:0;}
-.jm-hx .jm-now-list li{grid-template-columns:46px minmax(0,1fr) auto;gap:18px;padding:12px 0;}
+.jm-hx .jm-now-list li{grid-template-columns:54px minmax(0,1fr) auto auto;gap:18px;padding:11px 0;}
+.jm-now-p{font-size:17px;font-weight:800;letter-spacing:-.02em;}
 .jm-hx .jm-now-n{display:none;}
 .jm-hx .jm-now-cv{overflow:visible;line-height:0;}
-.jm-hx .jm-now-tx b{font-size:17px;font-weight:700;letter-spacing:-.03em;}
-.jm-hx .jm-now-tx em{font-size:14px;color:var(--tx2);margin-top:2px;}
+.jm-hx .jm-now-tx b{font-size:21px;font-weight:700;letter-spacing:-.035em;line-height:1.35;}
+.jm-hx .jm-now-tx em{font-size:15px;color:var(--tx2);margin-top:2px;}
 .jm-hx .jm-now-more{font-size:15px;padding-top:14px;}
 /* 듣기 — 홈에서 라임은 배너 버튼 하나만. 목록의 듣기는 옅은 파랑 */
 .jm-hx .jm-best-ls{background:var(--tint2,#E9EDFA);border-color:transparent;color:var(--pt);font-weight:700;}
@@ -4203,31 +4208,52 @@ html,body{overflow-anchor:none;}
 .jm-gi{min-width:0;}
 .jm-gi>*{height:100%;}
 .jm-hx .jm-gi .jm-thumb{background:var(--tint);}
-.jm-hx .jm-gi .jm-nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:18px;}
+.jm-hx .jm-gi .jm-nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:22px;font-weight:700;letter-spacing:-.04em;line-height:1.35;}
+.jm-line{display:block;margin-top:4px;font-size:15px;color:var(--tx);}
+.jm-hx .jm-gi .jm-sub{margin-top:6px;font-size:14px;color:var(--tx3);}
+.jm-hx .jm-gi .jm-pr{font-size:20px;font-weight:800;}
 .jm-hx .jm-book-c{background:var(--tint);}
-.jm-hx .jm-book-c b{font-size:17px;font-weight:700;}
-.jm-hx .jm-book-c em{font-size:14px;}
-.jm-hx .jm-sect p{font-size:15px;}
+.jm-hx .jm-book-c b{font-size:19px;font-weight:700;letter-spacing:-.035em;line-height:1.35;}
+.jm-hx .jm-book-c em{font-size:15px;color:var(--tx2);}
+.jm-hx .jm-sect h3{font-size:44px;}
+.jm-hx .jm-sect p{font-size:16px;}
 .jm-hx .jm-best-note{font-size:14px;color:var(--tx2);}
-/* 순위 — 1위를 크게, 2~5위는 옆에 */
-@media (min-width:901px){
-  .jm-hx-band .jm-best{display:grid;grid-template-columns:392px minmax(0,1fr);grid-template-rows:repeat(4,1fr);padding:0;overflow:hidden;}
-  .jm-hx-band .jm-best li{grid-column:2;padding:16px 28px;gap:18px;}
-  .jm-hx-band .jm-best li[data-first="1"]{grid-column:1;grid-row:1/-1;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:space-between;gap:4px 12px;padding:30px 34px;border:0;background:var(--tint);}
-  .jm-hx-band li[data-first="1"] .jm-best-r{position:absolute;left:32px;top:28px;width:auto;font-size:76px;}
-  .jm-hx-band li[data-first="1"] .jm-best-th{grid-column:1/-1;justify-self:end;width:224px;margin:0 0 14px;}
-  .jm-hx-band li[data-first="1"] .jm-best-tx{grid-column:1/-1;}
-  .jm-hx-band li[data-first="1"] .jm-best-tx b{font-size:26px;font-weight:800;letter-spacing:-.04em;}
-  .jm-hx-band li[data-first="1"] .jm-best-m{position:absolute;left:34px;top:110px;width:auto;font-size:15px;}
-  .jm-hx-band li[data-first="1"] .jm-best-p{width:auto;text-align:left;font-size:22px;align-self:center;}
-}
+/* 순위 — 1위를 크게, 2~5위는 옆에. 칸 이름: k 순위 · th 그림 · tx 글 · f 가격과 버튼 */
+.jm .jm-hx-band .jm-best{padding:0;overflow:hidden;}
+.jm .jm-hx-band .jm-best li{display:grid;grid-template-columns:56px 58px minmax(0,1fr) auto;grid-template-areas:"k th tx f";align-items:center;gap:0 20px;padding:17px 28px;}
+.jm-best-k{grid-area:k;display:block;text-align:center;}
+.jm .jm-hx-band .jm-best-th{grid-area:th;line-height:0;}
+.jm .jm-hx-band .jm-best-tx{grid-area:tx;min-width:0;}
+.jm-best-ls svg{flex:none;}
+.jm-best-f{grid-area:f;display:flex;align-items:center;gap:20px;}
+.jm .jm-hx-band .jm-best-r{display:block;width:auto;font-size:44px;line-height:1;font-weight:800;letter-spacing:-.05em;color:var(--pt);text-align:center;}
+.jm .jm-hx-band .jm-best-r[data-top="0"]{color:#8C97B8;}
+.jm .jm-hx-band .jm-best-m{display:block;width:auto;margin-top:5px;font-size:13px;text-align:center;}
+.jm .jm-hx-band .jm-best-tx b{font-size:21px;font-weight:700;letter-spacing:-.035em;line-height:1.35;}
+.jm .jm-hx-band .jm-best-tx em{display:block;margin-top:2px;font-size:15px;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.jm .jm-hx-band .jm-best-tx .jm-best-bk{font-size:14px;color:var(--tx3);}
+.jm .jm-hx-band .jm-best-p{width:auto;text-align:right;}
+.jm-hx-band .jm-best-p b{display:block;font-size:18px;font-weight:800;letter-spacing:-.02em;}
+.jm-hx-band .jm-best-p em{display:block;font-style:normal;font-size:13px;font-weight:600;color:var(--pt);}
+.jm-hx .jm-best-ls,.jm-hx .jm-best-bt{font-size:15px;min-height:42px;padding:0 15px;}
+.jm .jm-hx-band .jm-best li[data-first="1"]{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"k th" "tx tx" "f f";align-content:space-between;gap:16px 0;padding:30px 34px;border:0;background:var(--tint);}
+.jm-hx-band li[data-first="1"] .jm-best-k{align-self:start;text-align:left;}
+.jm .jm-hx-band li[data-first="1"] .jm-best-r{font-size:104px;line-height:.86;text-align:left;}
+.jm .jm-hx-band li[data-first="1"] .jm-best-m{margin-top:14px;font-size:16px;text-align:left;}
+.jm .jm-hx-band li[data-first="1"] .jm-best-th{justify-self:end;width:216px;margin:0;}
+.jm .jm-hx-band li[data-first="1"] .jm-best-tx b{font-size:30px;font-weight:800;letter-spacing:-.045em;}
+.jm .jm-hx-band li[data-first="1"] .jm-best-tx em{font-size:16px;}
+.jm .jm-hx-band li[data-first="1"] .jm-best-tx .jm-best-bk{color:var(--tx2);font-size:15px;}
+.jm-hx-band li[data-first="1"] .jm-best-f{justify-content:space-between;}
+.jm .jm-hx-band li[data-first="1"] .jm-best-p{text-align:left;}
+.jm-hx-band li[data-first="1"] .jm-best-p b{font-size:24px;}
+.jm-hx-band li[data-first="1"] .jm-best-p em{font-size:15px;}
 .jm-hx-band li[data-first="1"] .jm-best-th svg{box-shadow:none;}
-.jm-hx-band li[data-first="1"] .jm-best-tags i{background:rgba(255,255,255,.7);}
-.jm-hx .jm-best-tx b{letter-spacing:-.03em;}
-.jm-hx .jm-best-tx em{font-size:14px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.jm-hx .jm-best-tags i{font-size:12px;}
-.jm-hx .jm-best-m{font-size:13px;}
-.jm-hx .jm-best-ls,.jm-hx .jm-best-bt{font-size:14px;min-height:40px;padding:0 15px;}
+@media (min-width:901px){
+  .jm .jm-hx-band .jm-best{display:grid;grid-template-columns:392px minmax(0,1fr);grid-template-rows:repeat(4,1fr);}
+  .jm .jm-hx-band .jm-best li{grid-column:2;}
+  .jm .jm-hx-band .jm-best li[data-first="1"]{grid-column:1;grid-row:1/-1;}
+}
 /* 아이패드 */
 @media (min-width:761px) and (max-width:1100px){
   .jm .jm-hero-in{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);padding-top:26px;padding-bottom:98px;}
@@ -4235,10 +4261,7 @@ html,body{overflow-anchor:none;}
   .jm .jm-hero-art>.jm-ha{flex:none;width:510px;max-width:none;}
 }
 @media (min-width:761px) and (max-width:900px){
-  .jm-hx-band li[data-first="1"]{background:var(--tint);margin:0 -18px;padding-left:26px!important;padding-right:26px!important;}
-  .jm-hx-band .jm-best{padding-top:0;overflow:hidden;}
-  .jm-hx-band li[data-first="1"] .jm-best-th{width:128px;}
-  .jm-hx-band li[data-first="1"] .jm-best-tx b{font-size:22px;}
+  .jm .jm-hx-band .jm-best li[data-first="1"]{grid-template-columns:auto 200px minmax(0,1fr);grid-template-areas:"k th tx" "k th f";gap:12px 26px;}
 }
 /* 휴대폰 — 배너에 그림이 나오게, 옆으로 밀어 넘기게 */
 @media (max-width:760px){
@@ -4263,15 +4286,30 @@ html,body{overflow-anchor:none;}
   .jm-hx .jm-season{margin-top:36px;}
   .jm-hx .jm-up-in{padding:26px 22px;}
   .jm-hx .jm-up-l{flex-direction:column;align-items:flex-start;gap:14px;}
-  .jm-hx .jm-up .jm-up-d{font-size:76px;}
-  .jm-hx .jm-up-l b{font-size:23px;}
+  .jm .jm-hx .jm-up-d{font-size:128px;}
+  .jm-up-k{font-size:26px;}
   .jm-hx .jm-now-col{padding:22px 20px 20px;}
   .jm-hx .jm-now-ls{min-height:44px;}
   /* 머리 — 「전체 보기」를 제목 옆으로 */
   .jm-hx .jm-sect{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:0 10px;margin:56px 0 20px;padding-bottom:14px;}
-  .jm-hx .jm-sect h3{font-size:27px;}
+  .jm-hx .jm-sect h3{font-size:30px;}
+  .jm-hx .jm-gi .jm-nm{font-size:20px;}
   .jm-hx .jm-sect-more{width:auto;justify-self:end;min-height:44px;padding:0 4px;border:0;background:none;}
-  .jm-hx-band .jm-best{padding:0;overflow:hidden;}
+  .jm .jm-hx-band .jm-best li{grid-template-columns:38px 58px minmax(0,1fr);grid-template-areas:"k th tx" "k th f";gap:8px 14px;padding:18px 16px;}
+  .jm .jm-hx-band .jm-best-r{font-size:36px;}
+  .jm .jm-hx-band .jm-best-tx b{font-size:20px;white-space:normal;}
+  .jm-best-f{justify-content:space-between;gap:8px;}
+  .jm .jm-hx-band .jm-best-p{text-align:left;}
+  .jm .jm-hx-band .jm-best li[data-first="1"]{padding:24px 20px 20px;gap:14px 0;}
+  .jm .jm-hx-band li[data-first="1"] .jm-best-r{font-size:92px;}
+  .jm .jm-hx-band li[data-first="1"] .jm-best-th{width:176px;}
+  .jm .jm-hx-band li[data-first="1"] .jm-best-tx b{font-size:27px;}
+  .jm-hx .jm-best-ls,.jm-hx .jm-best-bt{min-height:44px;padding:0 13px;}
+  .jm-hx .jm-now-list li{grid-template-columns:54px minmax(0,1fr) auto;gap:2px 14px;}
+  .jm .jm-hx .jm-now-cv{grid-row:1/3;}
+  .jm .jm-hx .jm-now-p{grid-column:2;grid-row:2;text-align:left;}
+  .jm .jm-hx .jm-now-ls{grid-column:3;grid-row:1/3;}
+}
   .jm-hx .jm-best li{padding:16px 14px;}
   .jm-hx-band .jm-best li[data-first="1"]{display:grid;grid-template-columns:44px 124px minmax(0,1fr);grid-template-areas:"r th tx" "m th p" "bt bt bt";background:var(--tint);padding:22px 16px 16px;column-gap:14px;}
   .jm-hx-band li[data-first="1"] .jm-best-r{font-size:46px;text-align:left;}
@@ -5402,11 +5440,12 @@ function SeasonNow({ go, onOpen, onPreview }) {
     <li>
       <span className="jm-now-n">{i + 1}</span>
       <button className="jm-now-cv" onClick={() => onPreview(p)} aria-label={`${p.title} 미리보기`}>
-        <SongThumb p={p} w={46} mini />
+        <SongThumb p={p} w={54} mini />
       </button>
       <button className="jm-now-tx" onClick={() => onOpen(p.id)}>
-        <b>{p.title}</b><em>{p.voice} · {LEVELS[p.level]} · {won(p.price)}</em>
+        <b>{p.title}</b><em>{lineKo(p)}</em>
       </button>
+      <strong className="jm-now-p">{won(p.price)}</strong>
       {right && <span className="jm-now-r">{right}</span>}
       <button className="jm-best-ls jm-now-ls" data-listen onClick={() => onPreview({ ...p, _play: true })}
         aria-label={`${p.title} 들어보기`}><Play size={12} /> 듣기</button>
@@ -5419,18 +5458,12 @@ function SeasonNow({ go, onOpen, onPreview }) {
         {xmas ? <XmasArt /> : <EasterArt />}
         <div className="jm-up-in">
           <div className="jm-up-l">
-            <span className="jm-up-d">D-{next.days}</span>
-            <div>
-              <span className="jm-up-tag">
-                이번 절기 · {next.k} {d.getMonth() + 1}월 {d.getDate()}일
-              </span>
-              <b>{next.k} 준비,<wbr /> <span>지금 시작하세요</span></b>
-              <em>
-                {xmas
-                  ? `대림절 순서까지 준비하시려면 지금부터 살펴보세요. ${next.w}주 남았습니다.`
-                  : `사순절 순서까지 준비하시려면 지금부터 살펴보세요. ${next.w}주 남았습니다.`}
-              </em>
-            </div>
+            {/* 12/23 — 「D-95」와 설명 네 줄을 「부활절까지 95일」 하나로. 기록: D-95 / 이번 절기 · 부활절 3월 28일 / 부활절 준비, 지금 시작하세요 / 사순절 순서까지 … 13주 남았습니다 */}
+            <span className="jm-up-k">{next.k}까지</span>
+            {next.days > 0
+              ? <span className="jm-up-d" data-len={String(next.days).length}>{next.days}<i>일</i></span>
+              : <span className="jm-up-d"><i>오늘입니다</i></span>}
+            <span className="jm-up-w">{d.getMonth() + 1}월 {d.getDate()}일 {'일월화수목금토'[d.getDay()]}요일{next.w > 0 ? <><br />{next.w}주 남았습니다</> : null}</span>
           </div>
           <button className="jm-up-bt" onClick={() => go('season', next.k)}>
             {next.k} 악보 전체 {all.length}곡 <i>→</i>
@@ -6066,6 +6099,8 @@ function Best({ go, onOpen, onPreview }) {
   const sb = null;
   const tab = '전체';
   const list = PRODUCTS.filter((p) => p.sales > 0).sort((a, b) => b.sales - a.sales).slice(0, 5);
+  /* 판매 부수는 1위가 100부를 넘은 뒤부터 — 오픈 직후 「3부 판매」는 오히려 고르기 어렵게 만듭니다 */
+  const showQty = !!list[0] && list[0].sales >= 100;
 
   return (
     <>
@@ -6099,34 +6134,30 @@ function Best({ go, onOpen, onPreview }) {
         <ol className="jm-best">
           {list.map((p, i) => (
             <li key={p.id} data-first={i === 0 ? '1' : '0'} style={i === 0 ? { '--tint': tintOf(p, 0.24) } : undefined}>
-              <span className="jm-best-r" data-top={i < 3 ? '1' : '0'}>{i + 1}</span>
+              <span className="jm-best-k">
+                <span className="jm-best-r" data-top={i < 3 ? '1' : '0'}>{i + 1}</span>
+                <span className="jm-best-m" data-k={p.move === 'new' ? 'new' : p.move.startsWith('▲') ? 'up'
+                  : p.move.startsWith('▼') ? 'dn' : 'same'}
+                  aria-label={p.move === 'new' ? '새로 오름' : p.move === '—' ? '변동 없음' : `지난주 대비 ${p.move}`}>{p.move === 'new' ? 'NEW' : p.move}</span>
+              </span>
               <button className="jm-best-th" onClick={() => onPreview(p)}
                 aria-label={`${p.title} 미리보기`}>
                 {/* 1위만 곡집 표지 + 악보로 크게. 2위부터는 악보 종이만 */}
-                {i === 0 ? <SongThumb p={p} w={210} /> : <SongThumb p={p} w={52} mini />}
+                {i === 0 ? <SongThumb p={p} w={210} /> : <SongThumb p={p} w={58} mini />}
               </button>
               <button className="jm-best-tx" onClick={() => onOpen(p.id)}>
                 <b>{p.title}</b>
-                <em>{bookName(p)} · {p.arr}</em>
-                <span className="jm-best-tags">
-                  <i>{p.voice}</i><i>{p.acc}</i><i>{LEVELS[p.level]}</i>
-                </span>
+                <em>{lineKo(p)}</em>
+                <em className="jm-best-bk">{bookName(p)}</em>
               </button>
-              {/* 지난 시즌 순위는 확정된 값이라 주간 변동을 표시하지 않고 판매 부수를 보여줍니다 */}
-              {sb ? (
-                <span className="jm-best-m" data-k="same">{PREV_SEASON_SALES[p.id].toLocaleString()}부</span>
-              ) : (
-                <span className="jm-best-m" data-k={p.move === 'new' ? 'new' : p.move.startsWith('▲') ? 'up'
-                  : p.move.startsWith('▼') ? 'dn' : 'same'}>
-                  {p.move === 'new' ? 'NEW' : p.move}
+              <span className="jm-best-f">
+                <span className="jm-best-p"><b>{won(p.price)}</b>{showQty && <em>{p.sales.toLocaleString()}부 판매</em>}</span>
+                {/* 목록에서 바로 듣기 — 상세로 들어가지 않아도 곡을 비교해 들을 수 있게 */}
+                <span className="jm-best-acts">
+                  <button className="jm-best-ls" data-listen onClick={() => onPreview({ ...p, _play: true })}
+                    aria-label={`${p.title} 들어보기`}><Play size={13} /> 듣기</button>
+                  <button className="jm-best-bt" onClick={() => onOpen(p.id)} aria-label={`${p.title} 구매`}>구매</button>
                 </span>
-              )}
-              <span className="jm-best-p">{won(p.price)}</span>
-              {/* 목록에서 바로 듣기 — 상세로 들어가지 않아도 곡을 비교해 들을 수 있게 */}
-              <span className="jm-best-acts">
-                <button className="jm-best-ls" data-listen onClick={() => onPreview({ ...p, _play: true })}
-                  aria-label={`${p.title} 들어보기`}><Play size={12} /> 듣기</button>
-                <button className="jm-best-bt" onClick={() => onOpen(p.id)}>구매</button>
               </span>
             </li>
           ))}
@@ -6167,7 +6198,7 @@ function Section({ title, sub, index, items, onOpen, onPreview, onMore }) {
       <div className="jm-grid" style={{ paddingTop: 0 }}>
         {/* 바탕은 곡집 표지 색을 옅게 — 흰 악보 종이가 또렷이 보입니다(tintOf) */}
         {items.map((p) => (
-          <div key={p.id} className="jm-gi" style={{ '--tint': tintOf(p) }}><ProductCard p={p} onOpen={onOpen} onPreview={onPreview} /></div>
+          <div key={p.id} className="jm-gi" style={{ '--tint': tintOf(p) }}><ProductCard p={p} onOpen={onOpen} onPreview={onPreview} line /></div>
         ))}
       </div>
     </>
@@ -6967,6 +6998,8 @@ function tintOf(p, a = 0.2) {
   const c = [0, 2, 4].map((k) => Math.round(255 - (255 - parseInt(f.slice(k, k + 2), 16)) * a));
   return `rgb(${c.join(',')})`;
 }
+/* 홈에서 곡 조건 한 줄 — 「혼성 4부 · 반주 · 보통」. 없는 값은 건너뜀. 바로 찾기 버튼과 같은 말을 씁니다 */
+const lineKo = (p) => [voiceKo(p.voice), p.acc, LEVELS[p.level]].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ');
 const specKo = (p) => [voiceKo(p.voice), p.acc, LEVELS[p.level]].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
 
 /* 절기 날짜 — 달력으로 계산되는 사실만 씁니다(재의 수요일 = 부활주일 46일 전, 종려주일 = 7일 전, 대림절 첫 주일 = 성탄절 앞 네 번째 주일).
@@ -8622,7 +8655,8 @@ function WishPage({ wish, go, onPreview, onAdd, onRemove, owned, user, onLogin }
   );
 }
 
-function ProductCard({ p, onOpen, onPreview }) {
+/* line — 홈 전용. 회색 알약(SATB · 반주 · 보통) 대신 한 줄로 읽히게(12/23). 목록 · 곡집 화면은 비교가 목적이라 알약 그대로 */
+function ProductCard({ p, onOpen, onPreview, line = false }) {
   return (
     <div className="jm-card">
       {/* 미리보기는 상세보기 버튼 안에 중첩하지 않습니다.
@@ -8646,10 +8680,13 @@ function ProductCard({ p, onOpen, onPreview }) {
       </div>
       <button className="jm-card-tx" onClick={() => onOpen(p.id)}>
         <span className="jm-nm">{p.title}</span>
+        {line && <span className="jm-line">{lineKo(p)}</span>}
         <span className="jm-sub"><code className="jm-cd">{p.code}</code>{bookName(p)}</span>
-        <span className="jm-tags">
-          <i>{p.voice}</i><i>{p.acc}</i><i>{LEVELS[p.level]}</i>
-        </span>
+        {!line && (
+          <span className="jm-tags">
+            <i>{p.voice}</i><i>{p.acc}</i><i>{LEVELS[p.level]}</i>
+          </span>
+        )}
         <span className="jm-pr">{won(p.price)}</span>
       </button>
     </div>

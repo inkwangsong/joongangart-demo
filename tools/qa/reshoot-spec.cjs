@@ -21,7 +21,7 @@ const SPEC={
       27:['button','판매 중지'],28:['button','삭제'],29:['button','복제해서'],30:['.ad-more-l b'],31:['.ad-fold-h b','권리자 ·']}},
  'D-17':{vh:900,full:true,prep:async(p,h)=>{await h.nav('정산');await h.tab('저작권료');
      await p.evaluate(()=>{[...document.querySelectorAll('.ad-fold-h')].filter(x=>/명세서에 넣을|그래프로/.test(x.innerText)).forEach(x=>x.click())});await W(400);},
-   m:{1:['.ad-note b','따로 적어'],2:['.ad-ph b','권리자에게 줄 명세'],3:['button','넣지 않음'],4:['button','이메일까지'],8:['.ad-roy-top .ad-seg'],9:['.ad-cards'],10:['.ad-ph b','지급액이 많은'],11:['button','엑셀 다운로드'],12:['button','지급 명세서 만들기'],13:['.ad-ph b','권리자별 지급액'],15:['.ad-mbox-h','종이 주문'],30:['.ad-subtabs'],31:['.ad-fold-h b','명세서에 넣을'],32:['.ad-fold-h b','그래프로']}},
+   m:{1:['.ad-note b','따로 적어'],2:['.ad-ph b','권리자에게 줄 명세'],3:['button','넣지 않음'],4:['button','이메일까지'],8:['.ad-roy-top .ad-seg'],9:['.ad-cards'],10:['.ad-ph b','지급액이 많은'],11:['button','엑셀 다운로드'],12:['button','지급 명세서'],13:['.ad-ph b','권리자별 지급액'],15:['.ad-mbox-h','종이 주문'],30:['.ad-subtabs'],31:['.ad-fold-h b','명세서에 넣을'],32:['.ad-fold-h b','그래프로']}},
  // 12/19 추가 — 왼쪽 메뉴가 바뀐 뒤 D-02~D-16 다시 찍기
  'D-02':{vh:900,full:false,prep:async(p,h)=>{await h.nav('주문');await h.tab('주문');},
    m:{1:['.ad-tbl tbody tr'],3:['.ad-tbl'],4:['button','재발급'],5:['button','환불'],7:['button','엑셀 다운로드']}},
@@ -31,7 +31,7 @@ const SPEC={
  'D-03':{vh:900,full:true,prep:async(p,h)=>{await h.nav('화면 관리');await h.tab('홈 편성');
      await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('배너 관리하기')).click());await W(700);
      await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='수정').click());await W(900);},
-   m:{1:['button','배너 목록'],3:['.ad-sh b','형식'],4:['.ad-lb','윗줄 라벨'],5:['.ad-lb','제목'],6:['.ad-lb','설명'],7:['.ad-lb','버튼 문구'],8:['.ad-lb','배경 색'],9:['b','통이미지'],
+   m:{1:['button','배너 목록'],3:['.ad-sh b','형식'],4:['.ad-lb','이름표 설명'],5:['.ad-lb','제목'],6:['.ad-lb','설명'],7:['.ad-lb','버튼 문구'],8:['.ad-lb','배경 색'],9:['b','통이미지'],
       11:['.ad-hspec-mini'],12:['.ad-lb','누르면 이동'],13:['.ad-lb','노출 기간'],14:['.ad-save-r']}},
  'D-04':{vh:900,full:true,prep:async(p,h)=>{await h.nav('정산');await h.tab('매출');},
    m:{1:['.ad-cards'],2:['.ad-ph b','월별 정산액'],3:['.ad-tbl'],4:['button','엑셀 다운로드']}},

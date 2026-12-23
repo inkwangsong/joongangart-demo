@@ -720,6 +720,16 @@ test('맞춤 찾기 — 절기 · 편성 · 반주 · 난이도 · 정렬이 실
   assert.equal((await client().get('/api/v1/scores?sort=zzz')).status, 400); assert.equal((await client().get('/api/v1/scores?level=9')).status, 400);
 });
 
+test('순위 부수 — popular에서만 sold가 나오고, 순서와 맞고, 환불하면 줄어든다 (12/23, A-01)', async () => {
+  const m = await member(1); const code = (await client().get('/api/v1/scores?sort=title&size=1')).json.data[0].code;
+  const sold = async () => (await client().get('/api/v1/scores?sort=popular&size=100')).json.data;
+  const before = (await sold()).find((x) => x.code === code).sold || 0;
+  await paidOrder(m, [{ code, copies: 150 }]); const l = await sold();
+  assert.equal(l.find((x) => x.code === code).sold, before + 150);
+  assert.ok(l.every((x, i) => !i || l[i - 1].sold >= x.sold), '부수가 많은 순');
+  assert.ok((await client().get('/api/v1/scores?size=5')).json.data.every((x) => !('sold' in x)), '다른 정렬에는 없음');
+});
+
 test('찾기 선택지 곡 수 — 목록 건수와 맞고, 절기 · 편성이 빈 곡은 선택지에 빈 값으로 새지 않는다 (12/22, A-11)', async () => {
   const mg = await admin('manager'); const get = async () => (await client().get('/api/v1/scores/counts')).json.data;
   const d = await get(); const total = async (q) => (await client().get(`/api/v1/scores?size=1&${q}`)).json.meta.total;
