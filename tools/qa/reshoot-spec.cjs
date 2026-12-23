@@ -19,9 +19,14 @@ const SPEC={
    m:{1:['.ad-sh b','악보 파일'],3:['button','파일 교체'],4:['.ad-note b','미리보기로 공개할'],5:['.ad-fold-h b','미리듣기'],6:['.ad-lb','곡명'],7:['.ad-lb','수록 곡집'],8:['button','새 곡집'],9:['.ad-lb','분류'],10:['button','새 분류'],
       11:['.ad-lb','권리자'],12:['.ad-rng-h b'],13:['.ad-fold-h b','성경 본문'],15:['.ad-lb','편성'],17:['.ad-lb','곡 소개'],19:['.ad-lb','판매가'],20:['.ad-lb','최소 구매'],21:['.ad-fold-h b','표시 뱃지'],22:['.ad-lb','상품 코드'],23:['.ad-sh b','변경 이력'],
       27:['button','판매 중지'],28:['button','삭제'],29:['button','복제해서'],30:['.ad-more-l b'],31:['.ad-fold-h b','권리자 ·']}},
+ // 12/23 — 한 달의 순서(점검 → 확정 · 발행 → 메일 → 지급). D-17은 점검 단계, D-17-2는 확정하고 보낸 뒤 메일 단계
  'D-17':{vh:900,full:true,prep:async(p,h)=>{await h.nav('정산');await h.tab('저작권료');
      await p.evaluate(()=>{[...document.querySelectorAll('.ad-fold-h')].filter(x=>/명세서에 넣을|그래프로/.test(x.innerText)).forEach(x=>x.click())});await W(400);},
-   m:{1:['.ad-note b','따로 적어'],2:['.ad-ph b','권리자에게 줄 명세'],3:['button','넣지 않음'],4:['button','이메일까지'],8:['.ad-roy-top .ad-seg'],9:['.ad-cards'],10:['.ad-ph b','지급액이 많은'],11:['button','엑셀 다운로드'],12:['button','지급 명세서'],13:['.ad-ph b','권리자별 지급액'],15:['.ad-mbox-h','종이 주문'],30:['.ad-subtabs'],31:['.ad-fold-h b','명세서에 넣을'],32:['.ad-fold-h b','그래프로']}},
+   m:{2:['.ad-ph b','권리자에게 줄 명세'],3:['button','넣지 않음'],4:['button','이메일까지'],8:['.ad-roy-ms'],9:['.ad-flow-h'],10:['.ad-ph b','지급액이 많은'],11:['button','파일 다운로드'],13:['.ad-ph b','권리자별 지급액'],15:['.ad-mbox-h','종이 주문'],30:['.ad-subtabs'],31:['.ad-fold-h b','명세서에 넣을'],32:['.ad-fold-h b','그래프로'],
+      33:['.ad-flow-s'],34:['.ad-flow-fix[data-k="block"]'],35:['.ad-flow-fix[data-k="warn"]'],40:['.ad-roy-flt']}},
+ 'D-17-2':{vh:900,full:false,prep:async(p,h)=>{const btn=async t=>{await p.evaluate(t=>[...document.querySelectorAll('button')].filter(x=>x.offsetParent&&!x.disabled).find(x=>x.innerText.includes(t)).click(),t);await W(400)};
+     await h.nav('정산');await h.tab('저작권료');await btn('저작권료 없는 곡');await btn('확정하고 명세서');await btn('확정합니다');await btn('명에게 보내기');await p.evaluate(()=>[...document.querySelectorAll('.ad-drw-f button')].pop().click());await W(6500);},
+   m:{33:['.ad-flow-s'],37:['.ad-flow-fix[data-k="fail"]'],35:['.ad-flow-fix[data-k="warn"]'],13:['.ad-ph b','권리자별 지급액'],40:['.ad-roy-flt']}},
  // 12/19 추가 — 왼쪽 메뉴가 바뀐 뒤 D-02~D-16 다시 찍기
  'D-02':{vh:900,full:false,prep:async(p,h)=>{await h.nav('주문');await h.tab('주문');},
    m:{1:['.ad-tbl tbody tr'],3:['.ad-tbl'],4:['button','재발급'],5:['button','환불'],7:['button','엑셀 다운로드']}},
@@ -39,8 +44,8 @@ const SPEC={
    m:{1:['.ad-mem-q'],2:['.ad-seg'],3:['.ad-tbl'],4:['button','보기'],5:['button','펼치기'],6:['.ad-ph b','개인정보 열람']}},
  'D-06':{vh:900,full:true,prep:async(p,h)=>{await h.nav('화면 관리');await h.tab('메뉴');},
    m:{1:['.ad-ph b','상단 메뉴'],2:['.ad-lb','이름'],3:['.ad-lb','연결'],4:['.ad-lb','노출 기간'],5:['.ad-lb','NEW'],6:['.ad-mn-snb-h'],7:['.ad-poltabs button','서비스 탭'],8:['.ad-save-r']}},
- 'D-08':{vh:900,full:true,prep:async(p,h)=>{await h.nav('악보');await h.tab('악보');},
-   m:{1:['.ad-tabs'],2:['.ad-find'],3:['button','악보 등록'],4:['.ad-tbl'],5:['button','수정'],6:['button','복제']}},
+ 'D-08':{vh:900,full:true,prep:async(p,h)=>{await h.nav('악보');await h.tab('악보');await p.evaluate(()=>[...document.querySelectorAll('tbody input[type=checkbox]')].slice(0,2).forEach(x=>x.click()));await W(400);},
+   m:{1:['.ad-tabs'],2:['.ad-find'],3:['button','악보 등록'],4:['.ad-tbl'],5:['button','수정'],6:['button','복제'],8:['.ad-tabs-miss'],9:['.ad-bulk']}},
  // D-09: 서랍을 다 보이게 높이 1500. 2(곡집 등록)는 서랍에 가려 표시 안 함
  'D-09':{vh:1500,full:false,prep:async(p,h)=>{await h.nav('악보');await h.tab('곡집');await p.evaluate(()=>document.querySelector('.ad-tbl tbody tr').click());await W(900);},
    m:{1:['.ad-tbl'],3:['.ad-lb','곡집명'],4:['.ad-lb','분류'],5:['.ad-lb','표지'],6:['.ad-lb','소개 문구'],7:['.ad-lb','대표곡'],8:['.ad-lb','실물 곡집'],9:['.ad-lb','파트연습실'],

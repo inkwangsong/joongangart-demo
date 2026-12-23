@@ -16,5 +16,5 @@ await shot('a-range.jpg',1500,938,async(p,h)=>{await edit(p,h);await p.evaluate(
 await shot('a-home.jpg',1500,938,async(p,h)=>{await h.nav('화면 관리');await p.evaluate(()=>{const r=document.querySelector('.ad-blk-h');r&&r.click()});await W(600)});
 await shot('a-order.jpg',1500,938,async(p,h)=>{await h.nav('주문');await p.evaluate(()=>document.querySelector('.ad-tbl tbody tr').click());await W(700)});
 await shot('a-down.jpg',1500,938,async(p,h)=>{await h.nav('주문');await h.tab('다운로드');});
-await shot('royalty.jpg',1500,938,async(p,h)=>{await h.nav('정산');await h.tab('저작권료');await p.evaluate(()=>[...document.querySelectorAll('button')].find(x=>x.innerText.trim().includes('메일로 보내기')).click());await W(700)});
+await shot('royalty.jpg',1500,938,async(p,h)=>{await h.nav('정산');await h.tab('저작권료');/* 12/23 — 확정하고 메일 단계 */for(const t of ['저작권료 없는 곡','확정하고 명세서','확정합니다']){await p.evaluate(t=>[...document.querySelectorAll('button')].filter(x=>x.offsetParent).find(x=>x.innerText.includes(t)).click(),t);await W(400)}await W(6500)});
 await b.close();})();

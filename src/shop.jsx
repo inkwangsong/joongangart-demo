@@ -4401,6 +4401,7 @@ html,body{overflow-anchor:none;}
 .jd-b-use dl{margin:0 0 26px;} .jd-b-use dl div{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:32px;padding:26px 0;border-bottom:1px solid var(--ink);}
 .jd-b-use dt{font-size:26px;font-weight:800;letter-spacing:-.05em;line-height:1.35;} .jd-b-use dd{margin:0;font-size:16px;line-height:1.8;color:var(--tx2);} .jd-b-use .jm-prac{margin-top:22px;}
 /* ── 곡집 상세 ── */
+.bk .jm-qty input{width:46px;border:0;background:none;text-align:center;font:inherit;font-weight:600;font-size:16px;color:var(--ink);padding:0;-moz-appearance:textfield;outline-offset:3px;} .bk .jm-qty-sm input{width:36px;}
 .bk .jm-hero-k{display:none;}
 .bk-t{display:flex;align-items:center;gap:18px;} .bk .bk-th{flex:none;padding:0;border:0;background:none;line-height:0;}
 .bk-t>span{min-width:0;} .bk .jm-booktitle{display:block;font-size:21px;font-weight:700;letter-spacing:-.035em;line-height:1.35;text-align:left;overflow-wrap:anywhere;}
@@ -9138,25 +9139,27 @@ function BookPage({ book, go, onOpen, onPreview, onAddMany, user, v = 'a' }) {
   const allOn = ids.length === list.length && list.length > 0;
   const mixed = new Set(Object.values(sel)).size > 1;
 
+  /* 최소 구매 부수(P-03) — 곡마다 다르므로 전체 부수를 바꿔도 그 아래로는 내려가지 않습니다 (12/23. 전: 1부까지 내려가 주문에서 거절될 수 있었음) */
+  const fit = (id, q) => Math.max(minQty(list.find((x) => x.id === Number(id))), Math.min(999, q));
   const toggle = (id) => {
     setDone(false);
     setSel((v) => {
       const n = { ...v };
-      if (n[id] !== undefined) delete n[id]; else n[id] = base;
+      if (n[id] !== undefined) delete n[id]; else n[id] = fit(id, base);
       return n;
     });
   };
   const toggleAll = () => {
     setDone(false);
-    setSel(allOn ? {} : list.reduce((a, x) => ({ ...a, [x.id]: base }), {}));
+    setSel(allOn ? {} : list.reduce((a, x) => ({ ...a, [x.id]: fit(x.id, base) }), {}));
   };
   const setOne = (id, q) => {
     setDone(false);
-    setSel((v) => ({ ...v, [id]: Math.max(1, Math.min(999, q)) }));
+    setSel((v) => ({ ...v, [id]: fit(id, q) }));
   };
   const applyAll = (q) => {
     setBase(q); setDone(false);
-    setSel((v) => Object.keys(v).reduce((a, k) => ({ ...a, [k]: q }), {}));
+    setSel((v) => Object.keys(v).reduce((a, k) => ({ ...a, [k]: fit(k, q) }), {}));
   };
   const [ta, tb, tc] = jcTone(p0);
   return (
@@ -9224,7 +9227,7 @@ function BookPage({ book, go, onOpen, onPreview, onAddMany, user, v = 'a' }) {
                     <div className="bk-t">
                       <button className="bk-th" onClick={() => onPreview(x)} aria-label={`${x.title} 실제 악보 미리보기`}>{v === 'c' ? <JcArt p={x} size="s" /> : <SongThumb p={x} w={52} mini />}</button>
                       <span><button className="jm-booktitle" onClick={() => onOpen(x.id)}>{x.title}</button>
-                        <em>{lineKo(x)}</em><i>{[x.arr, x.code, `1부 ${won(x.price)}`].filter(Boolean).join(' · ')}</i></span>
+                        <em>{lineKo(x)}</em><i>{[x.arr, x.code, `1부 ${won(x.price)}`, minQty(x) > 1 && `${minQty(x)}부부터`].filter(Boolean).join(' · ')}</i></span>
                     </div>
                   </td>
                   <td>{x.voice} · {x.acc}</td>
@@ -9233,7 +9236,7 @@ function BookPage({ book, go, onOpen, onPreview, onAddMany, user, v = 'a' }) {
                     {on ? (
                       <span className="jm-qty jm-qty-sm">
                         <button onClick={() => setOne(x.id, sel[x.id] - 1)}
-                          disabled={sel[x.id] <= 1} aria-label="줄이기"><Minus size={12} /></button>
+                          disabled={sel[x.id] <= minQty(x)} aria-label="줄이기"><Minus size={12} /></button>
                         <input value={sel[x.id]} aria-label={`${x.title} 부수`}
                           onChange={(e) => setOne(x.id, Number(e.target.value.replace(/\D/g, '')) || 1)} />
                         <button onClick={() => setOne(x.id, sel[x.id] + 1)}
