@@ -4262,14 +4262,9 @@ html,body{overflow-anchor:none;}
 .ca-list[data-flow="1"]>li[data-head="0"]::after,.ca-list[data-flow="1"]>li[data-none="1"]::after{width:8px;height:8px;left:4px;} .ca-list>li:has(+li[data-head="0"]){padding-bottom:28px;}
 .ca-more-h{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px;} .jm .ca .ca-more-h h2{margin:0;} .ca .ca-more-h button{margin:0;color:var(--pt);}
 .jm .ci{padding:26px 0 110px;} .jm .ci .jm-crumb,.jm .ci .jm-crumb button{color:var(--tx2);} .jm .ci h1{margin:0;font-size:clamp(44px,6vw,80px);font-weight:900;letter-spacing:-.06em;line-height:1.1;color:var(--ink);} .jm .ci-lead{margin:12px 0 40px;font-size:18px;color:var(--tx2);} .ci-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px;} .ci .ci-tabs button{min-height:44px;padding:0 20px;border:1px solid var(--ln);border-radius:99px;background:#fff;font-size:16px;font-weight:600;color:var(--tx);} .ci .ci-tabs button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff;} .ci-none{padding:60px 0;font-size:17px;color:var(--tx2);}
-.ca-cards.ci-cards{grid-template-columns:repeat(6,minmax(0,1fr));} .ci-cards>.ca-card{grid-column:span 2;} .ci-cards[data-l="1"]>.is-lead{grid-column:1/-1;} .ci-cards[data-l="2"]>.is-lead{grid-column:span 3;}
-.ca .ci-cards>.is-lead{height:420px;} .ci-cards>.is-lead b{font-size:clamp(30px,2.7vw,38px);} .ci-cards>.is-lead i{font-size:16px;} .ci-cards[data-l="1"]>.is-lead .ca-card-tx{padding:40px 0 0 44px;max-width:58%;} .ci-cards[data-l="1"]>.is-lead b{font-size:clamp(40px,4.8vw,68px);} .ci-cards[data-l="1"]>.is-lead i{font-size:18px;margin-top:16px;} .ci-cards[data-l="1"]>.is-lead em{font-size:16px;margin-top:14px;} .ci-cards[data-l="2"]>.is-lead b{font-size:clamp(32px,3.4vw,46px);} .ci-cards[data-l="2"]>.is-lead i{font-size:17px;max-width:420px;}
-.ci-cards>.is-lead .ca-card-pg>span{width:150px;} .ci-cards>.is-lead .ca-card-pg>span:nth-child(1){right:180px;top:308px;} .ci-cards>.is-lead .ca-card-pg>span:nth-child(2){right:102px;top:268px;} .ci-cards>.is-lead .ca-card-pg>span:nth-child(3){right:24px;top:228px;}
-.ci-cards[data-l="2"]>.is-lead .ca-card-pg>span{width:170px;} .ci-cards[data-l="2"]>.is-lead .ca-card-pg>span:nth-child(1){right:232px;top:292px;} .ci-cards[data-l="2"]>.is-lead .ca-card-pg>span:nth-child(2){right:132px;top:248px;} .ci-cards[data-l="2"]>.is-lead .ca-card-pg>span:nth-child(3){right:32px;top:204px;}
-.ci-cards[data-l="1"]>.is-lead .ca-card-pg>span{width:210px;} .ci-cards[data-l="1"]>.is-lead .ca-card-pg>span:nth-child(1){right:300px;top:220px;} .ci-cards[data-l="1"]>.is-lead .ca-card-pg>span:nth-child(2){right:172px;top:134px;} .ci-cards[data-l="1"]>.is-lead .ca-card-pg>span:nth-child(3){right:44px;top:48px;}
 .ca .ci-more{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;margin-top:18px;border:1px solid var(--ln);border-radius:99px;background:#fff;font-size:17px;font-weight:700;color:var(--ink);} .ci-more span{font-size:15px;font-weight:500;color:var(--tx2);} .ca .ci-more:hover{border-color:var(--ink);}
 .ca-more{background:#F4F6FB;padding:76px 0 96px;} .jm .ca-more h2{margin:0 0 28px;font-size:clamp(27px,3vw,38px);font-weight:800;letter-spacing:-.055em;color:var(--ink);}
-.ca-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;} .ca-cards[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr));} .ca-cards[data-n="1"]{grid-template-columns:minmax(0,1fr);} .ca .ca-cards[data-n="1"]>.ca-card{height:250px;} .ca-cards[data-n="1"] .ca-card-pg>span:nth-child(n){transform:translateY(-124px);}
+.ca-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;}
 .ca .ca-card{position:relative;display:flex;align-items:flex-start;height:360px;border:0;border-radius:20px;padding:0;overflow:hidden;text-align:left;color:#fff;background:linear-gradient(140deg,var(--c1),var(--c2));}
 .ca-card-tx{position:relative;z-index:2;display:block;padding:28px 28px 0;} .ca-card-tx{width:100%;} .ca-card-tx b{display:block;font-size:29px;font-weight:800;letter-spacing:-.05em;line-height:1.2;} .ca-card-tx i{display:block;font-style:normal;margin-top:10px;font-size:15px;line-height:1.6;color:rgba(255,255,255,.9);word-break:keep-all;} .ca-card-tx em{display:block;font-style:normal;margin-top:10px;font-size:14px;font-weight:700;color:var(--lime);}
 .ca-card-pg>span{position:absolute;width:128px;background:#fff;box-shadow:0 10px 26px rgba(0,0,0,.28);border-radius:2px;overflow:hidden;transition:transform .25s;} .ca-card-pg>span:nth-child(1){right:172px;top:262px;} .ca-card-pg>span:nth-child(2){right:98px;top:230px;} .ca-card-pg>span:nth-child(3){right:24px;top:198px;} .ca-card:hover .ca-card-pg>span{transform:translateY(-8px);}
@@ -4280,17 +4275,15 @@ html,body{overflow-anchor:none;}
   .ca-steps{transform:none;width:auto;height:176px;margin:30px 0 0;} .jm .ca-steps[data-n]>span:nth-child(n){width:30%;max-width:150px;left:calc((100% - min(30%,150px)) * var(--k,0));top:calc(84px - 28px * var(--s,0));}
   .ca-steps>span:nth-child(1){--k:0;--s:0;} .ca-steps>span:nth-child(2){--k:.333;--s:1;} .ca-steps>span:nth-child(3){--k:.667;--s:2;} .ca-steps>span:nth-child(4){--k:1;--s:3;} .ca-steps[data-n="5"]>span:nth-child(2){--k:.25;} .ca-steps[data-n="5"]>span:nth-child(3){--k:.5;--s:1.6;} .ca-steps[data-n="5"]>span:nth-child(4){--k:.75;--s:2.3;} .ca-steps[data-n="5"]>span:nth-child(5){--k:1;--s:3;} .ca-steps[data-n="3"]>span:nth-child(2){--k:.5;} .ca-steps[data-n="3"]>span:nth-child(3){--k:1;} .ca-steps[data-n="2"]>span:nth-child(1){--k:.2;} .ca-steps[data-n="2"]>span:nth-child(2){--k:.8;} .ca-steps[data-n="1"]>span:nth-child(1){--k:.5;--s:1;}
   .ca-body{display:block;padding-top:44px;padding-bottom:64px;} .jm .ca-say{margin-bottom:40px;font-size:22px;} .ca-list>li{padding-bottom:44px;} .ca-side{margin-top:4px;} .ca-box{position:static;} .ca-box ul{max-height:none;}
-  .ca-who{margin-bottom:40px;padding:22px 20px;gap:18px;} .ca-who img{width:92px;height:92px;} .ca-cards.ci-cards{grid-template-columns:repeat(2,minmax(0,1fr));} .ca .ci-cards>.ca-card.ca-card{grid-column:auto;height:340px;} .ci-cards[data-odd="1"]>.ca-card.ca-card:first-child{grid-column:1/-1;}
-  .ci-cards[data-l]>.is-lead .ca-card-tx{padding:28px 28px 0;max-width:none;} .ci-cards[data-l]>.is-lead b{font-size:clamp(27px,4vw,36px);} .ci-cards[data-l]>.is-lead i{font-size:16px;margin-top:10px;} .ci-cards[data-l]>.is-lead em{font-size:14px;margin-top:10px;} .ci-cards[data-l]>.is-lead .ca-card-pg>span:nth-child(n){width:128px;} .ci-cards[data-l]>.is-lead .ca-card-pg>span:nth-child(1){right:172px;top:252px;} .ci-cards[data-l]>.is-lead .ca-card-pg>span:nth-child(2){right:98px;top:220px;} .ci-cards[data-l]>.is-lead .ca-card-pg>span:nth-child(3){right:24px;top:188px;} .jm .ci{padding-bottom:64px;} .jm .ci-lead{font-size:16px;margin-bottom:28px;}
-  .ca-more{padding:52px 0 64px;} .ca-cards,.ca-cards[data-n]{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .ca-who{margin-bottom:40px;padding:22px 20px;gap:18px;} .ca-who img{width:92px;height:92px;} .jm .ci{padding-bottom:64px;} .jm .ci-lead{font-size:16px;margin-bottom:28px;}
+  .ca-more{padding:52px 0 64px;} .ca-cards{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 @media (max-width:620px){
   .ca-list>li,.ca-list[data-many="1"]>li{grid-template-columns:104px minmax(0,1fr);gap:0 16px;} .ca-list[data-flow="1"]>li{padding-left:26px;} .ca .ca-th,.ca-list[data-many="1"] .ca-th{height:128px;border-radius:12px;align-self:start;} .ca-list .ca-th>*,.ca-list[data-many="1"] .ca-th>*{transform:scale(.5);}
   .ca-tx{display:contents;} .ca-tx h2{grid-column:2;align-self:end;} .jm .ca-tx h2{font-size:22px;} .ca-list>li{grid-template-rows:auto auto auto auto auto;} .ca .ca-th{grid-row:2/4;} .jm .ca-spec{grid-column:2;align-self:start;} .jm .ca-why{grid-column:1/-1;margin-top:14px;font-size:16px;} .ca-row{grid-column:1/-1;margin-top:14px;}
-  /* 휴대폰 — 맨 앞 하나만 크게, 나머지는 낮은 줄로(글은 왼쪽, 악보는 오른쪽) 길이를 줄입니다 */
-  .ca .ci-cards>.ca-card.ca-card:not(:first-child){height:184px;} .ci-cards>.ca-card.ca-card:not(:first-child) .ca-card-tx{padding:22px 0 0 22px;max-width:63%;} .ci-cards>.ca-card.ca-card:not(:first-child) b{font-size:23px;} .ci-cards>.ca-card.ca-card:not(:first-child) i{font-size:14px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;} .ci-cards>.ca-card.ca-card:not(:first-child) em{margin-top:6px;} .ci-cards[data-l]>.ca-card.ca-card:not(:first-child) .ca-card-pg>span:nth-child(n){display:none;} .ci-cards[data-l]>.ca-card.ca-card:not(:first-child) .ca-card-pg>span:last-child{display:block;width:104px;right:18px;top:60px;}
-  .ca .ca-cards[data-n="1"]>.ca-card{height:300px;} .ca-cards[data-n="1"] .ca-card-pg>span:nth-child(n){transform:none;}
-  .ca .ca-bt{flex:1 1 auto;justify-content:center;padding:0 16px;} .ca-cards,.ca-cards[data-n],.ca-cards.ci-cards{grid-template-columns:minmax(0,1fr);} .ca .ca-card,.ca .ci-cards>.ca-card.ca-card{height:300px;} .ca-who[data-photo="1"]{flex-direction:column;align-items:flex-start;} .ca-more-h{flex-wrap:wrap;gap:4px 16px;} .ca-card-pg>span:nth-child(1){top:216px;} .ca-card-pg>span:nth-child(2){top:186px;} .ca-card-pg>span:nth-child(3){top:156px;}
+  /* 휴대폰 모음 — 모두 같은 낮은 줄(글은 왼쪽, 악보는 오른쪽)로 길이를 줄입니다 */
+  .ca .ci-cards>.ca-card.ca-card{height:184px;} .ci-cards .ca-card .ca-card-tx{padding:22px 0 0 22px;max-width:63%;} .ci-cards .ca-card b{font-size:23px;} .ci-cards .ca-card i{font-size:14px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;} .ci-cards .ca-card em{margin-top:6px;} .ca .ci-cards .ca-card-pg>span:nth-child(n){display:none;} .ca .ci-cards .ca-card-pg>span:last-child{display:block;width:104px;right:18px;top:60px;}
+  .ca .ca-bt{flex:1 1 auto;justify-content:center;padding:0 16px;} .ca-cards{grid-template-columns:minmax(0,1fr);} .ca .ca-card{height:300px;} .ca-who[data-photo="1"]{flex-direction:column;align-items:flex-start;} .ca-more-h{flex-wrap:wrap;gap:4px 16px;} .ca-card-pg>span:nth-child(1){top:216px;} .ca-card-pg>span:nth-child(2){top:186px;} .ca-card-pg>span:nth-child(3){top:156px;}
 }
 /* ── 곡집 상세 ── */
 .bk .jm-qty input{width:46px;border:0;background:none;text-align:center;font:inherit;font-weight:600;font-size:16px;color:var(--ink);padding:0;-moz-appearance:textfield;outline-offset:3px;} .bk .jm-qty-sm input{width:36px;}
@@ -5948,25 +5941,25 @@ const collLive = (c) => {
 };
 const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const CollPages = ({ list, k }) => list.slice(0, k).map((p) => <span key={p.id}><ScoreThumb p={p} /></span>);
-const CollCard = ({ c, go, lead = false }) => (
-  <button className={`ca-card${lead ? ' is-lead' : ''}`} data-tone={c.tone} onClick={() => go('collection', c.id)}>
+const CollCard = ({ c, go }) => (
+  <button className="ca-card" data-tone={c.tone} onClick={() => go('collection', c.id)}>
     <span className="ca-card-tx"><b>{c.ko}</b>{c.lead && <i>{c.lead}</i>}<em>{collShort(c)}</em></span>
     <span className="ca-card-pg" aria-hidden="true"><CollPages list={c.ids.map((i) => PRODUCTS.find((p) => p.id === i)).filter(Boolean)} k={3} /></span>
   </button>);
 /* 컬렉션 모음(12/24) — 메뉴 「컬렉션」의 첫 화면. 관리자 목록 순서대로, 지금 볼 수 있는 것만. 종류가 둘 이상이고 다섯 개를 넘으면 종류로 거릅니다.
-   개수마다의 배치: 아래 줄은 늘 세 칸씩 꽉 차고, 3으로 나눈 나머지는 맨 윗줄이 크게 맡습니다(1 · 4 · 7개 → 한 칸, 2 · 5 · 8개 → 두 칸, 3 · 6 · 9개 → 세 칸). 그래서 빈칸이 남거나 맨 뒤 것이 가장 커지는 일이 없습니다.
-   하나뿐이면 모음을 건너뛰고 바로 그 컬렉션, 하나도 없으면 메뉴에서도 숨깁니다. 열두 개쯤부터는 「더 보기」.
-   기록(12/24 오후 1시까지): 앞의 두 개만 크게 두고, 남는 마지막 하나를 한 줄 가득 늘려 6 · 9개일 때 맨 뒤 것이 가장 컸음 */
+   카드는 몇 개든 모두 같은 크기입니다(12/24 인광님: 「사이즈를 그냥 동일하게 하면 어때?」). 넓은 화면 세 칸 · 태블릿 두 칸 · 휴대폰 한 칸, 왼쪽부터 채우고 남는 칸은 비웁니다.
+   하나뿐이면 모음을 건너뛰고 바로 그 컬렉션, 하나도 없으면 메뉴에서도 숨깁니다. 열두 개를 넘으면 「더 보기」(열두 개씩).
+   기록(12/24 오후 2시까지): 맨 윗줄을 1~3칸으로 크게 두어 빈칸을 없앴으나, 개수에 따라 크기가 달라져 레이아웃이 매번 달라 보였음 */
 function CollectionIndex({ go }) {
   const [k, setK] = useState(''); const [more, setMore] = useState(0);
   const live = COLLECTIONS.filter((c) => !c.pv && collLive(c)); const kinds = Object.keys(COLL_KINDS).filter((x) => live.some((c) => c.kind === x));
-  const all = live.filter((c) => !k || c.kind === k); const lead = all.length % 3 || 3; const list = all.slice(0, lead + 9 * (more + 1));
+  const all = live.filter((c) => !k || c.kind === k); const list = all.slice(0, 12 * (more + 1));
   return (
     <div className="ca ci"><div className="jm-w">
       <div className="jm-crumb jm-crumb-l"><button onClick={() => go('home')}>홈</button> <span>·</span> 컬렉션</div>
       <h1>컬렉션</h1><p className="ci-lead">중앙아트가 고르고 순서와 이유를 붙인 악보 묶음입니다.</p>
       {kinds.length > 1 && live.length > 5 && <div className="ci-tabs">{['', ...kinds].map((x) => <button key={x || 'all'} aria-pressed={k === x} onClick={() => { setK(x); setMore(0); }}>{x ? COLL_KINDS[x].short : '전체'}</button>)}</div>}
-      {list.length ? <div className="ca-cards ci-cards" data-l={Math.min(lead, list.length)} data-odd={list.length % 2 ? '1' : '0'}>{list.map((c, i) => <CollCard key={c.id} c={c} go={go} lead={i < lead} />)}</div> : <p className="ci-none">지금 열려 있는 컬렉션이 없습니다.</p>}
+      {list.length ? <div className="ca-cards ci-cards">{list.map((c) => <CollCard key={c.id} c={c} go={go} />)}</div> : <p className="ci-none">지금 열려 있는 컬렉션이 없습니다.</p>}
       {all.length > list.length && <button className="ci-more" onClick={() => setMore(more + 1)}>컬렉션 더 보기 <span>{all.length - list.length}개 남음</span></button>}
     </div></div>);
 }
@@ -6055,7 +6048,7 @@ function CollectionA({ c, items, sDays, go, onOpen, onPreview, onAddMany, onPers
       {others.length > 0 && (
         <section className="ca-more"><div className="jm-w">
           <div className="ca-more-h"><h2>다른 컬렉션</h2>{live.length > 3 && <button onClick={() => go('collection', '')}>컬렉션 전체 {live.length + (c.pv ? 0 : 1)}개 보기 <ChevronRight size={16} /></button>}</div>
-          <div className="ca-cards" data-n={Math.min(3, others.length)}>{others.map((x) => <CollCard key={x.id} c={x} go={go} />)}</div>
+          <div className="ca-cards">{others.map((x) => <CollCard key={x.id} c={x} go={go} />)}</div>
         </div></section>)}
     </div>
   );
