@@ -1348,6 +1348,17 @@ textarea.ad-in{resize:vertical;min-height:80px;line-height:1.8;}
 .ad-pick button{margin-left:auto;background:none;border:none;color:var(--tx3);display:flex;
   padding:8px;margin-right:-5px;border-radius:50%;flex-shrink:0;}
 .ad-pick button:hover{color:var(--pt);background:var(--tint);}
+/* 컬렉션 수록곡 — 곡마다 부르는 때 · 고른 이유 (12/24) */
+.ad-cpick{border:1px solid var(--ln);border-radius:var(--r1);background:#fff;} .ad-cpick .ad-pick{border:0;background:none;}
+.ad-cnote{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;padding:0 12px 12px 36px;} .ad-cnote label{display:block;min-width:0;} .ad-cnote label>span{display:block;font-size:12px;color:var(--tx3);margin-bottom:4px;} .ad-cnote .ad-in{width:100%;}
+.ad-flow{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13.5px;} .ad-cfull{margin:10px 0 0;font-size:13px;color:var(--tx3);}
+.ad-cprev{list-style:none;margin:14px 0 0;padding:0;} .ad-cprev li{position:relative;padding:0 0 12px;} .ad-cprev[data-flow="1"] li{padding-left:16px;} .ad-cprev[data-flow="1"] li::before{content:'';position:absolute;left:3px;top:6px;bottom:-6px;width:1px;background:var(--ln);} .ad-cprev[data-flow="1"] li:last-child::before{display:none;} .ad-cprev[data-flow="1"] li::after{content:'';position:absolute;left:0;top:5px;width:7px;height:7px;border-radius:50%;background:var(--pt);}
+.ad-cprev em{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--pt);} .ad-cprev b{display:block;font-size:13.5px;} .ad-cprev span{display:block;font-size:12px;line-height:1.6;color:var(--tx2);}
+/* 미리보기 · 색 견본 — 고객 A 컬렉션 머리와 같은 색(12/24). 전(기록): 새벽 · 황금은 밝은 바탕에 짙은 글자 */
+.ad .ad-collpv[data-tone],.ad .ad-mood i[data-tone]{background:linear-gradient(115deg,#2A47B8,#141F5E);} .ad .ad-collpv[data-tone="plain"],.ad .ad-mood i[data-tone="plain"]{background:linear-gradient(115deg,#46546F,#1C2434);} .ad .ad-collpv[data-tone="dawn"],.ad .ad-mood i[data-tone="dawn"]{background:linear-gradient(115deg,#2A7FC9,#124A84);} .ad .ad-collpv[data-tone="passion"],.ad .ad-mood i[data-tone="passion"]{background:linear-gradient(115deg,#A3294C,#4A0F22);} .ad .ad-collpv[data-tone="green"],.ad .ad-mood i[data-tone="green"]{background:linear-gradient(115deg,#2F7D56,#143C2A);} .ad .ad-collpv[data-tone="advent"],.ad .ad-mood i[data-tone="advent"]{background:linear-gradient(115deg,#6A45A8,#2E1A52);} .ad .ad-collpv[data-tone="christmas"],.ad .ad-mood i[data-tone="christmas"]{background:linear-gradient(115deg,#C12C3C,#6E0F1C);} .ad .ad-collpv[data-tone="harvest"],.ad .ad-mood i[data-tone="harvest"]{background:linear-gradient(115deg,#B8741F,#6A3C0B);}
+.ad .ad-collpv[data-tone] em{color:#fff;letter-spacing:0;} .ad .ad-collpv[data-tone] b{color:#fff;font-size:26px;}
+.ad .ad-flow{border:0;background:none;padding:0;border-radius:0;}
+@media (max-width:700px){ .ad-cnote{grid-template-columns:minmax(0,1fr);padding-left:12px;} }
 .ad-pick button:hover{color:var(--rd);}
 
 /* 절기 표 */
@@ -4594,10 +4605,16 @@ const COLLS = [
 ];
 /* 소개 글 · 수록곡 — 고객 화면 컬렉션과 같은 값 (12/23. 전: 어느 컬렉션을 열어도 「이 산 위에」 내용이 나왔음) */
 const COLL_BODY = {
-  easter27: { lead: '사순절부터 부활주일까지, 절기의 흐름을 따라가는 구성입니다.', body: '사순절의 절제된 곡에서 부활주일의 환희로 이어지도록 순서를 잡았습니다. 전조가 있는 곡은 연습 기간을 넉넉히 두시길 권합니다.', tone: 'dawn', codes: ['JA501024', 'JA502012', 'JA052015', 'JA504002'] },
-  passion27: { lead: '종려주일부터 성금요일까지, 고난주간 한 주를 따라가는 곡입니다.', body: '종려주일 입례에서 시작해 겟세마네, 골고다, 성금요일 마지막 순서까지 이어지도록 골랐습니다. 갈보리 칸타타 전곡이 어려운 성가대는 이 네 곡만으로도 한 주를 채우실 수 있습니다.', tone: 'passion', codes: ['JA503001', 'JA503003', 'JA509008', 'JA503006'] },
-  easy26: { lead: '단원이 열 명 안팎인 성가대를 위해 골랐습니다.', body: '3부 편성이거나 무반주로도 소화할 수 있는 곡, 음역이 넓지 않은 곡을 모았습니다. 반주자가 없는 주일에도 쓰실 수 있습니다.', tone: 'green', codes: ['JA501019', 'JA052011', 'JA501012'] },
-  youth27: { lead: '익숙한 CCM 선율의 곡을 청년부 특송으로 묶었습니다.', body: '청년부 · 찬양팀이 주일 특송으로 바로 쓸 수 있게 반주가 단순하고 음역이 넓지 않은 곡을 골랐습니다.', tone: 'night', codes: ['JA501012', 'JA509003', 'JA502007'] },
+  easter27: { lead: '사순절부터 부활주일까지, 절기의 흐름을 따라가는 구성입니다.', body: '사순절의 절제된 곡에서 부활주일의 환희로 이어지도록 순서를 잡았습니다.', tone: 'dawn', flow: true, codes: ['JA501024', 'JA502012', 'JA504002', 'JA052015'],
+    notes: {   /* 곡마다 부르는 때 · 고른 이유 — 고객 화면(shop.jsx COLLECTIONS.notes)과 같은 값 */
+      JA501024: { when: '종려주일 입례', why: '컬렉션의 문을 여는 곡입니다. 행진풍이라 입례에 어울리고, 3부라 남성 단원이 적어도 부르실 수 있습니다.' },
+      JA502012: { when: '사순절 · 성금요일', why: '행진이 지나간 자리에서 반주를 모두 내려놓습니다. 회중에게도 익숙한 찬송가 선율의 무반주 합창입니다.' },
+      JA504002: { when: '부활주일 새벽', why: '조용한 도입에서 할렐루야까지 점점 커지는 곡이라, 고난에서 부활로 넘어가는 자리에 놓았습니다.' },
+      JA052015: { when: '부활주일 아침', why: '독백처럼 시작해 모든 성부의 포르테로 끝납니다. 예배의 응답송으로, 컬렉션을 닫는 곡입니다.' },
+    } },
+  passion27: { lead: '종려주일부터 성금요일까지, 고난주간 한 주를 따라가는 곡입니다.', body: '종려주일 입례에서 시작해 겟세마네, 골고다, 성금요일 마지막 순서까지 이어지도록 골랐습니다. 갈보리 칸타타 전곡이 어려운 성가대는 이 네 곡만으로도 한 주를 채우실 수 있습니다.', tone: 'passion', flow: true, codes: ['JA503001', 'JA503003', 'JA509008', 'JA503006'], notes: { JA503001: { when: '종려주일 입례' }, JA503003: { when: '성목요일' }, JA509008: { when: '성금요일 전주' }, JA503006: { when: '성금요일 끝 순서' } } },
+  easy26: { lead: '단원이 열 명 안팎인 성가대를 위해 골랐습니다.', body: '3부 곡, 무반주 곡, 회중과 함께 부르는 곡을 하나씩 골랐습니다. 그 주일의 사정에 맞는 곡을 고르시면 됩니다.', tone: 'green', codes: ['JA501019', 'JA052011', 'JA501012'], notes: { JA501019: { when: '남성 단원이 적을 때' }, JA052011: { when: '반주자가 없을 때' }, JA501012: { when: '회중과 함께 부를 때' } } },
+  youth27: { lead: '익숙한 CCM 선율의 곡을 청년부 특송으로 묶었습니다.', body: '청년부가 맡는 순서마다 한 곡씩, 특송과 헌금 순서와 합창에 쓸 곡을 골랐습니다.', tone: 'night', codes: ['JA501012', 'JA509003', 'JA502007'], notes: { JA501012: { when: '회중과 함께 부를 때' }, JA509003: { when: '헌금 순서 · 묵상' }, JA502007: { when: '4부를 처음 시작할 때' } } },
   xmas26: { lead: '성탄 전야부터 성탄 주일까지 부르는 곡입니다.', body: '', tone: 'night', codes: ['JA502003', 'JA052016', 'JA000004'] },
 };
 COLLS.forEach((c) => { Object.assign(c, COLL_BODY[c.id], { st: collSt(c), n: COLL_BODY[c.id].codes.length }); });
@@ -4607,9 +4624,10 @@ const songOf = (code) => { const x = SCORES.find((q) => q.code === code); return
 function CollAdmin() {
   const [edit, setEdit] = useState(null);
   const [d, setD] = useState({}); const [picks, setPicks] = useState([]);
-  const openColl = (id) => { const c = COLLS.find((x) => x.id === id) || { en: '', ko: '', season: '일반예배', tone: 'green', lead: '', body: '', open: ymd(adNow()), close: '', codes: [] }; setD({ ...c }); setPicks([...c.codes]); setEdit(id); };
+  const openColl = (id) => { const c = COLLS.find((x) => x.id === id) || { en: '', ko: '', season: '일반예배', tone: 'green', lead: '', body: '', open: ymd(adNow()), close: '', codes: [] }; setD({ ...c, notes: { ...(c.notes || {}) } }); setPicks([...c.codes]); setEdit(id); };
+  const note = (code, k, v) => setD((p) => ({ ...p, notes: { ...p.notes, [code]: { ...((p.notes || {})[code] || {}), [k]: v } } }));
   const saveColl = (hold) => {
-    const old = COLLS.find((x) => x.id === edit); const x = { ...d, codes: picks, n: picks.length, hold: !!hold, view: d.view || 0, rev: d.rev || 0 }; x.st = hold ? '작성중' : collSt(x);
+    const old = COLLS.find((x) => x.id === edit); const x = { ...d, notes: Object.fromEntries(picks.filter((k) => { const t = (d.notes || {})[k]; return t && (t.when || t.why); }).map((k) => [k, d.notes[k]])), codes: picks, n: picks.length, hold: !!hold, view: d.view || 0, rev: d.rev || 0 }; x.st = hold ? '작성중' : collSt(x);
     if (old) Object.assign(old, x); else COLLS.unshift({ ...x, id: `c${Date.now()}` });
     setEdit(null); adToast(hold ? '임시 저장했습니다 — 고객에게는 보이지 않습니다' : x.st === '공개중' ? '저장했습니다 — 지금 고객 화면에 나옵니다' : '저장했습니다');
   };
@@ -4686,7 +4704,7 @@ function CollAdmin() {
             <div className="ad-sh"><i>1</i><b>컬렉션 정보</b></div>
             <div className="ad-sb">
               <div className="ad-row">
-                <span className="ad-lb">영문명<em>*</em><Tip>화면 위쪽에 작게 표시됩니다. 예: 2026 CHRISTMAS</Tip></span>
+                <span className="ad-lb">영문명<em>*</em><Tip>관리자 목록과 매거진형(B) 화면에 쓰입니다. 예: 2026 CHRISTMAS</Tip></span>
                 <div>
                   <input className="ad-in" value={d.en} onChange={(e) => set('en', e.target.value)} />
                 </div>
@@ -4706,7 +4724,7 @@ function CollAdmin() {
                 </div>
               </div>
               <div className="ad-row">
-                <span className="ad-lb">배경 분위기<Tip>절기의 전례색을 따릅니다. 고객 화면의 컬렉션 카드 · 머리 그림 색이 이것으로 바뀝니다.</Tip></span>
+                <span className="ad-lb">배경 분위기<Tip>절기의 전례색을 따릅니다. 고객 화면의 컬렉션 머리와 카드 색이 이것으로 바뀝니다.</Tip></span>
                 <div className="ad-mood">
                   {COLL_TONES.map(([k, n, sub]) => (
                     <button key={k} data-on={d.tone === k ? '1' : '0'} onClick={() => set('tone', k)}>
@@ -4751,21 +4769,30 @@ function CollAdmin() {
           <div className="ad-sect">
             <div className="ad-sh"><i>3</i><b>수록 악보</b><span>{picks.length}곡</span></div>
             <div className="ad-sb">
+              {/* 순서가 있는 묶음 — 고객 화면에서 곡과 곡을 선으로 잇습니다(12/24) */}
+              <label className="ad-ck ad-flow"><input type="checkbox" checked={!!d.flow} onChange={(e) => set('flow', e.target.checked)} />
+                <span>부르는 순서가 있는 컬렉션 <Tip>켜면 고객 화면에서 곡을 위에서 아래로 선으로 잇습니다. 고난주간처럼 순서대로 부르는 묶음에 켜고, 사정에 맞게 한 곡을 고르는 묶음에는 끄세요.</Tip></span></label>
               <div className="ad-picks">
                 {picks.map((c, pi) => {
-                  const sc = songOf(c);
+                  const sc = songOf(c); const nt = (d.notes || {})[c] || {};
                   return (
-                    <div className="ad-pick" key={c} {...dPick(pi).row}>
-                      <span {...dPick(pi).grip}><GripVertical size={14} /></span>
-                      <b>{sc.t}</b>
-                      <span>{sc.b}</span>
-                      <button onClick={() => setPicks((p) => p.filter((x) => x !== c))}
-                        aria-label="빼기"><X size={13} /></button>
+                    <div className="ad-cpick" key={c} {...dPick(pi).row}>
+                      <div className="ad-pick">
+                        <span {...dPick(pi).grip}><GripVertical size={14} /></span>
+                        <b>{sc.t}</b>
+                        <span>{sc.b}</span>
+                        <button onClick={() => setPicks((p) => p.filter((x) => x !== c))}
+                          aria-label={`${sc.t} 빼기`}><X size={13} /></button>
+                      </div>
+                      <div className="ad-cnote">
+                        <label><span>부르는 때</span><input className="ad-in" maxLength={20} value={nt.when || ''} placeholder="예: 종려주일 입례" onChange={(e) => note(c, 'when', e.target.value)} /></label>
+                        <label><span>고른 이유</span><textarea className="ad-in" rows={2} maxLength={120} value={nt.why || ''} placeholder="비우면 악보의 소개 글이 나옵니다" onChange={(e) => note(c, 'why', e.target.value)} /></label>
+                      </div>
                     </div>
                   );
                 })}
               </div>
-              {songAdd ? (
+              {picks.length >= 12 ? <p className="ad-cfull">한 컬렉션에는 12곡까지 담을 수 있습니다.</p> : songAdd ? (
                 <div className="ad-addpick">
                   <select className="ad-in" defaultValue="" onChange={(e) => { if (e.target.value) { setPicks((p) => [...p, e.target.value]); setSongAdd(false); adToast('악보를 추가했습니다'); } }}>
                     <option value="">추가할 악보를 고르세요</option>
@@ -4794,20 +4821,19 @@ function CollAdmin() {
             <div className="ad-pv-bar"><i /><i /><i /><span>sheet.joongangart.co.kr</span></div>
             <div className="ad-pv-body">
               <div className="ad-collpv" data-tone={d.tone}>
-                <em>{d.en || 'ENGLISH TITLE'}</em>
+                <em>중앙아트가 고른 {d.season} {picks.length}곡</em>
                 <b>{d.ko || '제목을 입력하세요'}</b>
-                <span>{picks.length}곡 · {d.season}</span>
               </div>
               <p style={{ fontSize: 12, color: 'var(--tx2)', lineHeight: 1.9, margin: '14px 0' }}>
                 {d.lead || '한 줄 소개를 입력하시면 여기에 표시됩니다.'}
               </p>
               <div className="ad-mini">
-                <b>이렇게 골랐습니다</b>
+                <b>고른 이유</b>
                 <span>{d.body || '고른 이유를 입력해 주세요.'}</span>
               </div>
-              <div className="ad-mini-row">
-                {picks.map((c) => <i key={c}>{songOf(c).t.slice(0, 5)}</i>)}
-              </div>
+              <ol className="ad-cprev" data-flow={d.flow ? '1' : '0'}>
+                {picks.map((c) => { const nt = (d.notes || {})[c] || {}; return <li key={c}>{nt.when && <em>{nt.when}</em>}<b>{songOf(c).t}</b>{nt.why && <span>{nt.why}</span>}</li>; })}
+              </ol>
             </div>
           </div>
         </div>

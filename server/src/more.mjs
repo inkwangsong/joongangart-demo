@@ -46,10 +46,14 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
   app.get('/api/v1/home', async (c) => h.ok(c, { home: await published('home'), banners: await published('banners') }));   // 게시한 판만 (H-04)
   app.get('/api/v1/menu', async (c) => h.ok(c, await published('menu')));
   app.get('/api/v1/pages/:key', async (c) => { if (!['guide', 'policies'].includes(c.req.param('key'))) throw E.notFound('없는 안내입니다'); return h.ok(c, await published(c.req.param('key'))); });   // 이용안내 · 약관 — 게시한 판만 (12/23)
+  /* 컬렉션 — 공개 기간(한국 날짜, 시작일 · 종료일 포함) 안의 것만. 임시 저장(hold)은 게시해도 보이지 않습니다 (A-06, 12/24) */
+  const liveCollections = async () => { const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); return ((await published('collections')) || []).filter((x) => !x.hold && !(x.open && x.open > today) && !(x.close && x.close < today)); };
+  app.get('/api/v1/collections', async (c) => h.ok(c, (await liveCollections()).map(({ notes, body, ...x }) => ({ ...x, n: (x.codes || []).length }))));
   app.get('/api/v1/collections/:id', async (c) => {
-    const col = ((await published('collections')) || []).find((x) => x.id === c.req.param('id')); if (!col) throw E.notFound('없는 기획전입니다');
+    const col = (await liveCollections()).find((x) => x.id === c.req.param('id')); if (!col) throw E.notFound('볼 수 없는 컬렉션입니다');
     const scores = await db.query("select code, title, arr, price, min_copies \"minCopies\" from score where code = any($1) and status='on_sale'", [col.codes || []]);
-    return h.ok(c, { ...col, scores: (col.codes || []).map((code) => scores.find((s) => s.code === code)).filter(Boolean) });
+    return h.ok(c, { ...col, flow: !!col.flow, scores: (col.codes || []).map((code) => scores.find((s) => s.code === code)).filter(Boolean)
+      .map((s) => ({ ...s, when: col.notes?.[s.code]?.when || null, why: col.notes?.[s.code]?.why || null })), notes: undefined });   // 곡마다 부르는 때 · 고른 이유 (12/24)
   });
   app.get('/api/v1/books/:code', async (c) => {
     const [b] = await db.query("select * from book where code=$1 and visible and status='on_sale'", [c.req.param('code')]); if (!b) throw E.notFound('없는 곡집입니다');
@@ -139,6 +143,10 @@ export function moreRoutes(app, { db, cfg, adapters }, h) {
   app.get(`${P}/site/:key`, async (c) => { await h.admin(c); return h.ok(c, await siteOut(siteKey(c))); });
   app.put(`${P}/site/:key`, async (c) => {
     const a = await h.admin(c, 'manager'); const k = siteKey(c); const { draft } = await h.body(c); if (draft == null) throw E.validation('내용이 없습니다', 'draft');
+    if (k === 'collections') for (const x of Array.isArray(draft) ? draft : []) {   // D-10 — 12곡까지 · 부르는 때 20자 · 고른 이유 120자
+      if ((x.codes || []).length > 12) throw E.validation('한 컬렉션에는 12곡까지 담을 수 있습니다', 'codes');
+      for (const nt of Object.values(x.notes || {})) { if ((nt?.when || '').length > 20) throw E.validation('부르는 때는 20자까지입니다', 'notes'); if ((nt?.why || '').length > 120) throw E.validation('고른 이유는 120자까지입니다', 'notes'); }
+    }
     await db.query('insert into site_doc(key,draft) values($1,$2) on conflict (key) do update set draft=excluded.draft', [k, JSON.stringify(draft)]);
     await h.audit(db, a, `site:${k}`, 'save'); return h.ok(c, await siteOut(k));
   });

@@ -51,7 +51,7 @@ const SPEC={
    m:{1:['.ad-tbl'],3:['.ad-lb','곡집명'],4:['.ad-lb','분류'],5:['.ad-lb','표지'],6:['.ad-lb','소개 문구'],7:['.ad-lb','대표곡'],8:['.ad-lb','실물 곡집'],9:['.ad-lb','파트연습실'],
       10:['.ad-lb','수록곡 순서'],11:['.ad-lb','상태'],12:['button','곡집 삭제'],13:['button','저장하고 닫기']}},
  'D-10':{vh:900,full:true,prep:async(p,h)=>{await h.nav('악보');await h.tab('컬렉션');await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='수정').click());await W(900);},
-   m:{3:['.ad-lb','영문명'],4:['.ad-lb','제목'],5:['.ad-lb','절기'],6:['.ad-lb','배경 분위기'],7:['.ad-lb','공개 기간'],8:['.ad-lb','한 줄 소개'],9:['.ad-lb','고른 이유'],10:['.ad-sh b','수록 악보'],11:['.ad-pv'],12:['.ad-save-r']}},
+   m:{3:['.ad-lb','영문명'],4:['.ad-lb','제목'],5:['.ad-lb','절기'],6:['.ad-lb','배경 분위기'],7:['.ad-lb','공개 기간'],8:['.ad-lb','한 줄 소개'],9:['.ad-lb','고른 이유'],10:['.ad-sh b','수록 악보'],11:['.ad-pv'],12:['.ad-save-r'],13:['.ad-flow'],14:['.ad-cnote']}},
  'D-11':{vh:900,full:true,prep:async(p,h)=>{await h.nav('악보');await h.tab('분류');await p.evaluate(()=>document.querySelector('.ad-set').click());await W(600);},
    m:{1:['.ad-poltabs'],2:['.ad-blk-h'],3:['button','분류 추가'],4:['.ad-blk-a > :last-child'],5:['.ad-lb','영문 표기'],6:['.ad-lb','하위 분류'],7:['.ad-poltabs button','편성'],8:['.ad-poltabs button','절기']}},
  'D-12':{vh:900,full:true,prep:async(p,h)=>{await h.nav('주문');await h.tab('다운로드 이력');},

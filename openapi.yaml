@@ -407,9 +407,10 @@ paths:
         schema:
           type: string
       x-screen: A-05
-  /api/v1/collections/{id}:
+  /api/v1/collections:
     get:
-      summary: 컬렉션
+      summary: 지금 볼 수 있는 컬렉션 목록
+      description: 공개 기간(한국 날짜) 안의 컬렉션만, 관리자가 정한 순서로. 「다른 컬렉션」과 메뉴에 씁니다
       tags:
       - 고객 · 둘러보기
       responses:
@@ -421,7 +422,61 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Collection'
+      security: []
+      x-screen: A-06
+  /api/v1/collections/{id}:
+    get:
+      summary: 컬렉션
+      description: 공개 전 · 기간 끝 · 임시 저장 컬렉션은 404. 판매 중지한 곡은 빠집니다
+      tags:
+      - 고객 · 둘러보기
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                    - $ref: '#/components/schemas/Collection'
+                    - type: object
+                      properties:
+                        body:
+                          type: string
+                          description: 고른 이유 (300자)
+                        scores:
+                          type: array
+                          description: 관리자가 정한 순서
+                          items:
+                            type: object
+                            properties:
+                              code:
+                                type: string
+                              title:
+                                type: string
+                              arr:
+                                type: string
+                              price:
+                                type: integer
+                              minCopies:
+                                type: integer
+                              when:
+                                type: string
+                                nullable: true
+                                maxLength: 20
+                                description: 부르는 때. 없으면 화면에서 그 줄을 뺍니다
+                              why:
+                                type: string
+                                nullable: true
+                                maxLength: 120
+                                description: 이 곡을 고른 이유. 없으면 악보의 소개 글을 보여줍니다
+        '404':
+          $ref: '#/components/responses/E404'
       security: []
       parameters:
       - name: id
@@ -3957,6 +4012,38 @@ components:
               code: PG_ERROR
               message: 결제사 응답이 없습니다
   schemas:
+    Collection:
+      type: object
+      properties:
+        id:
+          type: string
+        en:
+          type: string
+        ko:
+          type: string
+        season:
+          type: string
+        tone:
+          type: string
+          enum: [dawn, passion, green, night, advent, christmas, harvest, plain]
+        lead:
+          type: string
+        flow:
+          type: boolean
+          description: 부르는 순서가 있는 컬렉션. 화면에서 곡을 선으로 잇습니다
+        open:
+          type: string
+          format: date
+        close:
+          type: string
+          description: 비면 계속 공개
+        codes:
+          type: array
+          maxItems: 12
+          items:
+            type: string
+        n:
+          type: integer
     ValueCount:
       type: object
       properties:

@@ -359,6 +359,19 @@ test('미리보기 — 공개 면만 그림으로, 원본 PDF는 내려주지 �
   const img = await client().get(r.json.data.pages[0].url); assert.equal(img.headers.get('content-type'), 'image/png'); assert.equal(img.bytes.subarray(1, 4).toString(), 'PNG');
 });
 
+test('컬렉션 — 부르는 때 · 고른 이유가 곡에 붙어 나가고, 공개 기간 밖은 안 보인다 · 12곡 · 글자 수 (A-06 · D-10)', async () => {
+  const m = await admin('manager'); const put = (draft) => m.put('/api/admin/v1/site/collections', { json: { draft } });
+  assert.equal((await put([{ id: 'x', codes: Array.from({ length: 13 }, (_, i) => `JA${i}`) }])).status, 400);
+  assert.equal((await put([{ id: 'x', codes: ['JA503006'], notes: { JA503006: { when: '가'.repeat(21) } } }])).status, 400);
+  await put([
+    { id: 'passion27', ko: '갈보리로 가는 길', flow: true, codes: ['JA503006', 'JA052001'], notes: { JA503006: { when: '성금요일 끝 순서', why: '마지막 곡입니다.' } } },
+    { id: 'later', codes: ['JA503006'], open: '2999-01-01' }, { id: 'ended', codes: ['JA503006'], close: '2020-01-01' }, { id: 'draft', codes: ['JA503006'], hold: true },
+  ]); await m.post('/api/admin/v1/site/collections/publish');
+  const r = (await client().get('/api/v1/collections/passion27')).json.data;
+  assert.equal(r.flow, true); assert.equal(r.scores[0].when, '성금요일 끝 순서'); assert.equal(r.scores[0].why, '마지막 곡입니다.'); assert.equal(r.scores[1].when, null); assert.equal(r.notes, undefined);
+  assert.deepEqual((await client().get('/api/v1/collections')).json.data.map((x) => x.id), ['passion27']);
+  for (const x of ['later', 'ended', 'draft', 'none']) assert.equal((await client().get(`/api/v1/collections/${x}`)).status, 404);
+});
 test('화면 관리 — 저장만으로는 고객에게 안 보이고, 게시해야 보인다 · 되돌리기 (H-04 · N-01)', async () => {
   const m = await admin('manager'); const v = await admin('viewer');
   assert.equal((await client().get('/api/v1/menu')).json.data, null);

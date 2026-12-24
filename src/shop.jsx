@@ -605,15 +605,22 @@ const quickCount = (c) => PRODUCTS.filter((p) =>
   (c.k === 'level' ? LEVELS[p.level] : p[c.k]) === c.v).length;
 
 /* ── 컬렉션 (절기 큐레이션) ── */
-/* 컬렉션 — 관리자 > 컬렉션 기획전 */
+/* 컬렉션 — 관리자 > 컬렉션. notes(곡마다 부르는 때 when · 고른 이유 why)와 flow(순서가 있는 묶음)도 관리자가 적는 값입니다(12/24).
+   why가 비면 그 곡의 소개 글을, when이 비면 그 줄을 뺍니다 */
 const COLLECTIONS = [
   {
     id: 'easter27', season: '부활절',
     en: '2027 EASTER', ko: '이 산 위에',
     lead: '사순절부터 부활주일까지, 절기의 흐름을 따라가는 구성입니다.',
-    body: '사순절의 절제된 곡에서 부활주일의 환희로 이어지도록 순서를 잡았습니다. '
-      + '전조가 있는 곡은 연습 기간을 넉넉히 두시길 권합니다.',
-    ids: [16, 17, 15, 8], tone: 'dawn', open: '2026-11-01', /* 종려주일 → 고난 → 부활주일 → 새벽 순서 */
+    body: '사순절의 절제된 곡에서 부활주일의 환희로 이어지도록 순서를 잡았습니다.',
+    /* 12/24 — 실제 부르는 때의 순서로(종려주일 → 성금요일 → 부활 새벽 → 부활 아침). 전(기록): 부활주일 아침이 새벽보다 앞(16, 17, 15, 8), 소개 글 끝에 「연습 기간을 넉넉히」 */
+    ids: [16, 17, 8, 15], tone: 'dawn', open: '2026-11-01', flow: true,
+    notes: {
+      16: { when: '종려주일 입례', why: '컬렉션의 문을 여는 곡입니다. 행진풍이라 입례에 어울리고, 3부라 남성 단원이 적어도 부르실 수 있습니다.' },
+      17: { when: '사순절 · 성금요일', why: '행진이 지나간 자리에서 반주를 모두 내려놓습니다. 회중에게도 익숙한 찬송가 선율의 무반주 합창입니다.' },
+      8: { when: '부활주일 새벽', why: '조용한 도입에서 할렐루야까지 점점 커지는 곡이라, 고난에서 부활로 넘어가는 자리에 놓았습니다.' },
+      15: { when: '부활주일 아침', why: '독백처럼 시작해 모든 성부의 포르테로 끝납니다. 예배의 응답송으로, 컬렉션을 닫는 곡입니다.' },
+    },
   },
   {
     id: 'passion27', season: '부활절',
@@ -621,22 +628,24 @@ const COLLECTIONS = [
     lead: '종려주일부터 성금요일까지, 고난주간 한 주를 따라가는 곡입니다.',
     body: '종려주일 입례에서 시작해 겟세마네, 골고다, 성금요일 마지막 순서까지 이어지도록 골랐습니다. '
       + '갈보리 칸타타 전곡이 어려운 성가대는 이 네 곡만으로도 한 주를 채우실 수 있습니다.',
-    ids: [21, 20, 14, 6], tone: 'passion', open: '2026-11-01',
+    ids: [21, 20, 14, 6], tone: 'passion', open: '2026-11-01', flow: true,
+    notes: { 21: { when: '종려주일 입례' }, 20: { when: '성목요일' }, 14: { when: '성금요일 전주' }, 6: { when: '성금요일 끝 순서' } },
   },
   {
     id: 'easy26', season: '일반예배',
     en: 'SMALL CHOIR', ko: '적은 인원으로',
     lead: '단원이 열 명 안팎인 성가대를 위해 골랐습니다.',
-    body: '3부 편성이거나 무반주로도 소화할 수 있는 곡, 음역이 넓지 않은 곡을 모았습니다. '
-      + '반주자가 없는 주일에도 쓰실 수 있습니다.',
+    body: '3부 곡, 무반주 곡, 회중과 함께 부르는 곡을 하나씩 골랐습니다. 그 주일의 사정에 맞는 곡을 고르시면 됩니다.',
     ids: [5, 3, 4], tone: 'green', open: '2026-08-01',
+    notes: { 5: { when: '남성 단원이 적을 때' }, 3: { when: '반주자가 없을 때' }, 4: { when: '회중과 함께 부를 때' } },
   },
   {
     id: 'youth27', season: '일반예배',
     en: 'YOUNG CHOIR', ko: '청년부 특송',
     lead: '익숙한 CCM 선율의 곡을 청년부 특송으로 묶었습니다.',
-    body: '청년부 · 찬양팀이 주일 특송으로 바로 쓸 수 있게 반주가 단순하고 음역이 넓지 않은 곡을 골랐습니다.',
+    body: '청년부가 맡는 순서마다 한 곡씩, 특송과 헌금 순서와 합창에 쓸 곡을 골랐습니다.',
     ids: [4, 13, 7], tone: 'night', open: '2026-11-01',
+    notes: { 4: { when: '회중과 함께 부를 때' }, 13: { when: '헌금 순서 · 묵상' }, 7: { when: '4부를 처음 시작할 때' } },
   },
 ];
 
@@ -4402,6 +4411,71 @@ html,body{overflow-anchor:none;}
 .jd-b-use dl{margin:0 0 26px;} .jd-b-use dl div{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:32px;padding:26px 0;border-bottom:1px solid var(--ink);}
 .jd-b-use dt{font-size:26px;font-weight:800;letter-spacing:-.05em;line-height:1.35;} .jd-b-use dd{margin:0;font-size:16px;line-height:1.8;color:var(--tx2);} .jd-b-use .jm-prac{margin-top:22px;}
 .jd-b-feat .jx-feat-tx{max-width:860px;} .jd-b-feat .jx-feat-in{padding-top:72px;padding-bottom:72px;}
+/* ── A 컬렉션 — 중앙아트의 제안 (12/24) ── */
+.ca,.ca-card{--c1:#2A47B8;--c2:#141F5E;--ac:#2A47B8;}
+.ca[data-tone="plain"],.ca-card[data-tone="plain"]{--c1:#46546F;--c2:#1C2434;--ac:#46546F;}
+.ca[data-tone="dawn"],.ca-card[data-tone="dawn"]{--c1:#2A7FC9;--c2:#124A84;--ac:#1C67A8;}
+.ca[data-tone="passion"],.ca-card[data-tone="passion"]{--c1:#A3294C;--c2:#4A0F22;--ac:#8F2240;}
+.ca[data-tone="green"],.ca-card[data-tone="green"]{--c1:#2F7D56;--c2:#143C2A;--ac:#256A47;}
+.ca[data-tone="advent"],.ca-card[data-tone="advent"]{--c1:#6A45A8;--c2:#2E1A52;--ac:#5A3894;}
+.ca[data-tone="christmas"],.ca-card[data-tone="christmas"]{--c1:#C12C3C;--c2:#6E0F1C;--ac:#A82231;}
+.ca[data-tone="harvest"],.ca-card[data-tone="harvest"]{--c1:#B8741F;--c2:#6A3C0B;--ac:#8F5410;}
+.ca button{font:inherit;cursor:pointer;}
+.ca-hero{background:linear-gradient(115deg,var(--c1),var(--c2));color:#fff;overflow:hidden;}
+.ca-hero-in{max-width:1200px;margin:0 auto;padding:0 var(--pad);min-height:500px;display:grid;grid-template-columns:minmax(0,1fr) 560px;gap:48px;}
+.ca-hero-tx{align-self:center;padding:52px 0;}
+.jm .ca .jm-crumb,.jm .ca .jm-crumb button{color:rgba(255,255,255,.8);} .jm .ca .jm-crumb{margin-bottom:26px;}
+.jm .ca-by{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px;font-size:18px;font-weight:600;color:#fff;} .ca-by b{font-weight:700;color:var(--lime);}
+.jm .ca-hero h1{margin:0;font-size:clamp(44px,6.6vw,92px);font-weight:900;letter-spacing:-.06em;line-height:1.06;color:#fff;word-break:keep-all;text-wrap:balance;} .jm .ca-hero h1[data-len="l"]{font-size:clamp(38px,5vw,68px);}
+.jm .ca-lead{margin:20px 0 0;max-width:440px;font-size:18px;line-height:1.7;color:rgba(255,255,255,.92);word-break:keep-all;}
+.ca-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:32px;}
+.ca .ca-bt{display:inline-flex;align-items:center;gap:9px;min-height:54px;padding:0 26px;border-radius:99px;border:1.5px solid rgba(255,255,255,.6);background:none;color:#fff;font-size:16px;font-weight:700;} .ca .ca-bt:hover{background:rgba(255,255,255,.14);}
+.ca .ca-bt.is-main{background:var(--lime);border-color:var(--lime);color:var(--ink);} .ca .ca-bt.is-main:hover{filter:brightness(1.05);}
+.ca-steps{position:relative;align-self:stretch;}
+.ca-steps>span{position:absolute;width:200px;background:#fff;box-shadow:0 18px 44px rgba(0,0,0,.3);border-radius:3px;overflow:hidden;}
+.ca-steps .jm-sth,.ca-card-pg .jm-sth{width:100%!important;height:auto!important;display:block;} .ca-steps svg,.ca-card-pg svg{display:block;width:100%;height:auto;}
+.ca-steps>span:nth-child(1){left:0;top:276px;} .ca-steps>span:nth-child(2){left:120px;top:196px;} .ca-steps>span:nth-child(3){left:240px;top:116px;} .ca-steps>span:nth-child(4){left:360px;top:36px;}
+.ca-steps[data-n="5"]>span{width:176px;} .ca-steps[data-n="5"]>span:nth-child(n){left:calc((var(--i,0)) * 96px);}
+.ca-steps[data-n="5"]>span:nth-child(1){--i:0;top:300px;} .ca-steps[data-n="5"]>span:nth-child(2){--i:1;top:234px;} .ca-steps[data-n="5"]>span:nth-child(3){--i:2;top:168px;} .ca-steps[data-n="5"]>span:nth-child(4){--i:3;top:102px;} .ca-steps[data-n="5"]>span:nth-child(5){--i:4;top:36px;}
+.ca-steps[data-n="3"]>span{width:220px;} .ca-steps[data-n="3"]>span:nth-child(1){left:20px;top:256px;} .ca-steps[data-n="3"]>span:nth-child(2){left:180px;top:150px;} .ca-steps[data-n="3"]>span:nth-child(3){left:340px;top:44px;}
+.ca-steps[data-n="2"]>span{width:240px;} .ca-steps[data-n="2"]>span:nth-child(1){left:60px;top:200px;} .ca-steps[data-n="2"]>span:nth-child(2){left:270px;top:70px;} .ca-steps[data-n="1"]>span{width:290px;left:180px;top:60px;}
+.ca-body{display:grid;grid-template-columns:minmax(0,1fr) 344px;gap:72px;padding-top:72px;padding-bottom:110px;}
+.jm .ca-say{margin:0 0 56px;font-size:clamp(23px,2.5vw,32px);font-weight:700;letter-spacing:-.045em;line-height:1.5;color:var(--ink);word-break:keep-all;text-wrap:pretty;}
+.ca-list{list-style:none;margin:0;padding:0;}
+.ca-list>li{position:relative;display:grid;grid-template-columns:216px minmax(0,1fr);gap:0 34px;padding-bottom:52px;}
+.ca-list[data-flow="1"]>li{padding-left:34px;} .ca-list[data-flow="1"]>li::before{content:'';position:absolute;left:7px;top:14px;bottom:-14px;width:2px;background:var(--ln);} .ca-list[data-flow="1"]>li:last-child::before{display:none;}
+.ca-list[data-flow="1"]>li::after{content:'';position:absolute;left:0;top:7px;width:16px;height:16px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 5px #fff;}
+.jm .ca-when{grid-column:1/-1;margin:0 0 16px;font-size:19px;font-weight:800;letter-spacing:-.03em;line-height:30px;color:var(--ac);}
+.ca .ca-th{display:flex;align-items:center;justify-content:center;height:236px;border:0;border-radius:16px;background:var(--tint);padding:0;overflow:hidden;}
+.ca-tx{align-self:center;min-width:0;} .jm .ca-tx h2{margin:0;font-size:clamp(23px,2.3vw,30px);line-height:1.25;} .ca .ca-tx h2 button{border:0;background:none;padding:0;text-align:left;font-weight:800;letter-spacing:-.05em;color:var(--ink);overflow-wrap:anywhere;} .ca .ca-tx h2 button:hover{color:var(--ac);}
+.jm .ca-spec{margin:5px 0 0;font-size:15px;color:var(--tx2);} .jm .ca-why{margin:14px 0 0;font-size:17px;line-height:1.7;color:var(--tx);word-break:keep-all;}
+.ca-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;} .ca .ca-row button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 18px;border:1px solid var(--ln);border-radius:99px;background:#fff;font-size:15px;font-weight:600;color:var(--tx);} .ca .ca-row button[data-listen]{border-color:transparent;background:#EEF1FA;color:var(--pt);} .ca .ca-row button:hover{border-color:var(--ac);color:var(--ac);} .ca-row span{margin-left:6px;font-size:15px;color:var(--tx2);}
+.ca-list[data-many="1"]>li{grid-template-columns:132px minmax(0,1fr);gap:0 24px;padding-bottom:32px;} .ca-list[data-many="1"] .ca-th{height:150px;} .ca-list[data-many="1"] .ca-th>*{transform:scale(.62);} .ca-list[data-many="1"] .ca-why{font-size:16px;margin-top:8px;}
+.ca-box{position:sticky;top:96px;border:1px solid var(--ln);border-radius:20px;padding:26px 24px 24px;background:#fff;box-shadow:0 10px 34px rgba(16,20,40,.07);} .ca-side{min-width:0;}
+.jm .ca-box h3{margin:0 0 16px;font-size:22px;font-weight:800;letter-spacing:-.045em;color:var(--ink);}
+.ca-q{display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;font-size:15px;color:var(--tx2);} .ca-q .jm-qty input{width:48px;border:0;background:none;text-align:center;font:inherit;font-size:17px;font-weight:700;color:var(--ink);padding:0;}
+.ca-box ul{list-style:none;margin:0;padding:6px 0;max-height:max(168px,calc(100vh - 420px));overflow-y:auto;border-top:1px solid var(--ln2);border-bottom:1px solid var(--ln2);} .ca-box li{display:flex;align-items:flex-start;gap:10px;font-size:15px;} .ca-box li label{flex:1;min-width:0;display:flex;align-items:flex-start;gap:10px;padding:10px 0;cursor:pointer;color:var(--tx);line-height:1.4;} .ca-box li input{flex:none;width:19px;height:19px;margin:1px 0 0;accent-color:var(--ac);} .ca-box li em{display:block;font-style:normal;font-size:13px;color:var(--tx3);} .ca-box li b{flex:none;padding:10px 0;font-weight:600;line-height:1.4;font-variant-numeric:tabular-nums;color:var(--tx);} .ca-box li[data-on="0"] :is(label,b){color:var(--tx3);} .ca-box li[data-on="0"] b{text-decoration:line-through;}
+.jm .ca-sum{display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 16px;font-size:15px;color:var(--tx2);} .ca-sum b{font-size:27px;font-weight:800;letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums;}
+.ca .ca-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border:0;border-radius:99px;background:var(--pt);color:#fff;font-size:17px;font-weight:700;} .ca .ca-add:hover:not(:disabled){background:var(--pt2);} .ca .ca-add:disabled{background:#E3E6EE;color:#7A8090;cursor:default;} .ca .ca-add[data-done="1"]{background:var(--ink);}
+.ca-more{background:#F4F6FB;padding:76px 0 96px;} .jm .ca-more h2{margin:0 0 28px;font-size:clamp(27px,3vw,38px);font-weight:800;letter-spacing:-.055em;color:var(--ink);}
+.ca-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;} .ca-cards[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr));} .ca-cards[data-n="1"]{grid-template-columns:minmax(0,1fr);}
+.ca .ca-card{position:relative;display:flex;align-items:flex-start;height:360px;border:0;border-radius:20px;padding:0;overflow:hidden;text-align:left;color:#fff;background:linear-gradient(140deg,var(--c1),var(--c2));}
+.ca-card-tx{position:relative;z-index:2;display:block;padding:28px 28px 0;} .ca-card-tx{width:100%;} .ca-card-tx b{display:block;font-size:29px;font-weight:800;letter-spacing:-.05em;line-height:1.2;} .ca-card-tx i{display:block;font-style:normal;margin-top:10px;font-size:15px;line-height:1.6;color:rgba(255,255,255,.9);word-break:keep-all;} .ca-card-tx em{display:block;font-style:normal;margin-top:10px;font-size:14px;font-weight:700;color:var(--lime);}
+.ca-card-pg>span{position:absolute;width:128px;background:#fff;box-shadow:0 10px 26px rgba(0,0,0,.28);border-radius:2px;overflow:hidden;transition:transform .25s;} .ca-card-pg>span:nth-child(1){right:172px;top:262px;} .ca-card-pg>span:nth-child(2){right:98px;top:230px;} .ca-card-pg>span:nth-child(3){right:24px;top:198px;} .ca-card:hover .ca-card-pg>span{transform:translateY(-8px);}
+@media (prefers-reduced-motion:reduce){.ca-card-pg>span{transition:none;}}
+@media (max-width:1180px){ .ca-hero-in{grid-template-columns:minmax(0,1fr) 440px;gap:24px;} .ca-steps{transform:scale(.8);transform-origin:0 100%;width:560px;} .ca-body{grid-template-columns:minmax(0,1fr) 310px;gap:40px;} .ca-list>li{grid-template-columns:170px minmax(0,1fr);gap:0 24px;} .ca .ca-th{height:196px;} }
+@media (max-width:900px){
+  .ca-hero-in{display:block;min-height:0;padding-bottom:0;} .ca-hero-tx{padding:26px 0 0;} .jm .ca .jm-crumb{margin-bottom:18px;} .jm .ca-by{font-size:16px;} .jm .ca-lead{font-size:16px;margin-top:14px;max-width:none;} .ca-acts{margin-top:24px;}
+  .ca-steps{transform:none;width:auto;height:176px;margin:30px 0 0;} .jm .ca-steps[data-n]>span:nth-child(n){width:30%;max-width:150px;left:calc((100% - min(30%,150px)) * var(--k,0));top:calc(84px - 28px * var(--s,0));}
+  .ca-steps>span:nth-child(1){--k:0;--s:0;} .ca-steps>span:nth-child(2){--k:.333;--s:1;} .ca-steps>span:nth-child(3){--k:.667;--s:2;} .ca-steps>span:nth-child(4){--k:1;--s:3;} .ca-steps[data-n="5"]>span:nth-child(2){--k:.25;} .ca-steps[data-n="5"]>span:nth-child(3){--k:.5;--s:1.6;} .ca-steps[data-n="5"]>span:nth-child(4){--k:.75;--s:2.3;} .ca-steps[data-n="5"]>span:nth-child(5){--k:1;--s:3;} .ca-steps[data-n="3"]>span:nth-child(2){--k:.5;} .ca-steps[data-n="3"]>span:nth-child(3){--k:1;} .ca-steps[data-n="2"]>span:nth-child(1){--k:.2;} .ca-steps[data-n="2"]>span:nth-child(2){--k:.8;} .ca-steps[data-n="1"]>span:nth-child(1){--k:.5;--s:1;}
+  .ca-body{display:block;padding-top:44px;padding-bottom:64px;} .jm .ca-say{margin-bottom:40px;font-size:22px;} .ca-list>li{padding-bottom:44px;} .ca-side{margin-top:4px;} .ca-box{position:static;} .ca-box ul{max-height:none;}
+  .ca-more{padding:52px 0 64px;} .ca-cards,.ca-cards[data-n]{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:620px){
+  .ca-list>li,.ca-list[data-many="1"]>li{grid-template-columns:104px minmax(0,1fr);gap:0 16px;} .ca-list[data-flow="1"]>li{padding-left:26px;} .ca .ca-th,.ca-list[data-many="1"] .ca-th{height:128px;border-radius:12px;align-self:start;} .ca-list .ca-th>*,.ca-list[data-many="1"] .ca-th>*{transform:scale(.5);}
+  .ca-tx{display:contents;} .ca-tx h2{grid-column:2;align-self:end;} .jm .ca-tx h2{font-size:22px;} .ca-list>li{grid-template-rows:auto auto auto auto auto;} .ca .ca-th{grid-row:2/4;} .jm .ca-spec{grid-column:2;align-self:start;} .jm .ca-why{grid-column:1/-1;margin-top:14px;font-size:16px;} .ca-row{grid-column:1/-1;margin-top:14px;}
+  .ca .ca-bt{flex:1 1 auto;justify-content:center;padding:0 16px;} .ca-cards,.ca-cards[data-n]{grid-template-columns:minmax(0,1fr);} .ca .ca-card{height:300px;} .ca-card-pg>span:nth-child(1){top:216px;} .ca-card-pg>span:nth-child(2){top:186px;} .ca-card-pg>span:nth-child(3){top:156px;}
+}
 /* ── 곡집 상세 ── */
 .bk .jm-qty input{width:46px;border:0;background:none;text-align:center;font:inherit;font-weight:600;font-size:16px;color:var(--ink);padding:0;-moz-appearance:textfield;outline-offset:3px;} .bk .jm-qty-sm input{width:36px;}
 .bk .jm-hero-k{display:none;}
@@ -6051,12 +6125,109 @@ function CollArt({ tone }) {
 /* ── 홈: 컬렉션 배너 ── */
 
 /* ── 컬렉션 상세 ── */
-function CollectionPage({ id, go, onOpen, onPreview, mag = false, skin = 'a' }) {
-  const c = COLLECTIONS.find((x) => x.id === id) || COLLECTIONS[0];
+/* 지금 볼 수 있는 컬렉션 — 공개 시작 전 · 기간이 끝난 것 · 절기가 지난 것은 뺍니다 */
+const collLive = (c) => {
+  if (c.open && daysUntil(c.open) > 0) return false; if (c.close && daysUntil(c.close) < 0) return false;
+  const si = SEASON_INFO.find((x) => x.k === c.season); return !(si && si.date && daysUntil(si.date) < 0);
+};
+/* A 배너형 컬렉션(12/24) — 중앙아트가 순서와 이유를 붙여 건네는 제안. 상품 목록과 다르게 읽히도록 곡마다 「부르는 때 · 고른 이유」를 앞에 둡니다.
+   왼쪽은 제안(곡 순서), 오른쪽은 한 번에 담기. 곡 수가 7곡을 넘으면(data-many) 줄을 낮춰 길어지지 않게 합니다(관리자 최대 12곡).
+   전(기록): 밝은 머리 + ABOUT 문단 + 상품 카드 격자. 「전체 담기 4,000원」은 글자뿐이라 담을 수 없었음 */
+function CollectionA({ c, items, sDays, go, onOpen, onPreview, onAddMany }) {
+  const [qty, setQty] = useState(() => choirGet() || 20);
+  const [off, setOff] = useState([]); const [done, setDone] = useState(false);
+  const box = useRef(null);
+  const note = (p) => (c.notes || {})[p.id] || {};
+  const n = (p) => Math.max(minQty(p), qty);
+  const on = items.filter((p) => !off.includes(p.id)); const sum = on.reduce((t, p) => t + p.price * n(p), 0);
+  const flip = (p) => { setDone(false); setOff((o) => (o.includes(p.id) ? o.filter((x) => x !== p.id) : [...o, p.id])); };
+  const step = (v) => { setDone(false); setQty(Math.max(1, Math.min(999, v || 1))); };
+  const add = () => { if (!on.length) return; onAddMany(on.map((p) => ({ p, qty: n(p) }))); setDone(true); };
+  const min = on.filter((p) => minQty(p) > qty);
+  const others = COLLECTIONS.filter((x) => x.id !== c.id && collLive(x));
+  const pages = (list, k) => list.slice(0, k).map((p) => <span key={p.id}><ScoreThumb p={p} /></span>);
+  return (
+    <div className="ca" data-tone={c.tone}>
+      <section className="ca-hero">
+        <div className="ca-hero-in">
+          <div className="ca-hero-tx">
+            <div className="jm-crumb jm-crumb-l"><button onClick={() => go('home')}>홈</button> <span>·</span> 컬렉션</div>
+            <p className="ca-by">중앙아트가 고른 {seasonSay(c.season)} {items.length}곡{sDays !== null && sDays > 0 ? <b>{c.season}까지 {sDays}일</b> : null}</p>
+            <h1 data-len={c.ko.length > 9 ? 'l' : 's'}>{c.ko}</h1>
+            <p className="ca-lead">{c.lead}</p>
+            <div className="ca-acts">
+              {items[0] && <button className="ca-bt is-main" data-listen onClick={() => onPreview({ ...items[0], _play: true })}><Play size={16} /> 첫 곡부터 듣기</button>}
+              <button className="ca-bt" onClick={() => box.current && box.current.scrollIntoView({ behavior: 'smooth', block: 'center' })}>{items.length}곡 한 번에 담기</button>
+            </div>
+          </div>
+          {/* 수록곡 첫 면을 순서대로 — 뒤 곡일수록 한 칸씩 올라갑니다 */}
+          <div className="ca-steps" data-n={Math.min(5, items.length)} aria-hidden="true">{pages(items, 5)}</div>
+        </div>
+      </section>
+
+      <div className="jm-w ca-body">
+        <div className="ca-main">
+          {c.body && <p className="ca-say">{c.body}</p>}
+          <ol className="ca-list" data-flow={c.flow ? '1' : '0'} data-many={items.length > 7 ? '1' : '0'}>
+            {items.map((p) => (
+              <li key={p.id} style={{ '--tint': tintOf(p) }}>
+                {note(p).when && <p className="ca-when">{note(p).when}</p>}
+                <button className="ca-th" onClick={() => onPreview(p)} aria-label={`${p.title} 악보 미리보기`}><SongThumb p={p} w={118} /></button>
+                <div className="ca-tx">
+                  <h2><button onClick={() => onOpen(p.id)}>{p.title}</button></h2>
+                  <p className="ca-spec">{lineKo(p)}{p.dur ? ` · ${p.dur}` : ''}</p>
+                  {(note(p).why || p.desc) && <p className="ca-why">{note(p).why || p.desc}</p>}
+                  <div className="ca-row">
+                    <button data-listen onClick={() => onPreview({ ...p, _play: true })}><Play size={14} /> 듣기</button>
+                    <button onClick={() => onPreview(p)}>악보 보기</button>
+                    <span>1부 {won(p.price)}{minQty(p) > 1 ? ` · ${minQty(p)}부부터` : ''}</span>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <aside className="ca-side"><div className="ca-box" ref={box}>
+          <h3>한 번에 담기</h3>
+          <div className="ca-q"><span>성가대 부수</span>
+            <div className="jm-qty"><button onClick={() => step(qty - 1)} disabled={qty <= 1} aria-label="한 부 빼기"><Minus size={14} /></button>
+              <input inputMode="numeric" aria-label="성가대 부수" value={qty} onChange={(e) => step(Number(e.target.value.replace(/\D/g, '')))} />
+              <button onClick={() => step(qty + 1)} aria-label="한 부 더하기"><Plus size={14} /></button></div></div>
+          <ul>{items.map((p) => (
+            <li key={p.id} data-on={off.includes(p.id) ? '0' : '1'}><label><input type="checkbox" checked={!off.includes(p.id)} onChange={() => flip(p)} /><span>{p.title}{minQty(p) > qty && !off.includes(p.id) ? <em>{minQty(p)}부부터라 {minQty(p)}부</em> : null}</span></label><b>{won(p.price * n(p))}</b></li>))}</ul>
+          <p className="ca-sum"><span>{on.length}곡 합계</span><b>{won(sum)}</b></p>
+          {done
+            ? <button className="ca-add" data-done="1" onClick={() => go('cart')}><Check size={17} /> 담았습니다 · 장바구니 보기</button>
+            : <button className="ca-add" disabled={!on.length} onClick={add}>{on.length ? `${on.length}곡 장바구니에 담기` : '담을 곡을 골라 주세요'}</button>}
+        </div></aside>
+      </div>
+
+      {others.length > 0 && (
+        <section className="ca-more"><div className="jm-w">
+          <h2>다른 컬렉션</h2>
+          <div className="ca-cards" data-n={Math.min(3, others.length)}>
+            {others.map((x) => { const l = x.ids.map((i) => PRODUCTS.find((p) => p.id === i)).filter(Boolean); return (
+              <button key={x.id} className="ca-card" data-tone={x.tone} onClick={() => go('collection', x.id)}>
+                <span className="ca-card-tx"><b>{x.ko}</b><i>{x.lead}</i><em>{seasonSay(x.season)} {l.length}곡</em></span>
+                <span className="ca-card-pg" aria-hidden="true">{pages(l, 3)}</span>
+              </button>); })}
+          </div>
+        </div></section>)}
+    </div>
+  );
+}
+
+function CollectionPage({ id, go, onOpen, onPreview, onAddMany, mag = false, skin = 'a' }) {
+  const c = COLLECTIONS.find((x) => x.id === id) || {};
+  if (!c.id || !collLive(c)) return (   /* 공개 전 · 끝난 컬렉션 · 없는 주소 (A-06 예외). 전(기록): 첫 컬렉션이 대신 열렸음 */
+    <div className="jm-w jm-page"><div className="jm-ttl"><h2>지금은 볼 수 없는 컬렉션입니다</h2><p>공개 기간이 아니거나 주소가 바뀌었습니다.</p></div>
+      <div className="jm-mid"><button className="jm-bt jm-bt-main" onClick={() => go('home')}>홈으로 가기</button></div></div>
+  );
   const sInfo = SEASON_INFO.find((x) => x.k === c.season);
   const sDays = sInfo && sInfo.date ? daysUntil(sInfo.date) : null;
   const items = c.ids.map((i) => PRODUCTS.find((p) => p.id === i)).filter(Boolean);
   const total = items.reduce((s2, p) => s2 + p.price, 0);
+  if (skin === 'a' && !mag) return <CollectionA key={c.id} c={c} items={items} sDays={sDays} go={go} onOpen={onOpen} onPreview={onPreview} onAddMany={onAddMany} />;
   if (skin === 'c') return <JcCollection c={c} items={items} total={total} sDays={sDays} go={go} onOpen={onOpen} onPreview={onPreview} />;
 
   return (
@@ -11087,7 +11258,7 @@ export default function JoongangArtDigitalSheet() {
       {view === 'book' && <BookPage book={book} go={go} onPreview={setPreview}
         onAddMany={addMany} user={user} v={['b', 'c'].includes(homeV) ? homeV : 'a'}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
-      {view === 'collection' && <CollectionPage id={coll} go={go} onPreview={setPreview} mag={homeV === 'b'} skin={homeV === 'c' ? 'c' : 'a'}
+      {view === 'collection' && <CollectionPage id={coll} go={go} onPreview={setPreview} onAddMany={addMany} mag={homeV === 'b'} skin={homeV === 'c' ? 'c' : 'a'}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
       {view === 'search' && <SearchPage q={q} setQ={setQ} go={go} onPreview={setPreview}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
