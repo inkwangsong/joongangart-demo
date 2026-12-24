@@ -4170,47 +4170,41 @@ html,body{overflow-anchor:none;}
 .jd-b-use dl{margin:0 0 26px;} .jd-b-use dl div{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:32px;padding:26px 0;border-bottom:1px solid var(--ink);}
 .jd-b-use dt{font-size:26px;font-weight:800;letter-spacing:-.05em;line-height:1.35;} .jd-b-use dd{margin:0;font-size:16px;line-height:1.8;color:var(--tx2);} .jd-b-use .jm-prac{margin-top:22px;}
 .jd-b-feat .jx-feat-tx{max-width:860px;} .jd-b-feat .jx-feat-in{padding-top:72px;padding-bottom:72px;}
-/* ── A 악보 상세 (12/24) — 왼쪽은 읽는 차례, 오른쪽은 따라다니는 구매 칸 ── */
-.da{--ac:var(--c1);--c2:color-mix(in srgb,var(--c1) 58%,#060A1C);overflow-x:hidden;overflow-x:clip;}
+/* ── A 악보 상세 (12/24 오후) — 왼쪽 악보, 오른쪽 설명과 구매, 그 아래 정보 ── */
+.da{--c2:color-mix(in srgb,var(--c1) 58%,#060A1C);}
 .da :is(.ca-bt,.da-by button,.da-coll,.da-pg){font-family:inherit;cursor:pointer;}
-.da-g{display:grid;grid-template-columns:minmax(0,1fr) 364px;grid-template-rows:auto 1fr;column-gap:64px;}
-.da-hero{position:relative;z-index:0;grid-column:1;display:grid;grid-template-columns:minmax(0,1fr) 262px;grid-template-rows:auto 1fr;gap:0 34px;min-height:476px;color:#fff;}
-.da-hero::before{content:'';position:absolute;z-index:-1;top:0;bottom:0;left:-100vw;right:-100vw;background:linear-gradient(100deg,var(--c1) 34%,var(--c2) 72%);}
-.jm .da-hero .jd-crumb{grid-column:1/-1;padding-top:22px;color:rgba(255,255,255,.8);}
-.da-hero-tx{align-self:center;min-width:0;padding:22px 0 54px;} .da-bd{margin-bottom:12px;} .da-bd>*>*{background:#fff!important;color:var(--tx)!important;}
-.jm .da-hero h1{margin:0;font-weight:900;letter-spacing:-.06em;line-height:1.1;color:#fff;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;font-size:clamp(38px,4.6vw,64px);} .jm .da-hero h1[data-len="m"]{font-size:clamp(34px,3.9vw,54px);} .jm .da-hero h1[data-len="l"]{font-size:clamp(28px,3vw,42px);letter-spacing:-.05em;line-height:1.2;}
-.jm .da-line{margin:16px 0 0;font-size:20px;font-weight:700;color:#fff;} .jm .da-by{display:flex;flex-wrap:wrap;gap:2px 20px;align-items:center;margin:6px 0 0;font-size:16px;}
-.da .da-by button{min-height:34px;padding:0;font-size:16px;border:0;background:none;color:#fff;font-weight:600;text-align:left;} .da-by button span,.da-one{margin-right:3px;font-weight:400;color:rgba(255,255,255,.78);} .da .da-by button:hover{text-decoration:underline;text-underline-offset:5px;}
-.da-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px;}
-.da .ca-bt{display:inline-flex;align-items:center;gap:9px;min-height:54px;padding:0 26px;border-radius:99px;border:1.5px solid rgba(255,255,255,.6);background:none;color:#fff;font-size:16px;font-weight:700;} .da .ca-bt:hover{background:rgba(255,255,255,.14);} .da .ca-bt.is-main{background:var(--lime);border-color:var(--lime);color:var(--ink);} .ca-bt em{font-style:normal;font-weight:500;font-variant-numeric:tabular-nums;}
-.da .da-pg{position:relative;align-self:end;width:262px;height:328px;padding:0;border:0;background:none;overflow:visible;clip-path:inset(-60px -60px 0 -60px);} .da-pg::before{content:'';position:absolute;inset:0;border-radius:3px;background:#fff;opacity:.45;transform:translate(9px,-9px);} .da-pg>*{position:relative;box-shadow:0 20px 48px rgba(0,0,0,.34);border-radius:3px;overflow:hidden;} .da-pg .jm-sth{width:100%!important;height:auto!important;display:block;} .da-pg svg{display:block;width:100%;height:auto;} .da .da-pg>*{transition:transform .25s;} .da .da-pg:hover>*{transform:translateY(-8px);}
-.da-side{grid-column:2;grid-row:1/3;padding-top:44px;z-index:1;} .da-box{position:sticky;top:92px;border-radius:20px;padding:24px 24px 18px;background:#fff;box-shadow:0 14px 44px rgba(10,16,44,.16);}
-.da-box .jm-buy-h{display:block!important;} .jm .da-box .jm-buy-h span{font-size:22px;font-weight:800;letter-spacing:-.045em;color:var(--ink);} .da-box .jm-buy-h b{display:block;margin-top:2px;font-weight:400;color:var(--tx2);}
-.da-box .jm-buy-qty{display:block;margin-top:14px;} .da-box .jm-qty{display:flex;justify-content:space-between;height:52px;padding:0 6px;} .da-box .jm-qty button{width:40px;height:40px;} .da-box .jm-qty>span{font-size:20px;font-weight:700;}
-.da-box .jm-buy-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:6px;margin-top:8px;} .da-box .jm-buy-presets button{padding:0;}
-.jm .da-box .jm-buy-note{margin:12px 0 0;padding:0;background:none;font-size:13.5px;line-height:1.65;color:var(--tx2);} .da-box .jm-buy-min{margin:12px 0 0;}
-.da-box .jm-buy-total{margin-top:14px;padding-top:14px;} .jm .da-box .jm-buy-total b{font-size:30px;}
-.da-box .jm-acts{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:8px;margin-top:14px;} .da-box .jm-acts .jm-bt{min-height:54px;margin:0;width:auto;} .da-box .jm-acts .jm-bt-main{grid-column:1/-1;font-size:17px;} .da-box .jm-acts .jm-wish-dt{padding:0;justify-content:center;}
-.da-box .jm-assure{margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--ln2);background:none;} .da-box .jm-assure li{font-size:13.5px;margin:0 0 5px;} .da-box-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;}
-.da-main{grid-column:1;padding:60px 0 100px;min-width:0;} .jm .da-main .ca-say{margin:0 0 34px;font-size:clamp(21px,2.1vw,27px);}
-.da-facts{display:flex;flex-wrap:wrap;margin:0 0 40px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ln);} .da-facts div{flex:1 1 120px;padding:18px 16px 18px 0;} .da-facts dt{font-size:14px;color:var(--tx2);} .da-facts dd{margin:2px 0 0;font-size:21px;font-weight:800;letter-spacing:-.04em;color:var(--ink);}
-.da .da-coll{display:flex;align-items:center;gap:18px;width:100%;margin:0 0 12px;padding:22px 24px;border:0;border-radius:16px;text-align:left;color:#fff;background:linear-gradient(115deg,var(--c1),var(--c2));} .da-coll>span{flex:1;min-width:0;} .da-coll i{font-style:normal;font-size:14px;color:rgba(255,255,255,.85);} .da-coll b{display:block;font-size:23px;font-weight:800;letter-spacing:-.045em;} .da-coll em{display:block;margin-top:5px;font-style:normal;font-size:15px;line-height:1.6;color:rgba(255,255,255,.92);word-break:keep-all;} .da-coll svg{flex:none;}
-.da-main section{padding-top:52px;} .jm .da-main h2{margin:0 0 18px;font-size:clamp(23px,2.2vw,29px);font-weight:800;letter-spacing:-.05em;color:var(--ink);}
-.da-tip{margin:24px 0 0;padding:22px 24px;border-radius:14px;background:#F4F6FB;} .jm .da-tip p{margin:0;font-size:18px;font-weight:600;line-height:1.7;letter-spacing:-.025em;color:var(--tx);word-break:keep-all;} .da-tip cite{display:block;margin-top:6px;font-style:normal;font-size:14px;color:var(--tx2);}
+.da-top{color:#fff;background:linear-gradient(110deg,var(--c1) 20%,var(--c2));padding:22px 0 60px;}
+.da-g{display:grid;grid-template-columns:400px minmax(0,1fr);grid-template-areas:"cr cr" "pg tx" "pg mo" "pg bx";grid-template-rows:auto auto auto 1fr;column-gap:72px;}
+.da-cr{grid-area:cr;display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;} .jm .da-top .jd-crumb{color:rgba(255,255,255,.82);}
+.da .da-pg{grid-area:pg;position:relative;align-self:start;width:100%;margin:10px 0 0;padding:0;border:0;background:none;} .da-pg::before{content:'';position:absolute;inset:0;border-radius:4px;background:#fff;opacity:.4;transform:translate(12px,-10px);} .da-pg>*{position:relative;border-radius:4px;overflow:hidden;box-shadow:0 22px 54px rgba(0,0,0,.36);transition:transform .25s;} .da-pg:hover>*{transform:translateY(-6px);} .da-pg .jm-sth{width:100%!important;height:auto!important;display:block;} .da-pg svg{display:block;width:100%;height:auto;}
+.da-tx{grid-area:tx;min-width:0;} .da-bd{margin-bottom:12px;} .da-bd>*>*{background:#fff!important;color:var(--tx)!important;}
+.jm .da-tx h1{margin:0;font-weight:900;letter-spacing:-.06em;line-height:1.12;color:#fff;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;font-size:clamp(40px,4.7vw,66px);} .jm .da-tx h1[data-len="m"]{font-size:clamp(34px,3.9vw,54px);} .jm .da-tx h1[data-len="l"]{font-size:clamp(28px,3vw,42px);letter-spacing:-.05em;line-height:1.2;}
+.jm .da-line{margin:12px 0 0;font-size:20px;font-weight:700;color:#fff;} .jm .da-by{display:flex;flex-wrap:wrap;gap:2px 20px;align-items:center;margin:4px 0 0;font-size:16px;}
+.da .da-by button{min-height:34px;padding:0;font-size:16px;border:0;background:none;color:#fff;font-weight:600;text-align:left;} .da-by button span,.da-one{margin-right:3px;font-weight:400;color:rgba(255,255,255,.8);} .da .da-by button:hover{text-decoration:underline;text-underline-offset:5px;}
+.da-more-tx{grid-area:mo;min-width:0;} .jm .da-desc{margin:14px 0 0;max-width:560px;font-size:17px;line-height:1.7;color:rgba(255,255,255,.94);word-break:keep-all;}
+.da-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:20px;}
+.da .ca-bt{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:52px;padding:0 25px;border-radius:99px;border:1.5px solid rgba(255,255,255,.6);background:none;color:#fff;font-size:16px;font-weight:700;} .da .ca-bt:hover{background:rgba(255,255,255,.14);} .da .ca-bt.is-main{background:var(--lime);border-color:var(--lime);color:var(--ink);} .ca-bt em{font-style:normal;font-weight:500;font-variant-numeric:tabular-nums;}
+.da-box{grid-area:bx;align-self:start;min-width:0;margin-top:26px;border-radius:18px;padding:22px 26px 24px;background:#fff;color:var(--tx);}
+.da-box .jm-buy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 28px;align-items:center;}
+.da-box .jm-buy>*{grid-column:1/-1;} .jm .da-box .jm-buy-h{margin:0;} .jm .da-box .jm-buy-h span{font-size:20px;font-weight:800;letter-spacing:-.045em;color:var(--ink);} .da-box .jm-buy-h b{font-weight:400;color:var(--tx2);}
+.da-box .jm-buy-qty{margin:12px 0 0;} .da-box .jm-qty{height:46px;} .da-box .jm-qty button{width:38px;height:38px;} .da-box .jm-qty>span{min-width:34px;font-size:18px;font-weight:700;text-align:center;}
+.jm .da-box .jm-buy-note{margin:10px 0 0;padding:0;background:none;font-size:13.5px;line-height:1.6;color:var(--tx2);} .da-box .jm-buy-min{margin:10px 0 0;}
+.da-box .jm-buy .jm-buy-total{grid-column:1;display:block;margin:14px 0 0;padding:0;border:0;} .da-box .jm-buy-total span{display:block;font-size:14px;color:var(--tx2);} .jm .da-box .jm-buy-total b{display:block;font-size:32px;line-height:1.2;}
+.da-box .jm-buy .jm-acts{grid-column:2;display:flex;gap:8px;margin:16px 0 0;} .da-box .jm-acts .jm-bt{flex:none;width:auto;min-height:54px;margin:0;padding:0 24px;} .da-box .jm-acts .jm-bt-main{order:2;padding:0 36px;font-size:17px;} .da-box .jm-acts .jm-wish-dt{order:0;width:54px;padding:0;justify-content:center;} .da-box .jm-acts .jm-bt:not(.jm-bt-main):not(.jm-wish-dt){order:1;}
+.da-info{padding-top:0;padding-bottom:10px;}
+.da-facts{display:flex;flex-wrap:wrap;margin:0;border-bottom:1px solid var(--ln);} .da-facts div{flex:1 1 140px;padding:28px 16px 26px 0;} .da-facts dt{font-size:14px;color:var(--tx2);} .da-facts dd{margin:3px 0 0;font-size:22px;font-weight:800;letter-spacing:-.04em;color:var(--ink);} .da-facts .jm-code{margin-top:2px;letter-spacing:0;} .da-facts .jm-code>:first-child:not(svg):not(:only-child){display:none;}
+.da-colls{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:36px;} .da-colls[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr));}
+.da .da-coll{display:flex;align-items:center;gap:18px;width:100%;height:auto;margin:0;padding:22px 26px;border:0;border-radius:16px;text-align:left;color:#fff;background:linear-gradient(115deg,var(--c1),var(--c2));} .da-coll>span{flex:1;min-width:0;} .da-coll i{font-style:normal;font-size:14px;color:rgba(255,255,255,.85);} .da-coll b{display:block;font-size:23px;font-weight:800;letter-spacing:-.045em;} .da-coll em{display:block;margin-top:5px;font-style:normal;font-size:15px;line-height:1.6;color:rgba(255,255,255,.92);word-break:keep-all;} .da-coll svg{flex:none;}
+.da-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px 64px;padding-top:56px;} .da-two>section:last-child:nth-child(odd){grid-column:1/-1;} .jm .da-two h2{margin:0 0 18px;font-size:clamp(23px,2.2vw,28px);font-weight:800;letter-spacing:-.05em;color:var(--ink);}
+.da-tip{margin:22px 0 0;padding:20px 24px;border-radius:14px;background:#F4F6FB;} .jm .da-tip p{margin:0;font-size:17px;font-weight:600;line-height:1.7;letter-spacing:-.025em;color:var(--tx);word-break:keep-all;} .da-tip cite{display:block;margin-top:5px;font-style:normal;font-size:14px;color:var(--tx2);}
 .da-prep>*{margin:0 0 12px!important;} .da .da-prep .jm-ly-open{min-height:48px;font-size:15px;} .da-prep .jm-dt-sku{display:none;}
-.da-say{margin:0 0 14px;} .jm .da-say p{margin:0;font-size:18px;line-height:1.8;color:var(--tx);word-break:keep-all;} .da-say figcaption{margin-top:6px;font-size:15px;color:var(--tx2);}
-.da-qa{border-top:2px solid var(--ink);margin-bottom:14px;} .da-qa details{border-bottom:1px solid var(--ln);} .da-qa summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;font-size:17px;font-weight:700;letter-spacing:-.03em;color:var(--ink);cursor:pointer;list-style:none;} .da-qa summary::-webkit-details-marker{display:none;} .da-qa summary svg{flex:none;transition:transform .2s;} .da-qa details[open] summary svg{transform:rotate(180deg);} .jm .da-qa p{margin:0 0 20px;font-size:16px;line-height:1.75;color:var(--tx2);}
-.da-more{background:#F4F6FB;padding:8px 0 90px;} .da-more .jm-hx .jm-sect{margin-top:56px;}
-@media (min-width:1101px){ .da .jm-buybar{display:none;} }
-@media (min-width:1101px) and (max-height:760px){ .da-box .jm-assure{display:none;} }
-@media (max-width:1180px){ .da-g{column-gap:36px;grid-template-columns:minmax(0,1fr) 330px;} .da-hero{grid-template-columns:minmax(0,1fr) 200px;gap:0 22px;} .da .da-pg{width:200px;height:250px;} }
-@media (max-width:1100px){
-  .da-g{display:block;} .da-hero{min-height:430px;} .da-side{padding:0;margin:0 calc(var(--pad) * -1);} .da-box{position:static;border-radius:0;padding:28px var(--pad) 26px;box-shadow:none;border-bottom:10px solid #F1F3F8;} .da-main{padding:40px 0 64px;}
-  .da-box .jm-acts{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 56px;} .da-box .jm-acts .jm-bt-main{grid-column:auto;}
-}
-@media (max-width:620px){
-  .da-hero{display:block;min-height:0;} .jm .da-hero .jd-crumb{padding-top:14px;} .da-hero-tx{padding:14px 0 0;} .jm .da-line{margin-top:10px;font-size:18px;} .jm .da-by{font-size:15px;} .da-acts{margin-top:18px;} .da .ca-bt{flex:1 1 auto;justify-content:center;padding:0 14px;}
-  .da .da-pg{display:block;width:58%;height:150px;margin:28px auto 0;} .da-main section{padding-top:40px;} .da-facts div{flex:1 1 30%;padding:14px 8px 14px 0;} .da-facts[data-n="4"] div{flex:1 1 45%;} .da-facts dd{font-size:18px;} .da-box .jm-buy-qty{margin-top:12px;} .jm .da-tip p{font-size:17px;} .da-tip{padding:18px;}
+.da-says{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:26px 64px;} .da-say{margin:0;} .jm .da-say p{margin:0;font-size:17px;line-height:1.8;color:var(--tx);word-break:keep-all;} .da-say figcaption{margin-top:6px;font-size:15px;color:var(--tx2);}
+@media (max-width:1180px){ .da-g{grid-template-columns:320px minmax(0,1fr);column-gap:44px;} .da-box .jm-buy .jm-buy-total{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;} .da-box .jm-buy .jm-acts{grid-column:1/-1;} .da-box .jm-acts .jm-bt-main{flex:1;} }
+@media (max-width:860px){
+  .da-top{padding:14px 0 0;} .da-g{grid-template-columns:min(36%,220px) minmax(0,1fr);grid-template-areas:"cr cr" "pg tx" "mo mo" "bx bx";grid-template-rows:auto;column-gap:20px;} .da-cr{margin-bottom:10px;} .da .da-pg{margin-top:8px;} .da-pg::before{transform:translate(6px,-6px);} .da-tx{align-self:center;} .da-bd{margin-bottom:8px;}
+  .jm .da-tx h1,.jm .da-tx h1[data-len]{font-size:clamp(25px,6.6vw,44px);} .jm .da-tx h1[data-len="l"]{font-size:clamp(21px,5.2vw,34px);} .jm .da-line{margin-top:8px;font-size:16px;} .jm .da-by{display:block;margin-top:4px;} .da .da-by button{display:block;min-height:30px;font-size:15px;line-height:1.35;} .da-one{font-size:15px;} .jm .da-desc{max-width:none;margin-top:18px;font-size:16px;} .da-acts{margin-top:16px;} .da .ca-bt{flex:1 1 auto;padding:0 14px;}
+  .da-box{margin:24px calc(var(--pad) * -1) 0;border-radius:20px 20px 0 0;padding:24px var(--pad) 26px;} .da-info{border-top:10px solid #F1F3F8;}
+  .da-facts div{flex:1 1 30%;padding:18px 8px 18px 0;} .da-facts dd{font-size:19px;} .da-colls,.da-colls[data-n="2"],.da-two{grid-template-columns:minmax(0,1fr);} .da-colls{margin-top:24px;} .da-two{gap:44px;padding-top:40px;}
 }
 /* ── A 컬렉션 — 중앙아트의 제안 (12/24) ── */
 .ca,.ca-card{--c1:#2A47B8;--c2:#141F5E;--ac:#2A47B8;}
@@ -9600,64 +9594,59 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
     ['워터마크가 악보를 가리지 않나요?', '악보 맨 위 여백에 작은 글씨 한 줄만 들어갑니다. 오선과 가사를 가리지 않습니다.'],
   ];
 
-  /* ── A안 악보 상세 (12/24) ──
-     지휘자가 고르는 차례대로 다시 놓았습니다: 무슨 곡인지 · 들어 보기(머리) → 어떤 곡인지 → 우리가 부를 수 있는지(음역 · 메모) → 준비할 것(성경 · 가사 · 파트 연습) → 확인할 것.
-     구매 칸은 머리부터 끝까지 오른쪽에 따라다녀, 어디까지 읽었든 바로 살 수 있습니다. 컬렉션(A-06)의 「한 번에 담기」와 같은 자리 · 같은 모양입니다.
-     휴대폰은 곡명이 먼저 나오고(전: 그림이 먼저라 곡명이 화면 맨 아래), 구매 칸은 머리 바로 아래입니다.
-     기록: 12/23 — 옅은 곡집 색 바탕에 왼쪽 그림 · 오른쪽 흰 구매 판, 아래에 정보 6칸(편성 · 반주 · 난이도가 곡명 밑과 겹침), 「어떤 곡인가요 / 우리 성가대가 부를 수 있나요」 두 칸.
-     자동으로 붙던 「연중 주일 예배 어느 순서에나 쓰실 수 있습니다」는 곡 소개와 어긋날 때가 있어(예: 「감사절에 두루」) A에서 뺐습니다 */
+  /* ── A안 악보 상세 (12/24 오후) ──
+     왼쪽 악보 · 오른쪽 설명과 구매 · 그 아래 정보(인광님: 「왼쪽에 악보가 있고 오른쪽에 설명 있고 그 아래 정보들 있는 레이아웃이 좀 더 좋은 거 같은데」).
+     휴대폰도 같은 짜임 — 악보를 작게 왼쪽, 곡명을 오른쪽에 두어 첫 화면에서 무슨 곡인지 바로 보입니다. 구매 칸이 화면을 벗어나면 아래 구매 띠가 따라옵니다.
+     기록: 12/24 낮 — 왼쪽은 읽는 차례(머리 → 소개 → 음역 …), 오른쪽은 끝까지 따라다니는 구매 칸.
+     기록: 12/23 — 옅은 곡집 색 바탕에 왼쪽 그림 · 오른쪽 흰 구매 판, 아래에 정보 6칸(편성 · 반주 · 난이도가 곡명 밑과 겹침).
+     저절로 붙던 「연중 주일 예배 어느 순서에나 쓰실 수 있습니다」는 곡 소개와 어긋날 때가 있어(예: 「감사절에 두루」) A에서 뺐습니다 */
   function renderDetailA() {
     const L = p.title.length; const more = facts.filter(([k]) => !['편성', '반주', '난이도'].includes(k)).concat(p.season && seasonsOf(p)[0] !== '일반예배' ? [['절기', seasonsOf(p).join(' · ')]] : []);
-    const says = peopleOf(p).filter((x) => x.note); const hasRng = (p.range || []).length > 0; const ac = thumbAccent(p);
-    const who = peopleOf(p).filter((x) => x.name);
+    const says = peopleOf(p).filter((x) => x.note); const hasRng = (p.range || []).length > 0; const who = peopleOf(p).filter((x) => x.name);
     const tip = p.tip && <blockquote className="da-tip"><p>{p.tip}</p><cite>{p.tipBy || '지휘자'}의 메모</cite></blockquote>;   /* 음역이 있으면 음역 아래, 없으면 준비 칸 맨 위 */
+    /* 아래 정보 — 있는 것만 두 칸씩. 홀수로 남는 마지막은 한 줄을 다 씁니다 */
+    const info = [
+      hasRng && ['우리 성가대가 부를 수 있나요', <>{X_rng}{tip}</>],
+      ((p.bible || []).length > 0 || lyricsOf(p) || practiceUrl(p) || (!hasRng && p.tip)) && ['예배와 연습 준비', <div className="da-prep">{!hasRng && tip}{X_bib}{X_ly}{X_prac}</div>],
+      says.length > 0 && ['만든 사람의 말', <div className="da-says">{says.map((x) => <figure className="da-say" key={x.role + x.name}><p>{x.note}</p><figcaption><b>{x.name}</b> {x.role}</figcaption></figure>)}</div>],
+    ].filter(Boolean);
     return (
-      <div className="jd jd-a da" style={{ '--c1': ac }}>
-        <div className="jm-w da-g">
-          <header className="da-hero">
-            <nav className="jd-crumb" aria-label="위치">
-              <button onClick={() => go('home')}>홈</button><ChevronRight size={13} />
-              <button onClick={() => go('list', p.cat)}>{p.cat}</button>
-            </nav>
-            <div className="da-hero-tx">
-              {(use || p.badges.length > 0) && <div className="da-bd"><Badges list={[...(use ? [use.t] : []), ...p.badges]} /></div>}
-              <h1 data-len={L <= 8 ? 's' : L <= 14 ? 'm' : 'l'}>{p.title}</h1>
-              <p className="da-line">{lineKo(p)}</p>
-              <p className="da-by">
-                {who.map((x) => <button key={x.role + x.name} onClick={() => onArranger(x.name)}><span>{x.role}</span> {x.name}</button>)}
-                {hasBook(p) ? <button onClick={() => go('book', p.book)}><span>곡집</span> {p.book}</button> : <span className="da-one">곡집에 묶이지 않은 낱곡</span>}
-              </p>
-              <div className="da-acts">
-                <button className="ca-bt is-main" data-listen onClick={() => onPreview({ ...p, _play: true })}><Play size={16} /> 들어보기{p.dur ? <em>{p.dur}</em> : null}</button>
-                <button className="ca-bt" onClick={() => onPreview(p)}>악보 {openLabel(p)} 보기</button>
-              </div>
-            </div>
-            <button className="da-pg" onClick={() => onPreview(p)} aria-label={`${p.title} 악보 ${openLabel(p)} 보기`}><ScoreThumb p={p} /></button>
+      <div className="jd jd-a da" style={{ '--c1': thumbAccent(p) }}>
+        <section className="da-top"><div className="jm-w da-g">
+          <div className="da-cr"><nav className="jd-crumb" aria-label="위치">
+            <button onClick={() => go('home')}>홈</button><ChevronRight size={13} />
+            <button onClick={() => go('list', p.cat)}>{p.cat}</button>
+          </nav><ShareButton p={p} /></div>
+          <button className="da-pg" onClick={() => onPreview(p)} aria-label={`${p.title} 악보 ${openLabel(p)} 보기`}><ScoreThumb p={p} /></button>
+          <header className="da-tx">
+            {(use || p.badges.length > 0) && <div className="da-bd"><Badges list={[...(use ? [use.t] : []), ...p.badges]} /></div>}
+            <h1 data-len={L <= 8 ? 's' : L <= 14 ? 'm' : 'l'}>{p.title}</h1>
+            <p className="da-line">{lineKo(p)}</p>
+            <p className="da-by">
+              {who.map((x) => <button key={x.role + x.name} onClick={() => onArranger(x.name)}><span>{x.role}</span> {x.name}</button>)}
+              {hasBook(p) ? <button onClick={() => go('book', p.book)}><span>곡집</span> {p.book}</button> : <span className="da-one">곡집에 묶이지 않은 낱곡</span>}
+            </p>
           </header>
-
-          <aside className="da-side"><div className="da-box">
-            {X_buy}
-            {X_assure}
-            <div className="da-box-f"><CodeTag p={p} /><ShareButton p={p} /></div>
-            <div ref={buyRef} aria-hidden="true" />
-          </div></aside>
-
-          <div className="da-main">
-            {p.desc && <p className="ca-say">{p.desc}</p>}
-            {more.length > 0 && <dl className="da-facts" data-n={more.length}>{more.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
-            {inColl.map((c) => { const nt = (c.notes || {})[p.id] || {}; return (
-              <button key={c.id} className="ca-card da-coll" data-tone={c.tone} onClick={() => go('collection', c.id)}>
-                <span><i>컬렉션</i><b>{c.ko}</b>{(nt.why || c.lead) && <em>{nt.why || c.lead}</em>}</span><ChevronRight size={22} />
-              </button>); })}
-            {hasRng && <section><h2>우리 성가대가 부를 수 있나요</h2>{X_rng}{tip}</section>}
-            {((p.bible || []).length > 0 || lyricsOf(p) || practiceUrl(p) || (!hasRng && p.tip)) && <section><h2>예배와 연습 준비</h2><div className="da-prep">{!hasRng && tip}{X_bib}{X_ly}{X_prac}</div></section>}
-            {says.length > 0 && <section><h2>만든 사람의 말</h2>{says.map((x) => <figure className="da-say" key={x.role + x.name}><p>{x.note}</p><figcaption><b>{x.name}</b> {x.role}</figcaption></figure>)}</section>}
-            <section><h2>구매 전에 확인하세요</h2>
-              <div className="da-qa">{USAGE.map(([q, a], i) => <details key={q} open={i === 0}><summary>{q}<ChevronDown size={18} /></summary><p>{a}</p></details>)}</div>
-              <button className="jm-st-more" onClick={() => go('guide')}>이용 안내 전체 보기 <span>→</span></button></section>
+          <div className="da-more-tx">
+            {p.desc && <p className="da-desc">{p.desc}</p>}
+            <div className="da-acts">
+              <button className="ca-bt is-main" data-listen onClick={() => onPreview({ ...p, _play: true })}><Play size={16} /> 들어보기{p.dur ? <em>{p.dur}</em> : null}</button>
+              <button className="ca-bt" onClick={() => onPreview(p)}>악보 {openLabel(p)} 보기</button>
+            </div>
           </div>
+          <div className="da-box">{X_buy}<div ref={buyRef} aria-hidden="true" /></div>
+        </div></section>
+
+        <div className="jm-w da-info">
+          {more.length > 0 && <dl className="da-facts" data-n={more.length + 1}>{more.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}<div><dt>악보번호</dt><dd><CodeTag p={p} /></dd></div></dl>}
+          {inColl.length > 0 && <div className="da-colls" data-n={Math.min(2, inColl.length)}>{inColl.slice(0, 2).map((c) => { const nt = (c.notes || {})[p.id] || {}; return (
+            <button key={c.id} className="ca-card da-coll" data-tone={c.tone} onClick={() => go('collection', c.id)}>
+              <span><i>컬렉션</i><b>{c.ko}</b>{(nt.why || c.lead) && <em>{nt.why || c.lead}</em>}</span><ChevronRight size={22} />
+            </button>); })}</div>}
+          {info.length > 0 && <div className="da-two">{info.map(([t, body]) => <section key={t}><h2>{t}</h2>{body}</section>)}</div>}
         </div>
-        {sameBook.length + arrOthers.length > 0 && <div className="da-more"><div className="jm-w"><div className="jm-hx">
+
+        {sameBook.length + arrOthers.length > 0 && <div className="jm-w"><div className="jm-hx">
           {/* 두 묶음을 합쳐도 네 곡이 안 되면 한 칸으로 — 카드 한 장만 남는 줄을 만들지 않습니다 */}
           {sameBook.length + arrOthers.length <= 4 ? (
             <Section title="함께 볼 악보" sub="같은 곡집과 같은 편곡자의 악보입니다" items={[...sameBook, ...arrOthers]} onOpen={onOpen} onPreview={onPreview}
@@ -9666,7 +9655,13 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
           {sameBook.length > 0 && <Section title="같은 곡집의 다른 곡" sub={p.book} items={sameBook.slice(0, 4)} onOpen={onOpen} onPreview={onPreview} onMore={() => go('book', p.book)} />}
           {arrOthers.length > 0 && <Section title={`${p.arr.replace(/^arr\.\s*/, '')} 편곡의 다른 악보`} sub="같은 편곡자의 악보입니다" items={arrOthers.slice(0, 4)} onOpen={onOpen} onPreview={onPreview} onMore={() => onArranger(p.arr)} />}
           </>)}
-        </div></div></div>}
+        </div></div>}
+        <section className="jd-a-use"><div className="jm-w">
+          <h2>구매 전에 확인하세요</h2>
+          {X_assure}
+          <dl>{USAGE.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
+          <button className="jm-st-more" onClick={() => go('guide')}>이용 안내 전체 보기 <span>→</span></button>
+        </div></section>
         {X_buybar}
       </div>
     );
