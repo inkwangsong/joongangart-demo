@@ -917,7 +917,7 @@ html,body{overflow-anchor:none;}
 .jm-sp-foot button:hover{color:var(--pt);}
 .jm-sp-foot button:last-child{font-weight:600;color:var(--tx);}
 
-@media (max-width:900px){.jm-sp-cols{grid-template-columns:1fr;gap:var(--s3);}}
+@media (max-width:640px){.jm-sp-cols{grid-template-columns:1fr;gap:var(--s3);}}   /* 12/24 — 900 → 640: 태블릿에서 검색창이 넓어져 세 칸으로 */
 
 /* mega */
 .jm-mega{position:absolute;left:0;right:0;top:100%;background:#fff;z-index:40;
@@ -4414,6 +4414,18 @@ html,body{overflow-anchor:none;}
   .jm-cs{font-size:24px;}
 }
 
+/* 12/24 — 태블릿(641~1140px · 아이패드 미니 가로 1133px까지): 검색창을 헤더 둘째 줄로. 로그인하면 이름 · 로그아웃 · 아이콘에 밀려 802px에서 188px까지 눌렸습니다(인광님 아이패드).
+   너비는 로고 · 메뉴 줄과 양쪽 끝을 맞춤. 12/24 전 기록: 641px부터 로고 옆 한 줄 */
+@media (min-width:641px) and (max-width:1140px){
+  .jm-hd-in{height:auto;padding-top:14px;padding-bottom:14px;flex-wrap:wrap;gap:12px var(--s4);}
+  .jm-hd[data-shrink="1"] .jm-hd-in{height:auto;padding-top:8px;padding-bottom:10px;row-gap:6px;}
+  .jm-srchwrap,.jm-srchwrap[data-open="1"]{order:3;flex:0 0 100%;max-width:none;}
+}
+/* 한 줄 헤더에서는 스크롤 뒤 분류 버튼까지 끼어 378px까지 줄어듭니다 — 열었을 때만 오른쪽 아이콘 위로 넓게 */
+@media (min-width:1141px){
+  .jm-srchwrap[data-open="1"] .jm-srch-box{right:auto;width:max(100%,600px);}
+}
+
 @media (max-width:640px){
   /* 좌우 여백을 16px로 줄여 화면을 넓게 씁니다 */
   :root,.jm{--pad:16px;}
@@ -7510,7 +7522,8 @@ function TopBar({ go, user, onLogin, onLogout, cartN, wishN = 0, cat, season, bo
             </div>
             <input value={kw} placeholder={SCOPE_HINT[scope]}
               onFocus={() => { setPanel(true); setScopeOpen(false); }}
-              onChange={(e) => setKw(e.target.value)}
+              onClick={() => { setPanel(true); setScopeOpen(false); }}   /* 12/24 — 커서가 남은 채 닫힌 뒤 다시 누르거나 치면 안 열리던 것 */
+              onChange={(e) => { setKw(e.target.value); setPanel(true); }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') submit(kw);
                 if (e.key === 'Escape') setPanel(false);
