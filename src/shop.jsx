@@ -4050,6 +4050,8 @@ html,body{overflow-anchor:none;}
   .jm .jm-hero-ctl{align-items:center;justify-content:space-between;padding:14px var(--pad) 14px;}
   .jm-quick-in{flex-direction:column;align-items:stretch;gap:12px;padding-top:20px;padding-bottom:20px;}
   .jm-quick-q{padding:0;}
+  /* 12/24 — 줄이 내용만큼 넓어져 밀리지 않고 잘리던 것: 폭을 화면에 묶어야 그 안에서 밀립니다 */
+  .jm .jm-quick-in{grid-template-columns:minmax(0,1fr);} .jm .jm-quick-rows{width:100%;max-width:100%;flex:none;}
   .jm-quick-r{margin-right:calc(var(--pad) * -1);padding-right:var(--pad);}
   .jm-quick-g button{min-height:44px;padding:0 15px;font-size:15px;}
   .jm-hx .jm-season{margin-top:36px;}

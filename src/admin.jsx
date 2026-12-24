@@ -2356,7 +2356,10 @@ button.ad-pick{width:100%;text-align:left;font:inherit;cursor:pointer;}
 .ad-tbl .ad-tt{font-size:15px;font-weight:700;letter-spacing:-.025em;}
 .ad-tbl .ad-tsub{font-size:13px;}
 .ad-tbl .ad-code{white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums;}
-.ad-tbl td.r,.ad-tbl td.c{font-variant-numeric:tabular-nums;white-space:nowrap;}
+.ad-tbl td.r,.ad-tbl td.c,.ad-tbl td.ad-nw{font-variant-numeric:tabular-nums;white-space:nowrap;}
+/* 아이패드 가로(1100~1300px) — 칸 사이를 좁혀 마지막 「동작」 칸이 잘리지 않게. 그래도 넘치면 표만 옆으로 밉니다(12/24, 전: 넘친 만큼 잘려 보기 버튼을 누르기 어려웠음) */
+@media (min-width:901px){ .ad-panel{overflow-x:auto;overflow-y:hidden;} }
+@media (min-width:901px) and (max-width:1300px){ .ad-tbl th,.ad-tbl td{padding-left:8px;padding-right:8px;} .ad-tbl th:first-child,.ad-tbl td:first-child{padding-left:16px;} .ad-tbl th:last-child,.ad-tbl td:last-child{padding-right:14px;} }
 .ad-tbl tr:hover td{background:#F5F7FC;}
 .ad-tbl tr[data-need="1"] td{background:#FFF8EA;}
 .ad-tbl tr[data-need="1"] td:first-child{box-shadow:inset 4px 0 0 var(--warn);}
@@ -6553,7 +6556,7 @@ function ScoreEditor({ onList, editCode }) {
         <div className="ad-sect" style={{ marginTop: 'var(--s3)' }}>
           <div className="ad-sh"><i>6</i><b>변경 이력</b><span>누가 언제 무엇을 바꿨는지</span></div>
           <div className="ad-sb" style={{ paddingTop: 0 }}>
-            <table className="ad-tbl">
+            <table className="ad-tbl" style={{ minWidth: 0 }}>
               <thead><tr><th style={{ width: 110 }}>일시</th><th style={{ width: 80 }}>담당</th>
                 <th>내용</th></tr></thead>
               <tbody>
@@ -8995,7 +8998,7 @@ function Members() {
             {rows.map((m) => (
               <tr key={m.id} {...rowGo(() => setOpen(m.id), '회원 보기')}>
                 <td className="ad-code">{m.id}</td>
-                <td>{shown[m.id] ? m.name : maskName(m.name)}</td>
+                <td className="ad-nw">{shown[m.id] ? m.name : maskName(m.name)}</td>
                 <td>{shown[m.id] ? m.email : maskMail(m.email)}</td>
                 <td className="c">{m.linked.slice(2).replace(/-/g, '.')}</td>
                 <td className="c" style={{ color: 'var(--tx3)' }}>{m.last.slice(5)}</td>
