@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { PRODUCTS, peopleOf } from '../src/products.mjs';
 import { COLL_SEED } from '../src/collections-seed.mjs';
-import { COLL_KINDS, collHead, collState, collLoad } from '../lib/collections.mjs';
+import { COLL_KINDS, collHead, collState, collLoad, recoLoad, recoPick } from '../lib/collections.mjs';
 
 /* ── 오늘 날짜 ──
    12/19부터 실제 오늘 날짜를 씁니다(고정 시연일 없음). 12/19 전 기록: 시연 기준일은 2026년 11월 14일이었습니다 — 관리자 시안의 adNow()와 같은 날 — 오픈 시점에 가장 가까운 장면이라서(2026.11).
@@ -4170,6 +4170,12 @@ html,body{overflow-anchor:none;}
 .jd-b-use dl{margin:0 0 26px;} .jd-b-use dl div{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:32px;padding:26px 0;border-bottom:1px solid var(--ink);}
 .jd-b-use dt{font-size:26px;font-weight:800;letter-spacing:-.05em;line-height:1.35;} .jd-b-use dd{margin:0;font-size:16px;line-height:1.8;color:var(--tx2);} .jd-b-use .jm-prac{margin-top:22px;}
 .jd-b-feat .jx-feat-tx{max-width:860px;} .jd-b-feat .jx-feat-in{padding-top:72px;padding-bottom:72px;}
+/* 홈 추천 블록 왼쪽 — 남은 날 대신 컬렉션 소개 (12/24) */
+.jm .jm-upc{position:relative;display:flex;align-items:flex-start;width:100%;min-height:480px;border:0;padding:0;overflow:hidden;text-align:left;color:#fff;font-family:inherit;cursor:pointer;background:linear-gradient(150deg,var(--c1),var(--c2));border-radius:0;}
+.jm-upc-tx{position:relative;z-index:2;display:block;width:100%;padding:34px 34px 0;} .jm-upc-tx em{display:block;font-style:normal;font-size:16px;font-weight:600;color:var(--lime);} .jm-upc-tx b{display:block;margin-top:8px;font-size:54px;font-weight:900;letter-spacing:-.06em;line-height:1.08;word-break:keep-all;text-wrap:balance;} .jm-upc-tx b[data-len="l"]{font-size:42px;} .jm-upc-tx i{display:block;margin-top:14px;font-style:normal;font-size:17px;line-height:1.6;color:rgba(255,255,255,.94);word-break:keep-all;} .jm-upc-tx u{display:inline-flex;align-items:center;gap:4px;margin-top:20px;min-height:46px;padding:0 16px 0 20px;border-radius:99px;background:#fff;color:var(--ink);text-decoration:none;font-size:16px;font-weight:700;} .jm-upc:hover u{background:var(--lime);}
+.jm-upc .ca-card-pg svg{display:block;width:100%;height:auto;} .jm-upc .ca-card-pg>span{width:168px;} .jm-upc .ca-card-pg>span:nth-child(n){top:auto;} .jm-upc .ca-card-pg>span:nth-child(1){right:208px;bottom:-176px;} .jm-upc .ca-card-pg>span:nth-child(2){right:116px;bottom:-138px;} .jm-upc .ca-card-pg>span:nth-child(3){right:24px;bottom:-100px;} .jm-upc .ca-card-pg>span:only-child{right:24px;bottom:-100px;}
+.jm-season:not([data-picks="1"]) .jm-upc{border-radius:var(--r3);}
+@media (max-width:900px){ .jm .jm-upc{min-height:390px;border-radius:var(--r3) var(--r3) 0 0;} .jm-upc-tx{padding:26px 22px 0;} .jm-upc-tx b{font-size:44px;} .jm-upc-tx b[data-len="l"]{font-size:36px;} .jm-upc-tx i{font-size:16px;} .jm-upc .ca-card-pg>span{width:128px;} .jm-upc .ca-card-pg>span:nth-child(1){right:176px;bottom:-128px;} .jm-upc .ca-card-pg>span:nth-child(2){right:100px;bottom:-102px;} .jm-upc .ca-card-pg>span:nth-child(3){right:22px;bottom:-76px;} }
 /* ── A 악보 상세 (12/24 오후) — 흰 바탕에 왼쪽 악보, 오른쪽 설명과 구매, 그 아래 정보 ── */
 .da :is(.ca-bt,.da-by button,.da-coll,.da-pg){font-family:inherit;cursor:pointer;}
 .da-top{padding:20px 0 44px;background:#fff;}
@@ -5432,20 +5438,21 @@ function EasterArt() {
    11월에 들어온 지휘자의 질문은 하나입니다: "성탄 준비, 뭘 부르지?"
    예전에는 그 답이 절기 버튼 · D-day · 베스트 성탄 탭 · 성탄 컬렉션 네 곳에 흩어져 있었습니다.
    여기 한 블록에 모읍니다 — 언제까지(D-day) · 중앙아트 추천(컬렉션) · 지난 절기에 많이 부른 곡(직전 시즌 순위).
-   절기가 가까울 때만 나타나고, 지나면 다음 절기로 저절로 바뀝니다. */
+   12/24 — 남은 날을 끄거나 가까운 절기가 없어도 자리가 비지 않습니다(인광님: 「Dday 기능을 끌 경우 해당 영역이 너무 허전해 보이지 않을까?」).
+   왼쪽 판이 그 컬렉션의 소개(제목 · 한 줄 · 악보)로 바뀌고 오른쪽 곡 목록은 그대로입니다. 어떤 컬렉션을 걸지는 관리자 > 홈 편성(자동 또는 하나 고름).
+   기록: 전에는 절기가 가까울 때만 나타나, 부활절이 지난 뒤부터 성탄절 16주 전(9월 초)까지 다섯 달 넘게 자리가 통째로 없었음 */
 function SeasonNow({ go, onOpen, onPreview }) {
   const next = SEASON_INFO
     .filter((x) => x.date && daysUntil(x.date) >= 0)
     .map((x) => ({ ...x, days: daysUntil(x.date), w: weeksUntil(x.date) }))
     .sort((a, b) => a.days - b.days)[0];
-  if (!next) return null;
-  /* 너무 이르면 띄우지 않습니다 — 6월에 '성탄절까지 27주'는 정보가 아니라 소음입니다 */
-  if (next.days > (BEST_RULE.homeFrom[next.k] || 12) * 7) return null;
-
-  const xmas = next.k === '성탄절';
-  const d = localDay(next.date);
-  const all = PRODUCTS.filter((p) => p.season === next.k);
-  const coll = COLLECTIONS.find((c) => c.season === next.k && (!c.open || daysUntil(c.open) <= 0));
+  /* 너무 이르면 남은 날을 띄우지 않습니다 — 6월에 '성탄절까지 27주'는 정보가 아니라 소음입니다 */
+  const near = next && next.days <= (BEST_RULE.homeFrom[next.k] || 12) * 7 ? next : null;
+  const { coll, left } = recoPick(recoLoad(), COLLECTIONS.filter((c) => !c.pv && collLive(c)), near);
+  if (!left) return null;
+  const xmas = !!near && near.k === '성탄절';
+  const d = near && localDay(near.date);
+  const all = near ? PRODUCTS.filter((p) => p.season === near.k) : [];
   /* 중앙아트 추천은 최대 4곡 — 컬렉션에 더 넣어도 홈에는 앞의 4곡만(나머지는 컬렉션 화면에서) */
   const picks = coll ? coll.ids.map((i) => PRODUCTS.find((p) => p.id === i)).filter(Boolean).slice(0, 4) : [];
 
@@ -5466,8 +5473,13 @@ function SeasonNow({ go, onOpen, onPreview }) {
   );
 
   return (
-    <section className="jm-season" data-picks={picks.length ? '1' : '0'} aria-label={`${next.k} 준비`}>
-      <div className="jm-up" data-tone={xmas ? 'xmas' : 'easter'}>
+    <section className="jm-season" data-picks={picks.length ? '1' : '0'} aria-label={left === 'days' ? `${next.k} 준비` : '중앙아트 추천'}>
+      {left === 'coll' ? (
+        <button className="ca-card jm-upc" data-tone={coll.tone} onClick={() => go('collection', coll.id)}>
+          <span className="jm-upc-tx"><em>{collHead(coll, coll.ids.length)}</em><b data-len={coll.ko.length > 7 ? 'l' : 's'}>{coll.ko}</b>{coll.lead && <i>{coll.lead}</i>}<u>컬렉션 보기 <ChevronRight size={17} /></u></span>
+          <span className="ca-card-pg" aria-hidden="true"><CollPages list={picks} k={3} /></span>
+        </button>
+      ) : <div className="jm-up" data-tone={xmas ? 'xmas' : 'easter'}>
         {xmas ? <XmasArt /> : <EasterArt />}
         <div className="jm-up-in">
           <div className="jm-up-l">
@@ -5482,7 +5494,7 @@ function SeasonNow({ go, onOpen, onPreview }) {
             {next.k} 악보 전체 {all.length}곡 <i>→</i>
           </button>
         </div>
-      </div>
+      </div>}
 
       {/* 절기 순위(지난 시즌)는 두지 않습니다 — 홈의 순위는 '성가대가 많이 부른 곡' 하나(2026.11) */}
       {picks.length > 0 && (
@@ -5491,14 +5503,14 @@ function SeasonNow({ go, onOpen, onPreview }) {
             <div className="jm-now-col">
               <div className="jm-now-h">
                 <b>중앙아트 추천 {picks.length}곡</b>
-                <span>컬렉션 · {coll.ko}</span>
+                {left === 'days' && <span>컬렉션 · {coll.ko}</span>}
               </div>
-              <p className="jm-now-lead">{coll.lead}</p>
+              {left === 'days' && coll.lead && <p className="jm-now-lead">{coll.lead}</p>}
               <ol className="jm-now-list">
                 {picks.map((p, i) => <Row key={p.id} p={p} i={i} />)}
               </ol>
               <button className="jm-now-more" onClick={() => go('collection', coll.id)}>
-                고른 이유와 부를 순서 보기 <i>→</i>
+                {coll.flow ? '고른 이유와 부를 순서 보기' : coll.body || Object.values(coll.notes).some((x) => x.why) ? `고른 이유와 ${coll.ids.length}곡 보기` : `${coll.ids.length}곡 모두 보기`} <i>→</i>
               </button>
             </div>
           )}
@@ -10898,7 +10910,7 @@ export default function JoongangArtDigitalSheet() {
   const [q, setQ] = useState('');
   /* 관리자에서 컬렉션을 저장하면 열려 있는 고객 화면도 바뀝니다 · 관리자 미리보기 창은 적는 대로 받습니다 */
   useEffect(() => {
-    const st = (e) => { if (e.key === 'ja-colls') { syncColls(); bump((n) => n + 1); } };
+    const st = (e) => { if (e.key === 'ja-colls' || e.key === 'ja-home-reco') { syncColls(); bump((n) => n + 1); } };
     const ms = (e) => { if (e.source !== window.parent || !e.data || e.data.type !== 'ja-pv' || !e.data.coll) return; syncColls(e.data.coll); setColl('__pv'); setView('collection'); bump((n) => n + 1); };
     window.addEventListener('storage', st);
     if (IS_PV) { window.addEventListener('message', ms); window.parent.postMessage({ type: 'ja-pv-ready' }, '*'); }

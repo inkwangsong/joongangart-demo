@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useReducer } from 'react';
 import { PRODUCTS as SHOP_SONGS, peopleOf } from '../src/products.mjs';
 import { COLL_SEED } from '../src/collections-seed.mjs';
-import { COLL_KINDS, COLL_LIMIT, COLL_ROLES, collCheck, collState, collLoad, collStore, collReset, collTouched } from '../lib/collections.mjs';
+import { COLL_KINDS, COLL_LIMIT, COLL_ROLES, collCheck, collState, collLoad, collStore, collReset, collTouched, recoLoad, recoStore, recoPick } from '../lib/collections.mjs';
 import { statementNo, statementMail, STATEMENT_MAIL, MAIL_VARS, unknownVars } from '../lib/statement.mjs';
 import {
   LayoutDashboard, Music, Library, FolderTree, ShoppingBag, Download, Receipt,
@@ -1407,7 +1407,7 @@ textarea.ad-in{resize:vertical;min-height:80px;line-height:1.8;}
 .ad-mini-tabs i[data-on="1"]{border-color:var(--lime);color:#fff;font-weight:700;}
 .ad-mini[data-k="up"]{display:grid;grid-template-columns:1fr 1.5fr;padding:0;overflow:hidden;}
 .ad-mini[data-k="up"]>div{background:#1F6FB2;padding:14px;}
-.ad-mini[data-k="up"] b{color:#fff;font-size:13px;}
+.ad-mini[data-k="up"] b{color:#fff;font-size:13px;} .ad-mini[data-k="up"]>.ad-mini-c{background:#1B2A6B;} .ad-mini[data-k="up"]>.ad-mini-c[data-tone="dawn"]{background:#1C67A8;} .ad-mini[data-k="up"]>.ad-mini-c[data-tone="passion"]{background:#8F2240;} .ad-mini[data-k="up"]>.ad-mini-c[data-tone="green"]{background:#256A47;} .ad-mini[data-k="up"]>.ad-mini-c[data-tone="advent"]{background:#5A3894;} .ad-mini[data-k="up"]>.ad-mini-c[data-tone="christmas"]{background:#A82231;} .ad-mini[data-k="up"]>.ad-mini-c[data-tone="harvest"]{background:#8F5410;} .ad-mini[data-k="up"]>.ad-mini-c[data-tone="plain"]{background:#36415A;} .ad-mini-c b{display:block;font-size:19px!important;letter-spacing:-.04em;} .ad-mini-c span{display:block;margin-top:4px;font-size:12px;color:var(--lime)!important;}
 .ad-mini[data-k="up"] strong{display:block;font-size:42px;line-height:1;letter-spacing:-.05em;color:var(--lime);}
 .ad-mini[data-k="up"] small{font-size:15px;color:#fff;margin-left:2px;}
 .ad-mini ul{list-style:none;margin:0;padding:10px 12px;}
@@ -2995,7 +2995,7 @@ function HomeEditor({ onHero }) {
     { k: 'welcome', n: '재방문 인사', d: '로그인한 회원에게만 노출', on: true },
     /* D-day · 그 절기 컬렉션을 한 블록으로 합쳤습니다. 절기 순위(지난 시즌)는 홈에 순위가 너무 많아져 뺐습니다(2026.11) —
        순위는 아래 '베스트 순위' 하나만 둡니다. */
-    { k: 'up', n: '이번 절기 준비', d: 'D-day · 중앙아트 추천 · 절기가 가까울 때만', on: true },
+    { k: 'up', n: '중앙아트 추천', d: '컬렉션 하나 · 가까운 절기면 남은 날도', on: true },   /* 12/24 — 전 이름: 이번 절기 준비 */
     /* 새 곡을 순위보다 위에 — 순위만 이어지지 않게, 새로 나온 악보를 먼저 보여줍니다(2026.11) */
     { k: 'new', n: '새로 올라온 곡', d: '‘new’ 표시를 켠 곡 중 최근 등록순 4곡', on: true },
     { k: 'best', n: '베스트 순위', d: '최근 판매량 기준 자동 집계', on: true },
@@ -3038,6 +3038,10 @@ function HomeEditor({ onHero }) {
 
   /* ── 이번 절기 준비 · 작년 순위 ── 고객 시안 BEST_RULE과 같은 값 */
   const [homeFrom, setHomeFrom] = useState({ '성탄절': 16, '부활절': 20 });  // 고객 BEST_RULE.homeFrom
+  /* 추천 블록 — 남은 날 보이기 · 어떤 컬렉션(12/24). 「홈 화면에 반영」을 누르면 같은 브라우저의 고객 홈에 나옵니다 */
+  const [reco, setRecoV] = useState(recoLoad); const setReco = (k, v) => setRecoV((p) => ({ ...p, [k]: v }));
+  const recoColls = COLLS.filter((c) => collSt(c) === '공개중' && c.codes.length);
+  const recoNow = recoPick(reco, recoColls, nextSeason && nextSeason.w <= (homeFrom[nextSeason.n] || 12) ? { k: nextSeason.n } : null);
   /* 베스트 순위 — 고른 값이 아래 '고객 화면에 이렇게 표시됩니다'에 그대로 반영됩니다 */
   const [bestRange, setBestRange] = useState(ADCFG.bestRange);
   const [bestN, setBestN] = useState(ADCFG.bestN);
@@ -3160,7 +3164,7 @@ function HomeEditor({ onHero }) {
                       <AdBox style={{ marginBottom: 12 }}>
                         <b>남은 주 수는 여기 표시하지 않습니다</b>
                         <p>
-                          남은 주 수는 바로 아래 <b>‘이번 절기 준비’</b>가 말합니다.
+                          남은 주 수는 바로 아래 <b>‘중앙아트 추천’</b>이 말합니다.
                           두 곳에서 같은 숫자를 보여주면 중복으로 읽힙니다.
                         </p>
                       </AdBox>
@@ -3203,12 +3207,20 @@ function HomeEditor({ onHero }) {
                   )}
                   {b.k === 'up' && (
                     <>
+                      <div className="ad-row">
+                        <span className="ad-lb">어떤 컬렉션<Tip>자동은 가까운 절기의 컬렉션을, 없으면 컬렉션 목록 맨 위의 것을 겁니다. 하나를 고르면 바꿀 때까지 그 컬렉션이 나옵니다.</Tip></span>
+                        <div><select className="ad-in" aria-label="추천 블록에 걸 컬렉션" value={recoColls.some((c) => c.id === reco.coll) ? reco.coll : ''} onChange={(e) => setReco('coll', e.target.value)}>
+                          <option value="">자동 — 가까운 절기 먼저, 없으면 목록 맨 위</option>
+                          {recoColls.map((c) => <option key={c.id} value={c.id}>{c.ko} · {c.codes.length}곡</option>)}
+                        </select></div>
+                      </div>
+                      <div className="ad-row">
+                        <span className="ad-lb">남은 날<Tip>「부활절까지 94일」처럼 큰 숫자를 보입니다. 끄면 그 자리에 컬렉션 제목과 악보가 나옵니다. 절기가 멀거나 다른 컬렉션을 걸어 두면 저절로 컬렉션 소개로 바뀝니다.</Tip></span>
+                        <div className="ad-seg">{[[true, '보이기'], [false, '끄기']].map(([v, n]) => <button key={n} data-on={reco.dday === v ? '1' : '0'} aria-pressed={reco.dday === v} onClick={() => setReco('dday', v)}>{n}</button>)}</div>
+                      </div>
                       <AdBox style={{ marginBottom: 12 }}>
-                        <b>이 블록은 문구를 편집하지 않습니다</b>
-                        <p>
-                          아래 절기 날짜만 맞춰두시면 <b>가장 가까운 절기를 자동으로 잡아</b>{' '}
-                          D-day와 남은 주 수를 계산합니다. 성탄절이 지나면 부활절로 저절로 바뀝니다.
-                        </p>
+                        <b>고객 홈에는 {recoNow.left === 'days' ? `「${nextSeason.n}까지 ${nextSeason.days}일」${recoNow.coll ? `과 「${recoNow.coll.ko}」의 곡이` : '만'} 나옵니다` : recoNow.left ? `「${recoNow.coll.ko}」 소개와 곡이 나옵니다` : '이 블록이 나오지 않습니다 — 공개중인 컬렉션이 없습니다'}</b>
+                        <p>곡은 컬렉션에 담긴 순서로 앞의 4곡입니다. 바꾸려면 악보 › 컬렉션에서 곡 순서를 옮겨 주세요. <a className="ad-bt ad-bt-sm" href="sheet.html?home=a" target="_blank" rel="noopener noreferrer">고객 홈 보기</a></p>
                       </AdBox>
                       <div className="ad-row">
                         <span className="ad-lb">절기 날짜<Tip>부활절은 해마다 날짜가 바뀝니다. 연말에 다음 해 날짜를 한 번 확인해 주세요.</Tip></span>
@@ -3224,7 +3236,7 @@ function HomeEditor({ onHero }) {
                       </div>
                       <div className="ad-sep" />
                       <div className="ad-row">
-                        <span className="ad-lb">홈에 띄우는 시점</span>
+                        <span className="ad-lb">남은 날을 보일 때</span>
                         <div className="ad-2">
                           {Object.entries(homeFrom).map(([k, w]) => (
                             <label className="ad-unit" key={k}>
@@ -3237,18 +3249,10 @@ function HomeEditor({ onHero }) {
                         </div>
                       </div>
                       <p className="ad-hint" style={{ marginTop: 0 }}>
-                        너무 일찍 띄우면 ‘성탄절까지 27주’ 같은 소음이 됩니다. 기간 밖에는 블록이 통째로 사라집니다.
+                        너무 일찍 띄우면 ‘성탄절까지 27주’ 같은 소음이 됩니다. 기간 밖에는 남은 날 대신 컬렉션 소개가 나옵니다.
                         {nextSeason && <> 지금은 <b>{nextSeason.n} {nextSeason.w}주 전</b>이라
-                          {nextSeason.w <= (homeFrom[nextSeason.n] || 12) ? ' 홈에 나오고 있습니다.' : ' 아직 나오지 않습니다.'}</>}
+                          {nextSeason.w <= (homeFrom[nextSeason.n] || 12) ? ' 보일 때입니다.' : ' 아직 보일 때가 아닙니다.'}</>}
                       </p>
-                      <AdBox style={{ marginBottom: 0 }}>
-                        <b>이 블록에 나오는 ‘중앙아트 추천 4곡’은 어디서 바꾸나요</b>
-                        <p><b>여기서는 못 바꿉니다. 컬렉션 기획전에서 바꾸십니다.</b></p>
-                        <p>절기가 가까워지면, <b>컬렉션 기획전</b>에 만들어 두신 그 절기 컬렉션이 이 블록에 저절로 올라옵니다.
-                          추천 4곡은 <b>그 컬렉션에 담긴 곡 중 앞의 4곡</b>입니다.</p>
-                        <p>그러니 추천 곡을 바꾸시려면 <b>컬렉션 기획전 → 그 컬렉션 → 수록곡 순서</b>를 바꾸시면 됩니다.
-                          컬렉션을 아직 안 만드셨거나 공개일이 오지 않았으면 추천 칸 없이 D-day만 나옵니다.</p>
-                      </AdBox>
                     </>
                   )}
                   {b.k === 'welcome' && (
@@ -3375,10 +3379,10 @@ function HomeEditor({ onHero }) {
                 );
                 if (b.k === 'up') return (
                   <div className="ad-mini" data-k="up" key={b.k}>
-                    {nextSeason ? (
-                      <><div><b>{nextSeason.n}까지</b><strong>{nextSeason.days}<small>일</small></strong></div>
-                        <ul><li>중앙아트 추천 4곡</li><li /><li /><li /></ul></>
-                    ) : <div><b>다가오는 절기 없음 — 날짜를 확인해 주세요</b></div>}
+                    {recoNow.left === 'days' ? <><div><b>{nextSeason.n}까지</b><strong>{nextSeason.days}<small>일</small></strong></div>
+                      {recoNow.coll && <ul><li>{recoNow.coll.ko}</li>{recoNow.coll.codes.slice(0, 3).map((c) => <li key={c} />)}</ul>}</>
+                      : recoNow.left ? <><div className="ad-mini-c" data-tone={recoNow.coll.tone}><b>{recoNow.coll.ko}</b><span>{recoNow.coll.codes.length}곡</span></div><ul>{recoNow.coll.codes.slice(0, 4).map((c) => <li key={c} />)}</ul></>
+                        : <div><b>공개중인 컬렉션이 없어 나오지 않습니다</b></div>}
                   </div>
                 );
                 if (b.k === 'welcome') return (
@@ -3544,8 +3548,8 @@ function HomeEditor({ onHero }) {
           노출 {blocks.filter((b) => b.on).length}개 · 숨김 {blocks.filter((b) => !b.on).length}개
         </div>
         <div className="ad-save-r">
-          <button className="ad-bt" onClick={() => adRevert()}>되돌리기</button>
-          <button className="ad-bt ad-bt-p" onClick={() => adToast('홈 화면에 반영했습니다 — 시안이라 새로고침하면 처음 값으로 돌아갑니다')}><Check size={13} /> 홈 화면에 반영</button>
+          <button className="ad-bt" onClick={() => { setRecoV(recoLoad()); adRevert(); }}>되돌리기</button>
+          <button className="ad-bt ad-bt-p" onClick={() => { recoStore(reco); adToast('홈 화면에 반영했습니다 — 시안에서는 「중앙아트 추천」만 고객 홈에 이어지고, 나머지는 새로고침하면 처음 값으로 돌아갑니다'); }}><Check size={13} /> 홈 화면에 반영</button>
         </div>
       </div>
     </>
@@ -4989,7 +4993,7 @@ function CatAdmin() {
       {tab === 'season' && (
         <div className="ad-panel">
           <div className="ad-ph">
-            <div><b>절기 {seasons.length}개</b><span>악보 등록의 절기 선택지 · 홈 ‘바로 찾기’ · 이번 절기 준비</span></div>
+            <div><b>절기 {seasons.length}개</b><span>악보 등록의 절기 선택지 · 홈 ‘바로 찾기’ · 중앙아트 추천</span></div>
             <button className="ad-bt ad-bt-sm"
               onClick={() => setSeasons((p) => [...p, { n: '새 절기', d: '', date: '', on: false, use: 0 }])}>
               <Plus size={12} /> 절기 추가
@@ -6320,7 +6324,7 @@ function ScoreEditor({ onList, editCode }) {
                         fields={[
                           { k: 'n', n: '절기 이름', req: true, ph: '예: 맥추감사절' },
                           { k: 'd', n: '설명', ph: '예: 7월 첫 주일' },
-                          { k: 'date', n: '날짜', type: 'date', hint: '날짜가 있어야 홈 ‘이번 절기 준비’에 D-day가 나옵니다' },
+                          { k: 'date', n: '날짜', type: 'date', hint: '날짜가 있어야 홈 ‘중앙아트 추천’에 남은 날이 나옵니다' },
                         ]}
                         onAdd={(x) => {
                           SEASON_DATA.push({ n: x.n, d: x.d, date: x.date, on: false });
