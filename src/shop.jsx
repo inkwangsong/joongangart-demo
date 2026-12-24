@@ -8,6 +8,9 @@ import {
   SkipBack, SkipForward, Music, Music2, Users, Drum, Guitar, Piano, Sparkles, House, LayoutGrid, ExternalLink,
   CreditCard, Landmark, Wallet, Globe,
 } from 'lucide-react';
+import { PRODUCTS, peopleOf } from '../src/products.mjs';
+import { COLL_SEED } from '../src/collections-seed.mjs';
+import { COLL_KINDS, collHead, collState, collLoad } from '../lib/collections.mjs';
 
 /* ── 오늘 날짜 ──
    12/19부터 실제 오늘 날짜를 씁니다(고정 시연일 없음). 12/19 전 기록: 시연 기준일은 2026년 11월 14일이었습니다 — 관리자 시안의 adNow()와 같은 날 — 오픈 시점에 가장 가까운 장면이라서(2026.11).
@@ -66,21 +69,6 @@ const MEGA = [
 
 /* 곡마다의 권리자 — 작곡 · 작사 · 편곡. 지분(share)은 관리자 > 저작권료 정산에서 씁니다.
    note가 있으면 상세 페이지 ‘만든 사람의 말’에 나옵니다. 작곡자도 편곡자도 쓸 수 있습니다. */
-const PEOPLE = {
-  1: [{ role: '작곡', name: '신상우', share: 50,
-        note: '교회 밖에서 지친 분들이 예배당에 앉자마자 듣게 되는 첫 곡이었으면 했습니다. 그래서 선율을 일부러 낮게 시작했습니다.' },
-       { role: '편곡', name: '진선미', share: 50,
-        note: '2절 전조는 성가대가 숨을 고를 수 있도록 한 마디 쉼을 넣어 두었습니다. 디스캔트는 소프라노 두세 분만 맡기셔도 충분합니다.' }],
-  3: [{ role: '작곡', name: '이현철', share: 60,
-        note: '무반주라 음정이 흔들리기 쉽습니다. 베이스를 먼저 단단히 세우고 위를 얹어 주세요.' },
-       { role: '편곡', name: '김재훈', share: 40 }],
-  6: [{ role: '작곡', name: '허걸재', share: 55 },
-      { role: '편곡', name: '진선미', share: 45,
-        note: '칸타타 가운데 가장 조용한 곡입니다. 앞뒤 곡이 큰 편이라, 여기서는 소리를 줄이는 쪽으로 연습하시는 편이 좋습니다.' }],
-  15: [{ role: '작사 · 작곡', name: '조혜영', share: 50,
-        note: '부활절 아침의 첫 빛을 생각하며 썼습니다. 빠르게 몰아가기보다 한 음 한 음 또렷하게 내 주시면 좋겠습니다.' },
-       { role: '편곡', name: '진선미', share: 50 }],
-};
 /* 권리자 목록 — 등록되지 않은 곡은 편곡자 한 사람으로 봅니다 */
 /* 최소 구매 부수 — 관리자 악보 등록 > 판매 설정에서 곡마다 정합니다.
    비워 두면 기본 설정의 기본값(MIN_QTY_DEFAULT)을 씁니다.
@@ -93,208 +81,7 @@ const minQty = (p) => (p && p.minQty) || MIN_QTY_DEFAULT;
 const bookName = (p) => (p && p.book) || '낱곡';
 const hasBook = (p) => !!(p && p.book);
 
-const peopleOf = (p) => PEOPLE[p.id] || [{ role: '편곡', name: (p.arr || '').replace(/^arr\.\s*/, '') }];
-
-const PRODUCTS = [
-  { id: 1, code: 'JA052001', title: '사랑한다 말하시네', book: '중앙성가 52집', cat: '찬양곡',
-    arr: 'arr. 진선미', voice: 'SATB', acc: '반주', pages: 6, price: 1000, badges: ['new', '추천'],
-    cover: 'green', season: '부활절', level: 2, dur: '3:40', key: 'F → G',
-    bible: [{ ref: '이사야 43:4', rel: 'theme' }],
-    range: [['S','D4','A5'],['A','A3','D5'],['T','C3','G4'],['B','G2','D4']],
-    desc: '사순절과 부활절 예배 순서에 적합합니다. 중간부 전조 이후 소프라노 디스캔트가 더해집니다.',
-    tip: '2절 전조 부분만 따로 두세 번 맞춰보시면 나머지는 수월합니다.', tipBy: '편곡자', sales: 412, move: '▲2' },
-  { id: 2, code: 'JA052004', title: '주님을 예배하는 것', book: '중앙성가 52집', cat: '찬양곡',
-    arr: 'arr. 시경환', voice: 'SATB', acc: '반주', pages: 8, price: 1000, badges: ['new'],
-    cover: 'green', season: '일반예배', level: 3, dur: '4:20', key: 'Eb',
-    range: [['S','C4','F5'],['A','A3','C5'],['T','D3','F4'],['B','G2','C4']],
-    desc: '성령강림절과 감사절에 두루 사용할 수 있습니다. 반주 악보가 별도로 수록되어 있습니다.',
-    tip: '테너 음역이 다소 높습니다. 인원이 적으면 한 음 내려 부르셔도 좋습니다.', sales: 288, move: '—' },
-  { id: 3, code: 'JA052011', title: '높은 곳에 계신 주께', book: '중앙성가 52집', cat: '찬양곡',
-    arr: 'arr. 김재훈', voice: 'SATB', acc: '무반주', pages: 4, price: 1000, badges: [],
-    cover: 'green', season: '일반예배', level: 1, dur: '2:50', key: 'D',
-    range: [['S','E4','G5'],['A','A3','D5'],['T','D3','G4'],['B','A2','D4']],
-    desc: '무반주 편곡으로 화성 훈련에 좋습니다. 연중 어느 주일에나 어울립니다.',
-    tip: '무반주라 음정이 흔들리기 쉽습니다. 첫 화음만 피아노로 잡아주세요.', sales: 96, move: 'new' },
-  { id: 4, code: 'JA501012', title: '행복한 기쁨', book: '기쁨의 소식 3 Good News Vol. 3', cat: '찬양곡',
-    arr: 'arr. 시경환', voice: 'SATB', acc: '반주', pages: 7, price: 1000, badges: ['추천'],
-    cover: 'piano', season: '일반예배', level: 2, dur: '3:10', key: 'C',
-    range: [['S','D4','G5'],['A','G3','C5'],['T','C3','G4'],['B','F2','C4']],
-    desc: 'CCM을 4부로 편곡했습니다. 회중이 함께 따라 부르기 좋은 구성입니다.',
-    tip: '후렴은 회중과 함께 부르시면 분위기가 살아납니다.', sales: 197, move: '▲1' },
-  { id: 5, code: 'JA501019', title: '나는 네 아버지라', book: '기쁨의 소식 3 Good News Vol. 3', cat: '찬양곡',
-    arr: 'arr. 조성은', voice: 'SAB', acc: '반주', pages: 5, price: 1000, badges: [],
-    cover: 'coral', season: '일반예배', level: 1, dur: '3:00', key: 'F',
-    range: [['S','C4','E5'],['A','G3','B4'],['B','G2','C4']],
-    desc: '3부 편성이라 인원이 적은 성가대에서도 무리 없이 소화할 수 있습니다.',
-    tip: '남성 단원이 서너 명뿐인 성가대에 특히 권해드립니다.', sales: 74, move: 'new' },
-  { id: 6, code: 'JA503006', title: '다 이루었다', book: '갈보리 고난주간 칸타타', cat: '찬양곡',
-    arr: 'arr. 진선미', voice: 'SATB', acc: '반주', pages: 9, minQty: 10, price: 1000, badges: ['추천'],
-    cover: 'blue', season: '부활절', level: 3, dur: '5:10', key: 'G → A',
-    bible: [{ ref: '요한복음 19:30', rel: 'quote' }],
-    range: [['S','D4','B5'],['A','A3','E5'],['T','D3','A4'],['B','E2','E4']],
-    desc: '갈보리 칸타타의 마지막 곡입니다. 성금요일 예배 끝 순서로 자주 쓰입니다.',
-    tip: '마지막 32마디는 전 성부 최고음이 몰립니다. 체력 배분이 필요합니다.', sales: 131, move: '▼1' },
-  { id: 7, code: 'JA502007', title: '찬양의 하모니', book: '찬양의 하모니 Vol. 2', cat: '찬양곡',
-    arr: 'arr. 홍지형', voice: 'SATB', acc: '반주', pages: 6, price: 1000, badges: ['new'],
-    cover: 'navy', season: '일반예배', level: 2, dur: '3:30', key: 'Bb',
-    range: [['S','C4','E5'],['A','G3','B4'],['T','C3','E4'],['B','F2','B3']],
-    desc: '익숙한 찬송을 풍성한 합창으로 편곡했습니다. 처음 4부를 시작하는 성가대에 적합합니다.',
-    tip: '멜로디가 익숙해서 악보를 처음 보는 단원도 금방 따라옵니다.', sales: 158, move: '▲3' },
-  { id: 8, code: 'JA504002', title: '새벽 빛 오던 날', book: '새벽의 노래 부활절 칸타타', cat: '찬양곡',
-    arr: 'arr. 손진혁', voice: 'SATB', acc: '반주', pages: 7, minQty: 10, price: 1000, badges: ['추천'],
-    cover: 'teal', season: '부활절', level: 2, dur: '4:40', key: 'Db',
-    bible: [{ ref: '마태복음 28:1-6', rel: 'passage' }],
-    range: [['S','C4','F5'],['A','G3','C5'],['T','C3','F4'],['B','F2','C4']],
-    desc: '부활주일 새벽예배를 염두에 둔 곡입니다. 조용한 도입부에서 할렐루야까지 점차 고조됩니다.',
-    tip: '도입 16마디는 소프라노 유니즌입니다. 음색을 맞추는 데 시간을 쓰세요.', sales: 263, move: '▲5' },
-  { id: 9, code: 'JA507001', title: '만유의 주재', book: '오케스트라 총보 모음 Vol. 1', cat: '오케스트레이션',
-    arr: 'arr. 김성호', voice: '총보', acc: '오케스트라', pages: 24, price: 5000, badges: ['new'],
-    cover: 'orch', season: '일반예배', level: 3, dur: '5:10', key: 'D',
-    open: [1, 2], /* 1면이 악기 편성표라 2면까지 공개 — 관리자 > 악보 수정에서 지정 */
-    desc: '현악 5부와 관악, 타악을 포함한 총보입니다. 파트보는 별도로 제공됩니다.',
-    tip: '현악 편성이 작다면 비올라 파트를 첼로가 함께 연주하셔도 무리 없습니다.', sales: 47, move: 'NEW' },
-  { id: 10, code: 'JA507004', title: '거룩하신 주께', book: '오케스트라 총보 모음 Vol. 1', cat: '오케스트레이션',
-    arr: 'arr. 김성호', voice: '총보', acc: '오케스트라', pages: 18, price: 5000, badges: [],
-    cover: 'orch', season: '부활절', level: 3, dur: '4:30', key: 'Bb',
-    desc: '종려주일 입례곡으로 적합합니다. 금관 도입부가 인상적입니다.',
-    tip: '트럼펫 두 대만으로도 도입부 효과가 충분히 납니다.', sales: 31, move: '—' },
-  { id: 11, code: 'JA508002', title: '주 안에 있는 나에게', book: '예배 전주곡집 Vol. 2', cat: '기악',
-    arr: 'arr. 이한나', voice: '독주', acc: '피아노 반주', pages: 4, price: 1000, badges: ['추천'],
-    cover: 'inst', season: '일반예배', level: 1, dur: '2:50', key: 'G',
-    desc: '바이올린 또는 플루트 독주용입니다. 예배 전주와 특순에 두루 쓰입니다.',
-    tip: '반주자와 두 번만 맞춰보시면 바로 사용하실 수 있습니다.', sales: 128, move: '▲3' },
-  { id: 12, code: 'JA508007', clef: 'bass' /* 관리자에서 낮은음으로 정한 예(12/21) */, title: '내 영혼의 그윽히', book: '예배 전주곡집 Vol. 2', cat: '기악',
-    arr: 'arr. 이한나', voice: '독주', acc: '무반주', pages: 3, price: 1000, badges: [],
-    cover: 'inst', season: '일반예배', level: 1, dur: '2:20', key: 'D',
-    desc: '무반주 첼로 독주용 편곡입니다. 성찬식 순서에 어울립니다.',
-    tip: '느린 곡이라 활 배분만 미리 정해두시면 좋습니다.', sales: 76, move: '—' },
-  { id: 13, code: 'JA509003', clef: 'bass' /* 관리자에서 낮은음으로 정한 예(12/21) */, title: '주 사랑 안에', book: '예배 피아노 반주집 Vol. 3', cat: '피아노',
-    arr: 'arr. 박수민', voice: '피아노', acc: '독주', pages: 5, price: 1000, badges: ['new', '추천'],
-    cover: 'piano', season: '일반예배', level: 2, dur: '3:10', key: 'C',
-    desc: '헌금 순서와 묵상 시간에 사용하기 좋은 피아노 독주 편곡입니다.',
-    tip: '왼손 아르페지오를 너무 크게 치지 않는 편이 곡에 어울립니다.', sales: 204, move: '▲1' },
-  { id: 14, code: 'JA509008', title: '골고다 언덕 위에', book: '예배 피아노 반주집 Vol. 3', cat: '피아노',
-    arr: 'arr. 박수민', voice: '피아노', acc: '독주', pages: 4, price: 1000, badges: [],
-    cover: 'piano', season: '부활절', level: 1, dur: '2:40', key: 'Bb',
-    desc: '고난주간 묵상과 성금요일 예배 전주에 맞는 조용한 편곡입니다.',
-    tip: '마지막 마디는 페달을 길게 밟아 여운을 남기시면 좋습니다.', sales: 312, move: '▲5' },
-  /* 부활절 곡 — 시연 기준일(2027년 2월, 사순절 직전)에 맞춰 더했습니다 */
-  { id: 15, code: 'JA052015', title: '살아나신 주', book: '중앙성가 52집', cat: '찬양곡',
-    arr: 'arr. 진선미', voice: 'SATB', acc: '반주', pages: 8, price: 1000, badges: ['new', '추천'],
-    cover: 'green', season: '부활절', level: 2, dur: '4:10', key: 'D → Eb',
-    desc: '부활주일 아침 예배의 응답송으로 쓰기 좋습니다. 조용한 독백으로 시작해 후반부 전 성부 포르테로 터집니다.',
-    tip: '전조 직전 네 마디는 베이스가 길을 엽니다. 베이스 파트만 따로 한 번 맞춰주세요.', sales: 356, move: '▲4' },
-  { id: 16, code: 'JA501024', title: '종려나무 가지 들고', book: '기쁨의 소식 3 Good News Vol. 3', cat: '찬양곡',
-    arr: 'arr. 조성은', voice: 'SAB', acc: '반주', pages: 5, price: 1000, badges: ['new'],
-    cover: 'coral', season: '부활절', level: 1, dur: '3:00', key: 'G',
-    desc: '종려주일 입례에 맞춘 행진풍 편곡입니다. 3부라 남성 단원이 적어도 소화하실 수 있습니다.',
-    tip: '행진 박자가 처지지 않게 반주자에게 템포를 먼저 정해달라고 하세요.', sales: 221, move: 'new' },
-  { id: 17, code: 'JA502012', title: '십자가 그 사랑', book: '찬양의 하모니 Vol. 2', cat: '찬양곡',
-    arr: 'arr. 홍지형', voice: 'SATB', acc: '무반주', pages: 4, price: 1000, badges: [],
-    cover: 'navy', season: '부활절', level: 2, dur: '3:20', key: 'Ab',
-    desc: '사순절과 성금요일 예배에 맞는 무반주 합창입니다. 찬송가 선율이라 회중에게도 익숙합니다.',
-    tip: '무반주 곡은 숨 쉬는 자리를 악보에 미리 표시해두면 소리가 흔들리지 않습니다.', sales: 180, move: '▲2' },
-  { id: 18, code: 'JA507009', title: '부활의 아침', book: '오케스트라 총보 모음 Vol. 1', cat: '오케스트레이션',
-    arr: 'arr. 김성호', voice: '총보', acc: '오케스트라', pages: 20, price: 5000, badges: ['new'],
-    cover: 'orch', season: '부활절', level: 3, dur: '4:50', key: 'C',
-    open: [1, 2],
-    desc: '부활주일 연합예배 입례용 총보입니다. 금관 팡파르로 시작합니다. 파트보는 별도로 제공됩니다.',
-    tip: '금관이 부족하면 트럼펫 1파트를 오르간이 함께 잡아도 충분합니다.', sales: 64, move: 'NEW' },
-  { id: 19, code: 'JA509011', title: '새벽 동산에서', book: '예배 피아노 반주집 Vol. 3', cat: '피아노',
-    arr: 'arr. 박수민', voice: '피아노', acc: '독주', pages: 4, price: 1000, badges: [],
-    cover: 'piano', season: '부활절', level: 1, dur: '2:50', key: 'F',
-    desc: '부활주일 새벽예배 전주에 맞는 조용한 피아노곡입니다.',
-    tip: '첫 여덟 마디는 페달을 얕게 써서 새벽 느낌을 살려주세요.', sales: 140, move: '▲1' },
-  /* 고난주간 · 부활절 칸타타 수록곡 */
-  { id: 20, code: 'JA503003', title: '겟세마네의 기도', book: '갈보리 고난주간 칸타타', cat: '찬양곡',
-    arr: 'arr. 진선미', voice: 'SATB', acc: '반주', pages: 6, price: 1000, badges: [],
-    cover: 'blue', season: '부활절', level: 2, dur: '4:00', key: 'Em',
-    desc: '성목요일 · 성금요일 예배에 맞는 곡입니다. 테너 독창으로 시작해 합창이 받습니다.',
-    tip: '독창 뒤 합창이 들어오는 자리에서 템포가 빨라지기 쉽습니다. 지휘를 크게 잡아주세요.', sales: 118, move: '▲2' },
-  { id: 21, code: 'JA503001', title: '예루살렘에 들어가시니', book: '갈보리 고난주간 칸타타', cat: '찬양곡',
-    arr: 'arr. 진선미', voice: 'SATB', acc: '반주', pages: 5, minQty: 10, price: 1000, badges: ['new'],
-    cover: 'blue', season: '부활절', level: 1, dur: '3:20', key: 'C',
-    desc: '칸타타의 첫 곡으로, 종려주일 입례에 단독으로 쓰셔도 좋습니다.',
-    tip: '첫 곡이라 밝게 시작하되, 중간의 단조 부분에서 분위기를 확실히 바꿔주세요.', sales: 92, move: 'new' },
-  { id: 22, code: 'JA504004', title: '빈 무덤 앞에서', book: '새벽의 노래 부활절 칸타타', cat: '찬양곡',
-    arr: 'arr. 손진혁', voice: 'SATB', acc: '반주', pages: 8, price: 1000, badges: ['new'],
-    cover: 'teal', season: '부활절', level: 2, dur: '4:20', key: 'F → G',
-    desc: '부활주일 낮 예배 특송으로 많이 쓰입니다. 후반부에 회중이 함께 부를 수 있는 후렴이 있습니다.',
-    tip: '후렴은 회중 악보를 따로 인쇄해 나눠드리면 예배가 하나로 모입니다.', sales: 174, move: 'new' },
-  { id: 23, code: 'JA504006', title: '엠마오 가는 길', book: '새벽의 노래 부활절 칸타타', cat: '찬양곡',
-    arr: 'arr. 손진혁', voice: 'SAB', acc: '반주', pages: 5, price: 1000, badges: [],
-    cover: 'teal', season: '부활절', level: 1, dur: '3:10', key: 'D',
-    desc: '부활절 이후 주일에도 쓰기 좋은 3부 합창입니다.',
-    tip: '남성 파트가 한 성부라 인원이 적은 성가대도 소화할 수 있습니다.', sales: 86, move: '—' },
-  /* ── 찬양곡 낱곡 ── 곡집에 묶이지 않고 한 곡씩만 나오는 악보입니다.
-     위촉 초연곡, 단품 편곡, 절기용 한 곡이 여기에 들어갑니다 (2026.11). */
-  { id: 33, code: 'JA000004', title: '그 밤에 우리에게', cat: '찬양곡',
-    arr: 'arr. 신상우', voice: 'SATB', acc: '피아노', pages: 6, price: 1500, badges: ['new', '추천'],
-    cover: 'coral', season: '성탄절', level: 2, dur: '4:05', key: 'G',
-    desc: '2026년 성탄 예배를 위해 새로 쓴 곡입니다. 곡집에 묶이지 않은 단품으로만 나옵니다.',
-    tip: '2절 전 간주에서 조명을 낮추면 분위기가 바뀝니다.', sales: 71, move: 'new' },
-  { id: 34, code: 'JA000005', title: '무덤 문이 열리던 아침', cat: '찬양곡',
-    arr: 'arr. 진선미', voice: 'SATB', acc: '피아노', pages: 7, price: 1500, badges: [],
-    cover: 'green', season: '부활절', level: 3, dur: '4:35', key: 'D → E',
-    desc: '부활주일 1부 예배 특송으로 쓰이는 단품입니다. 칸타타에 넣지 않고 한 곡으로만 올립니다.',
-    tip: '전조 뒤 테너가 주선율입니다. 그 대목만 조금 앞으로 세워 주세요.', sales: 58, move: '▲2' },
-  { id: 35, code: 'JA000006', title: '낮은 자리에서 드리는 노래', cat: '찬양곡',
-    arr: 'arr. 조혜영', voice: 'SAB', acc: '피아노', pages: 5, price: 1500, badges: [],
-    cover: 'navy', season: '일반예배', level: 1, dur: '3:20', key: 'F',
-    desc: '성가대 인원이 적은 교회를 위한 혼성 3부 단품입니다. 주일 예배에 두루 쓰입니다.',
-    tip: '남성 한 성부라 네 명이면 올릴 수 있습니다.', sales: 44, move: '▲1' },
-  /* ── 성가곡(일반) ── 예배가 아닌 자리에서 부르는 곡입니다.
-     시민합창단 · 학교 합창부 · 직장 동호회가 정기연주회나 행사에서 씁니다.
-     book이 없는 곡은 곡집에 묶이지 않은 '낱곡'입니다 (2026.11). */
-  { id: 24, code: 'JA505003', title: '산을 오르며', book: '한국 가곡 합창집 Vol. 1', cat: '성가곡(일반)',
-    arr: 'arr. 윤태흠', voice: 'SATB', acc: '피아노', pages: 7, price: 1200, badges: ['new'],
-    cover: 'warm', season: '일반예배', level: 2, dur: '4:10', key: 'D',
-    desc: '시민합창단 정기연주회 1부에 자주 올리는 곡입니다. 가사가 또렷해 객석에 잘 전달됩니다.',
-    tip: '후반 유니즌 여덟 마디는 성부를 나누지 말고 한 소리로 모아 주세요.', sales: 62, move: 'new' },
-  { id: 25, code: 'JA505007', title: '들에 피는 꽃처럼', book: '한국 가곡 합창집 Vol. 1', cat: '성가곡(일반)',
-    arr: 'arr. 윤태흠', voice: 'SSA', acc: '피아노', pages: 5, price: 1200, badges: [],
-    cover: 'warm', season: '일반예배', level: 1, dur: '3:05', key: 'F',
-    desc: '여성 3부라 학교 합창부와 어머니 합창단에 맞습니다. 음역이 좁아 처음 모인 단체도 소화합니다.',
-    tip: '첫 두 마디를 아주 여리게 시작하면 뒤가 크게 들립니다.', sales: 48, move: '▲3' },
-  { id: 26, code: 'JA505011', title: '겨울 지나 봄', book: '한국 가곡 합창집 Vol. 1', cat: '성가곡(일반)',
-    arr: 'arr. 조성은', voice: 'SATB', acc: '피아노', pages: 8, price: 1200, badges: ['추천'],
-    cover: 'warm', season: '일반예배', level: 3, dur: '5:00', key: 'Eb → F',
-    desc: '졸업 연주회 마지막 곡으로 많이 쓰입니다. 중간 전조 뒤 네 성부가 겹겹이 쌓입니다.',
-    tip: '전조 직전 한 박을 충분히 끌어 주셔야 다음 조가 자연스럽습니다.', sales: 91, move: '▲1' },
-  { id: 27, code: 'JA506002', title: '아리랑 환상곡', book: '세계 민요 합창집', cat: '성가곡(일반)',
-    arr: 'arr. 김재훈', voice: 'SATB', acc: '무반주', pages: 9, price: 1200, badges: ['추천'],
-    cover: 'sage', season: '일반예배', level: 3, dur: '4:40', key: 'Am',
-    desc: '무반주 혼성 4부입니다. 국내외 연주회에서 우리 곡으로 가장 많이 선택됩니다.',
-    tip: '무반주라 음정이 내려가기 쉽습니다. 베이스를 먼저 세우고 위를 얹으세요.', sales: 118, move: '▲4' },
-  { id: 28, code: 'JA506005', title: '스코틀랜드의 언덕', book: '세계 민요 합창집', cat: '성가곡(일반)',
-    arr: 'arr. 손진혁', voice: 'TTBB', acc: '피아노', pages: 6, price: 1200, badges: [],
-    cover: 'sage', season: '일반예배', level: 2, dur: '3:30', key: 'G',
-    desc: '남성 4부 민요 편곡입니다. 직장 합창 동호회와 남성 합창단에 맞습니다.',
-    tip: '2절은 유니즌으로 바꿔 부르면 변화가 생깁니다.', sales: 37, move: '—' },
-  { id: 29, code: 'JA506009', title: '바다 건너 고향으로', book: '세계 민요 합창집', cat: '성가곡(일반)',
-    arr: 'arr. 김재훈', voice: 'SAB', acc: '피아노', pages: 5, price: 1200, badges: [],
-    cover: 'sage', season: '일반예배', level: 1, dur: '3:15', key: 'C',
-    desc: '혼성 3부라 남성 단원이 적은 단체에 맞습니다. 원어 가사도 함께 실려 있습니다.',
-    tip: '우리말과 원어를 1절·2절로 나눠 부르면 좋습니다.', sales: 29, move: 'new' },
-  /* ── 곡집에 묶이지 않은 낱곡 — 위촉 초연곡 · 단품 편곡 ── */
-  { id: 30, code: 'JA000001', title: '그 저녁의 노래', cat: '성가곡(일반)',
-    arr: 'arr. 진선미', voice: 'SATB', acc: '피아노', pages: 6, price: 1500, badges: ['추천'],
-    cover: 'warm', season: '일반예배', level: 2, dur: '4:00', key: 'Bb',
-    desc: '2026년 시민합창제 위촉 초연곡입니다. 곡집에 묶이지 않은 단품으로만 나옵니다.',
-    tip: '초연 영상이 있으니 템포를 먼저 들어보고 맞추시면 수월합니다.', sales: 54, move: 'new' },
-  { id: 31, code: 'JA000002', title: '우리가 걸어온 길', cat: '성가곡(일반)',
-    arr: 'arr. 조혜영', voice: 'SATB', acc: '피아노', pages: 7, price: 1500, badges: [],
-    cover: 'sage', season: '일반예배', level: 2, dur: '4:25', key: 'F',
-    desc: '창립 기념식과 시상식 같은 행사용으로 쓰입니다. 단품 악보입니다.',
-    tip: '가사 전달이 전부인 곡입니다. 자음을 또렷하게 끊어 주세요.', sales: 41, move: '▲2' },
-  { id: 32, code: 'JA000003', title: '저 들판에서', cat: '성가곡(일반)',
-    arr: 'arr. 손진혁', voice: 'SSA', acc: '무반주', pages: 4, price: 1500, badges: [],
-    cover: 'warm', season: '일반예배', level: 3, dur: '3:20', key: 'Dm',
-    desc: '여성 3부 무반주 단품입니다. 콩쿠르 자유곡으로 선택하는 단체가 많습니다.',
-    tip: '세 성부가 반음으로 부딪히는 구간이 있습니다. 느리게 따로 맞춰 보세요.', sales: 33, move: '▲1' },
-
-];
-
+/* 악보 자료(PRODUCTS · PEOPLE)는 src/products.mjs에 있습니다 — 관리자 시안의 악보 찾기와 같은 목록(12/24) */
 /* ══ 관리자에서 정하는 값들 ══
    아래는 모두 관리자 화면에 편집 자리가 있습니다. 코드에 박아두지 않습니다.
    실제 서비스에서는 관리자가 저장한 값을 서버에서 받아옵니다. */
@@ -607,47 +394,18 @@ const quickCount = (c) => PRODUCTS.filter((p) =>
 /* ── 컬렉션 (절기 큐레이션) ── */
 /* 컬렉션 — 관리자 > 컬렉션. notes(곡마다 부르는 때 when · 고른 이유 why)와 flow(순서가 있는 묶음)도 관리자가 적는 값입니다(12/24).
    why가 비면 그 곡의 소개 글을, when이 비면 그 줄을 뺍니다 */
-const COLLECTIONS = [
-  {
-    id: 'easter27', season: '부활절',
-    en: '2027 EASTER', ko: '이 산 위에',
-    lead: '사순절부터 부활주일까지, 절기의 흐름을 따라가는 구성입니다.',
-    body: '사순절의 절제된 곡에서 부활주일의 환희로 이어지도록 순서를 잡았습니다.',
-    /* 12/24 — 실제 부르는 때의 순서로(종려주일 → 성금요일 → 부활 새벽 → 부활 아침). 전(기록): 부활주일 아침이 새벽보다 앞(16, 17, 15, 8), 소개 글 끝에 「연습 기간을 넉넉히」 */
-    ids: [16, 17, 8, 15], tone: 'dawn', open: '2026-11-01', flow: true,
-    notes: {
-      16: { when: '종려주일 입례', why: '컬렉션의 문을 여는 곡입니다. 행진풍이라 입례에 어울리고, 3부라 남성 단원이 적어도 부르실 수 있습니다.' },
-      17: { when: '사순절 · 성금요일', why: '행진이 지나간 자리에서 반주를 모두 내려놓습니다. 회중에게도 익숙한 찬송가 선율의 무반주 합창입니다.' },
-      8: { when: '부활주일 새벽', why: '조용한 도입에서 할렐루야까지 점점 커지는 곡이라, 고난에서 부활로 넘어가는 자리에 놓았습니다.' },
-      15: { when: '부활주일 아침', why: '독백처럼 시작해 모든 성부의 포르테로 끝납니다. 예배의 응답송으로, 컬렉션을 닫는 곡입니다.' },
-    },
-  },
-  {
-    id: 'passion27', season: '부활절',
-    en: '2027 PASSION WEEK', ko: '갈보리로 가는 길',
-    lead: '종려주일부터 성금요일까지, 고난주간 한 주를 따라가는 곡입니다.',
-    body: '종려주일 입례에서 시작해 겟세마네, 골고다, 성금요일 마지막 순서까지 이어지도록 골랐습니다. '
-      + '갈보리 칸타타 전곡이 어려운 성가대는 이 네 곡만으로도 한 주를 채우실 수 있습니다.',
-    ids: [21, 20, 14, 6], tone: 'passion', open: '2026-11-01', flow: true,
-    notes: { 21: { when: '종려주일 입례' }, 20: { when: '성목요일' }, 14: { when: '성금요일 전주' }, 6: { when: '성금요일 끝 순서' } },
-  },
-  {
-    id: 'easy26', season: '일반예배',
-    en: 'SMALL CHOIR', ko: '적은 인원으로',
-    lead: '단원이 열 명 안팎인 성가대를 위해 골랐습니다.',
-    body: '3부 곡, 무반주 곡, 회중과 함께 부르는 곡을 하나씩 골랐습니다. 그 주일의 사정에 맞는 곡을 고르시면 됩니다.',
-    ids: [5, 3, 4], tone: 'green', open: '2026-08-01',
-    notes: { 5: { when: '남성 단원이 적을 때' }, 3: { when: '반주자가 없을 때' }, 4: { when: '회중과 함께 부를 때' } },
-  },
-  {
-    id: 'youth27', season: '일반예배',
-    en: 'YOUNG CHOIR', ko: '청년부 특송',
-    lead: '익숙한 CCM 선율의 곡을 청년부 특송으로 묶었습니다.',
-    body: '청년부가 맡는 순서마다 한 곡씩, 특송과 헌금 순서와 합창에 쓸 곡을 골랐습니다.',
-    ids: [4, 13, 7], tone: 'night', open: '2026-11-01',
-    notes: { 4: { when: '회중과 함께 부를 때' }, 13: { when: '헌금 순서 · 묵상' }, 7: { when: '4부를 처음 시작할 때' } },
-  },
-];
+/* 원본은 src/collections-seed.mjs. 같은 브라우저의 관리자에서 저장했으면 그 값을 씁니다(실서비스는 GET /collections).
+   기록: 12/24 오전까지는 여기에 절기 위주로 따로 적혀 있었음 */
+const collIn = (c) => { const ids = (c.codes || []).map((k) => (PRODUCTS.find((p) => p.code === k) || {}).id).filter(Boolean);
+  return { ...c, season: c.kind === 'season' ? c.season : '', ids, notes: Object.fromEntries(Object.entries(c.notes || {}).map(([k, v]) => [(PRODUCTS.find((p) => p.code === k) || {}).id, v])) }; };
+const COLLECTIONS = [];
+const syncColls = (pv) => COLLECTIONS.splice(0, COLLECTIONS.length, ...(pv ? [{ ...collIn(pv), id: '__pv', pv: true }] : []), ...collLoad(COLL_SEED).map(collIn).filter((c) => !c.hold && c.ids.length));
+syncColls();
+/* 관리자 미리보기 창 안에서 열렸는지 (sheet.html?pv=1) */
+const IS_PV = (() => { try { return new URLSearchParams(window.location.search).get('pv') === '1' && window.parent !== window; } catch (e) { return false; } })();
+/* 종류를 한 낱말로 — 절기 이름 · 사람 역할 · 주제 */
+const collTag = (c) => (c.season ? ['절기', c.season] : c.person && c.person.name ? [c.person.role || '편곡', c.person.name] : ['종류', '주제']);
+const collShort = (c) => (c.season ? `${seasonSay(c.season)} ${c.ids.length}곡` : c.person && c.person.name && !c.ko.includes(c.person.name) ? `${c.person.name} ${c.person.role || '편곡'} ${c.ids.length}곡` : `${c.ids.length}곡`);
 
 const FILTERS = {
   season: { label: '절기', opts: ['일반예배', '부활절'] }, /* 시연 카탈로그에 성탄 곡이 없어 뺐습니다 */
@@ -782,7 +540,7 @@ const NAV = {
     { id: 'g-piano', label: '피아노', to: { type: 'category', key: '피아노' }, snb: [
       { id: 'n-acc', label: '예배 반주곡', to: { type: 'match', field: 'book', q: '반주' } },
     ] },
-    { id: 'g-coll', label: '컬렉션', to: { type: 'collection', key: 'easter27' } },
+    { id: 'g-coll', label: '컬렉션', to: { type: 'collection', key: '' } }   /* 12/24 — 컬렉션 모음. 전(기록): 부활절 컬렉션 하나에 묶여 있어 절기가 지나면 끊김 */,
     /* 기간 메뉴 예시 — 관리자에서 켜면 9/1~12/25에만 보입니다 */
     { id: 'g-xmas', label: '성탄 준비', to: { type: 'season', key: '성탄절' },
       from: '2026-09-01', until: '2026-12-25', hidden: true },
@@ -4411,6 +4169,48 @@ html,body{overflow-anchor:none;}
 .jd-b-use dl{margin:0 0 26px;} .jd-b-use dl div{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:32px;padding:26px 0;border-bottom:1px solid var(--ink);}
 .jd-b-use dt{font-size:26px;font-weight:800;letter-spacing:-.05em;line-height:1.35;} .jd-b-use dd{margin:0;font-size:16px;line-height:1.8;color:var(--tx2);} .jd-b-use .jm-prac{margin-top:22px;}
 .jd-b-feat .jx-feat-tx{max-width:860px;} .jd-b-feat .jx-feat-in{padding-top:72px;padding-bottom:72px;}
+/* ── A 악보 상세 (12/24) — 왼쪽은 읽는 차례, 오른쪽은 따라다니는 구매 칸 ── */
+.da{--ac:var(--c1);--c2:color-mix(in srgb,var(--c1) 58%,#060A1C);overflow-x:hidden;overflow-x:clip;}
+.da :is(.ca-bt,.da-by button,.da-coll,.da-pg){font-family:inherit;cursor:pointer;}
+.da-g{display:grid;grid-template-columns:minmax(0,1fr) 364px;grid-template-rows:auto 1fr;column-gap:64px;}
+.da-hero{position:relative;z-index:0;grid-column:1;display:grid;grid-template-columns:minmax(0,1fr) 262px;grid-template-rows:auto 1fr;gap:0 34px;min-height:476px;color:#fff;}
+.da-hero::before{content:'';position:absolute;z-index:-1;top:0;bottom:0;left:-100vw;right:-100vw;background:linear-gradient(100deg,var(--c1) 34%,var(--c2) 72%);}
+.jm .da-hero .jd-crumb{grid-column:1/-1;padding-top:22px;color:rgba(255,255,255,.8);}
+.da-hero-tx{align-self:center;min-width:0;padding:22px 0 54px;} .da-bd{margin-bottom:12px;} .da-bd>*>*{background:#fff!important;color:var(--tx)!important;}
+.jm .da-hero h1{margin:0;font-weight:900;letter-spacing:-.06em;line-height:1.1;color:#fff;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;font-size:clamp(38px,4.6vw,64px);} .jm .da-hero h1[data-len="m"]{font-size:clamp(34px,3.9vw,54px);} .jm .da-hero h1[data-len="l"]{font-size:clamp(28px,3vw,42px);letter-spacing:-.05em;line-height:1.2;}
+.jm .da-line{margin:16px 0 0;font-size:20px;font-weight:700;color:#fff;} .jm .da-by{display:flex;flex-wrap:wrap;gap:2px 20px;align-items:center;margin:6px 0 0;font-size:16px;}
+.da .da-by button{min-height:34px;padding:0;font-size:16px;border:0;background:none;color:#fff;font-weight:600;text-align:left;} .da-by button span,.da-one{margin-right:3px;font-weight:400;color:rgba(255,255,255,.78);} .da .da-by button:hover{text-decoration:underline;text-underline-offset:5px;}
+.da-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px;}
+.da .ca-bt{display:inline-flex;align-items:center;gap:9px;min-height:54px;padding:0 26px;border-radius:99px;border:1.5px solid rgba(255,255,255,.6);background:none;color:#fff;font-size:16px;font-weight:700;} .da .ca-bt:hover{background:rgba(255,255,255,.14);} .da .ca-bt.is-main{background:var(--lime);border-color:var(--lime);color:var(--ink);} .ca-bt em{font-style:normal;font-weight:500;font-variant-numeric:tabular-nums;}
+.da .da-pg{position:relative;align-self:end;width:262px;height:328px;padding:0;border:0;background:none;overflow:visible;clip-path:inset(-60px -60px 0 -60px);} .da-pg::before{content:'';position:absolute;inset:0;border-radius:3px;background:#fff;opacity:.45;transform:translate(9px,-9px);} .da-pg>*{position:relative;box-shadow:0 20px 48px rgba(0,0,0,.34);border-radius:3px;overflow:hidden;} .da-pg .jm-sth{width:100%!important;height:auto!important;display:block;} .da-pg svg{display:block;width:100%;height:auto;} .da .da-pg>*{transition:transform .25s;} .da .da-pg:hover>*{transform:translateY(-8px);}
+.da-side{grid-column:2;grid-row:1/3;padding-top:44px;z-index:1;} .da-box{position:sticky;top:92px;border-radius:20px;padding:24px 24px 18px;background:#fff;box-shadow:0 14px 44px rgba(10,16,44,.16);}
+.da-box .jm-buy-h{display:block!important;} .jm .da-box .jm-buy-h span{font-size:22px;font-weight:800;letter-spacing:-.045em;color:var(--ink);} .da-box .jm-buy-h b{display:block;margin-top:2px;font-weight:400;color:var(--tx2);}
+.da-box .jm-buy-qty{display:block;margin-top:14px;} .da-box .jm-qty{display:flex;justify-content:space-between;height:52px;padding:0 6px;} .da-box .jm-qty button{width:40px;height:40px;} .da-box .jm-qty>span{font-size:20px;font-weight:700;}
+.da-box .jm-buy-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:6px;margin-top:8px;} .da-box .jm-buy-presets button{padding:0;}
+.jm .da-box .jm-buy-note{margin:12px 0 0;padding:0;background:none;font-size:13.5px;line-height:1.65;color:var(--tx2);} .da-box .jm-buy-min{margin:12px 0 0;}
+.da-box .jm-buy-total{margin-top:14px;padding-top:14px;} .jm .da-box .jm-buy-total b{font-size:30px;}
+.da-box .jm-acts{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:8px;margin-top:14px;} .da-box .jm-acts .jm-bt{min-height:54px;margin:0;width:auto;} .da-box .jm-acts .jm-bt-main{grid-column:1/-1;font-size:17px;} .da-box .jm-acts .jm-wish-dt{padding:0;justify-content:center;}
+.da-box .jm-assure{margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--ln2);background:none;} .da-box .jm-assure li{font-size:13.5px;margin:0 0 5px;} .da-box-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;}
+.da-main{grid-column:1;padding:60px 0 100px;min-width:0;} .jm .da-main .ca-say{margin:0 0 34px;font-size:clamp(21px,2.1vw,27px);}
+.da-facts{display:flex;flex-wrap:wrap;margin:0 0 40px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ln);} .da-facts div{flex:1 1 120px;padding:18px 16px 18px 0;} .da-facts dt{font-size:14px;color:var(--tx2);} .da-facts dd{margin:2px 0 0;font-size:21px;font-weight:800;letter-spacing:-.04em;color:var(--ink);}
+.da .da-coll{display:flex;align-items:center;gap:18px;width:100%;margin:0 0 12px;padding:22px 24px;border:0;border-radius:16px;text-align:left;color:#fff;background:linear-gradient(115deg,var(--c1),var(--c2));} .da-coll>span{flex:1;min-width:0;} .da-coll i{font-style:normal;font-size:14px;color:rgba(255,255,255,.85);} .da-coll b{display:block;font-size:23px;font-weight:800;letter-spacing:-.045em;} .da-coll em{display:block;margin-top:5px;font-style:normal;font-size:15px;line-height:1.6;color:rgba(255,255,255,.92);word-break:keep-all;} .da-coll svg{flex:none;}
+.da-main section{padding-top:52px;} .jm .da-main h2{margin:0 0 18px;font-size:clamp(23px,2.2vw,29px);font-weight:800;letter-spacing:-.05em;color:var(--ink);}
+.da-tip{margin:24px 0 0;padding:22px 24px;border-radius:14px;background:#F4F6FB;} .jm .da-tip p{margin:0;font-size:18px;font-weight:600;line-height:1.7;letter-spacing:-.025em;color:var(--tx);word-break:keep-all;} .da-tip cite{display:block;margin-top:6px;font-style:normal;font-size:14px;color:var(--tx2);}
+.da-prep>*{margin:0 0 12px!important;} .da .da-prep .jm-ly-open{min-height:48px;font-size:15px;} .da-prep .jm-dt-sku{display:none;}
+.da-say{margin:0 0 14px;} .jm .da-say p{margin:0;font-size:18px;line-height:1.8;color:var(--tx);word-break:keep-all;} .da-say figcaption{margin-top:6px;font-size:15px;color:var(--tx2);}
+.da-qa{border-top:2px solid var(--ink);margin-bottom:14px;} .da-qa details{border-bottom:1px solid var(--ln);} .da-qa summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;font-size:17px;font-weight:700;letter-spacing:-.03em;color:var(--ink);cursor:pointer;list-style:none;} .da-qa summary::-webkit-details-marker{display:none;} .da-qa summary svg{flex:none;transition:transform .2s;} .da-qa details[open] summary svg{transform:rotate(180deg);} .jm .da-qa p{margin:0 0 20px;font-size:16px;line-height:1.75;color:var(--tx2);}
+.da-more{background:#F4F6FB;padding:8px 0 90px;} .da-more .jm-hx .jm-sect{margin-top:56px;}
+@media (min-width:1101px){ .da .jm-buybar{display:none;} }
+@media (min-width:1101px) and (max-height:760px){ .da-box .jm-assure{display:none;} }
+@media (max-width:1180px){ .da-g{column-gap:36px;grid-template-columns:minmax(0,1fr) 330px;} .da-hero{grid-template-columns:minmax(0,1fr) 200px;gap:0 22px;} .da .da-pg{width:200px;height:250px;} }
+@media (max-width:1100px){
+  .da-g{display:block;} .da-hero{min-height:430px;} .da-side{padding:0;margin:0 calc(var(--pad) * -1);} .da-box{position:static;border-radius:0;padding:28px var(--pad) 26px;box-shadow:none;border-bottom:10px solid #F1F3F8;} .da-main{padding:40px 0 64px;}
+  .da-box .jm-acts{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 56px;} .da-box .jm-acts .jm-bt-main{grid-column:auto;}
+}
+@media (max-width:620px){
+  .da-hero{display:block;min-height:0;} .jm .da-hero .jd-crumb{padding-top:14px;} .da-hero-tx{padding:14px 0 0;} .jm .da-line{margin-top:10px;font-size:18px;} .jm .da-by{font-size:15px;} .da-acts{margin-top:18px;} .da .ca-bt{flex:1 1 auto;justify-content:center;padding:0 14px;}
+  .da .da-pg{display:block;width:58%;height:150px;margin:28px auto 0;} .da-main section{padding-top:40px;} .da-facts div{flex:1 1 30%;padding:14px 8px 14px 0;} .da-facts[data-n="4"] div{flex:1 1 45%;} .da-facts dd{font-size:18px;} .da-box .jm-buy-qty{margin-top:12px;} .jm .da-tip p{font-size:17px;} .da-tip{padding:18px;}
+}
 /* ── A 컬렉션 — 중앙아트의 제안 (12/24) ── */
 .ca,.ca-card{--c1:#2A47B8;--c2:#141F5E;--ac:#2A47B8;}
 .ca[data-tone="plain"],.ca-card[data-tone="plain"]{--c1:#46546F;--c2:#1C2434;--ac:#46546F;}
@@ -4457,6 +4257,12 @@ html,body{overflow-anchor:none;}
 .ca-box ul{list-style:none;margin:0;padding:6px 0;max-height:max(168px,calc(100vh - 420px));overflow-y:auto;border-top:1px solid var(--ln2);border-bottom:1px solid var(--ln2);} .ca-box li{display:flex;align-items:flex-start;gap:10px;font-size:15px;} .ca-box li label{flex:1;min-width:0;display:flex;align-items:flex-start;gap:10px;padding:10px 0;cursor:pointer;color:var(--tx);line-height:1.4;} .ca-box li input{flex:none;width:19px;height:19px;margin:1px 0 0;accent-color:var(--ac);} .ca-box li em{display:block;font-style:normal;font-size:13px;color:var(--tx3);} .ca-box li b{flex:none;padding:10px 0;font-weight:600;line-height:1.4;font-variant-numeric:tabular-nums;color:var(--tx);} .ca-box li[data-on="0"] :is(label,b){color:var(--tx3);} .ca-box li[data-on="0"] b{text-decoration:line-through;}
 .jm .ca-sum{display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 16px;font-size:15px;color:var(--tx2);} .ca-sum b{font-size:27px;font-weight:800;letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums;}
 .ca .ca-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border:0;border-radius:99px;background:var(--pt);color:#fff;font-size:17px;font-weight:700;} .ca .ca-add:hover:not(:disabled){background:var(--pt2);} .ca .ca-add:disabled{background:#E3E6EE;color:#7A8090;cursor:default;} .ca .ca-add[data-done="1"]{background:var(--ink);}
+.ca-who{display:flex;gap:26px;align-items:center;margin:0 0 56px;padding:26px 28px;border-radius:16px;background:#F4F6FB;} .ca-who img{flex:none;width:124px;height:124px;border-radius:14px;object-fit:cover;} .jm .ca-who h2{margin:0;font-size:25px;font-weight:800;letter-spacing:-.045em;color:var(--ink);} .ca-who h2 span{margin-left:9px;font-size:15px;font-weight:600;letter-spacing:-.02em;color:var(--tx2);} .jm .ca-who p{margin:7px 0 0;font-size:16.5px;line-height:1.7;color:var(--tx);word-break:keep-all;} .ca .ca-who button,.ca .ca-more-h button{display:inline-flex;align-items:center;gap:3px;min-height:44px;margin-top:6px;border:0;background:none;padding:0;font-size:16px;font-weight:700;color:var(--ac);} .ca .ca-who button:hover,.ca .ca-more-h button:hover{text-decoration:underline;text-underline-offset:5px;}
+.ca-list[data-flow="1"]>li[data-head="0"]::after,.ca-list[data-flow="1"]>li[data-none="1"]::after{width:8px;height:8px;left:4px;} .ca-list>li:has(+li[data-head="0"]){padding-bottom:28px;}
+.ca-more-h{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px;} .jm .ca .ca-more-h h2{margin:0;} .ca .ca-more-h button{margin:0;color:var(--pt);}
+.jm .ci{padding:26px 0 110px;} .jm .ci .jm-crumb,.jm .ci .jm-crumb button{color:var(--tx2);} .jm .ci h1{margin:0;font-size:clamp(44px,6vw,80px);font-weight:900;letter-spacing:-.06em;line-height:1.1;color:var(--ink);} .jm .ci-lead{margin:12px 0 40px;font-size:18px;color:var(--tx2);} .ci-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px;} .ci .ci-tabs button{min-height:44px;padding:0 20px;border:1px solid var(--ln);border-radius:99px;background:#fff;font-size:16px;font-weight:600;color:var(--tx);} .ci .ci-tabs button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff;} .ci-none{padding:60px 0;font-size:17px;color:var(--tx2);}
+.ca-cards.ci-cards{grid-template-columns:repeat(6,minmax(0,1fr));} .ci-cards>.ca-card{grid-column:span 2;} .ci-cards>.ca-card:nth-child(1),.ci-cards>.ca-card:nth-child(2){grid-column:span 3;} .ca .ci-cards>.ca-card:nth-child(-n+2){height:420px;} .ci-cards>.ca-card:nth-child(-n+2) b{font-size:clamp(30px,3.4vw,46px);} .ci-cards>.ca-card:nth-child(-n+2) i{font-size:17px;max-width:420px;} .ci-cards>.ca-card:only-child{grid-column:1/-1;} .ci-cards>.ca-card:nth-child(3n):last-child{grid-column:1/-1;} .ci-cards>.ca-card:nth-child(3n):nth-last-child(2),.ci-cards>.ca-card:nth-child(3n):nth-last-child(2)+.ca-card{grid-column:span 3;}
+.ci-cards>.ca-card:nth-child(-n+2) .ca-card-pg>span{width:170px;} .ci-cards>.ca-card:nth-child(-n+2) .ca-card-pg>span:nth-child(1){right:232px;top:292px;} .ci-cards>.ca-card:nth-child(-n+2) .ca-card-pg>span:nth-child(2){right:132px;top:248px;} .ci-cards>.ca-card:nth-child(-n+2) .ca-card-pg>span:nth-child(3){right:32px;top:204px;}
 .ca-more{background:#F4F6FB;padding:76px 0 96px;} .jm .ca-more h2{margin:0 0 28px;font-size:clamp(27px,3vw,38px);font-weight:800;letter-spacing:-.055em;color:var(--ink);}
 .ca-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;} .ca-cards[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr));} .ca-cards[data-n="1"]{grid-template-columns:minmax(0,1fr);}
 .ca .ca-card{position:relative;display:flex;align-items:flex-start;height:360px;border:0;border-radius:20px;padding:0;overflow:hidden;text-align:left;color:#fff;background:linear-gradient(140deg,var(--c1),var(--c2));}
@@ -4469,12 +4275,13 @@ html,body{overflow-anchor:none;}
   .ca-steps{transform:none;width:auto;height:176px;margin:30px 0 0;} .jm .ca-steps[data-n]>span:nth-child(n){width:30%;max-width:150px;left:calc((100% - min(30%,150px)) * var(--k,0));top:calc(84px - 28px * var(--s,0));}
   .ca-steps>span:nth-child(1){--k:0;--s:0;} .ca-steps>span:nth-child(2){--k:.333;--s:1;} .ca-steps>span:nth-child(3){--k:.667;--s:2;} .ca-steps>span:nth-child(4){--k:1;--s:3;} .ca-steps[data-n="5"]>span:nth-child(2){--k:.25;} .ca-steps[data-n="5"]>span:nth-child(3){--k:.5;--s:1.6;} .ca-steps[data-n="5"]>span:nth-child(4){--k:.75;--s:2.3;} .ca-steps[data-n="5"]>span:nth-child(5){--k:1;--s:3;} .ca-steps[data-n="3"]>span:nth-child(2){--k:.5;} .ca-steps[data-n="3"]>span:nth-child(3){--k:1;} .ca-steps[data-n="2"]>span:nth-child(1){--k:.2;} .ca-steps[data-n="2"]>span:nth-child(2){--k:.8;} .ca-steps[data-n="1"]>span:nth-child(1){--k:.5;--s:1;}
   .ca-body{display:block;padding-top:44px;padding-bottom:64px;} .jm .ca-say{margin-bottom:40px;font-size:22px;} .ca-list>li{padding-bottom:44px;} .ca-side{margin-top:4px;} .ca-box{position:static;} .ca-box ul{max-height:none;}
+  .ca-who{margin-bottom:40px;padding:22px 20px;gap:18px;} .ca-who img{width:92px;height:92px;} .ca-cards.ci-cards{grid-template-columns:repeat(2,minmax(0,1fr));} .ci-cards>.ca-card:nth-child(n){grid-column:auto;} .jm .ci{padding-bottom:64px;} .jm .ci-lead{font-size:16px;margin-bottom:28px;}
   .ca-more{padding:52px 0 64px;} .ca-cards,.ca-cards[data-n]{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 @media (max-width:620px){
   .ca-list>li,.ca-list[data-many="1"]>li{grid-template-columns:104px minmax(0,1fr);gap:0 16px;} .ca-list[data-flow="1"]>li{padding-left:26px;} .ca .ca-th,.ca-list[data-many="1"] .ca-th{height:128px;border-radius:12px;align-self:start;} .ca-list .ca-th>*,.ca-list[data-many="1"] .ca-th>*{transform:scale(.5);}
   .ca-tx{display:contents;} .ca-tx h2{grid-column:2;align-self:end;} .jm .ca-tx h2{font-size:22px;} .ca-list>li{grid-template-rows:auto auto auto auto auto;} .ca .ca-th{grid-row:2/4;} .jm .ca-spec{grid-column:2;align-self:start;} .jm .ca-why{grid-column:1/-1;margin-top:14px;font-size:16px;} .ca-row{grid-column:1/-1;margin-top:14px;}
-  .ca .ca-bt{flex:1 1 auto;justify-content:center;padding:0 16px;} .ca-cards,.ca-cards[data-n]{grid-template-columns:minmax(0,1fr);} .ca .ca-card{height:300px;} .ca-card-pg>span:nth-child(1){top:216px;} .ca-card-pg>span:nth-child(2){top:186px;} .ca-card-pg>span:nth-child(3){top:156px;}
+  .ca .ca-bt{flex:1 1 auto;justify-content:center;padding:0 16px;} .ca-cards,.ca-cards[data-n],.ca-cards.ci-cards{grid-template-columns:minmax(0,1fr);} .ca .ca-card,.ca .ci-cards>.ca-card:nth-child(-n+2){height:300px;} .ca-who[data-photo="1"]{flex-direction:column;align-items:flex-start;} .ca-more-h{flex-wrap:wrap;gap:4px 16px;} .ca-card-pg>span:nth-child(1){top:216px;} .ca-card-pg>span:nth-child(2){top:186px;} .ca-card-pg>span:nth-child(3){top:156px;}
 }
 /* ── 곡집 상세 ── */
 .bk .jm-qty input{width:46px;border:0;background:none;text-align:center;font:inherit;font-weight:600;font-size:16px;color:var(--ink);padding:0;-moz-appearance:textfield;outline-offset:3px;} .bk .jm-qty-sm input{width:36px;}
@@ -6127,13 +5934,34 @@ function CollArt({ tone }) {
 /* ── 컬렉션 상세 ── */
 /* 지금 볼 수 있는 컬렉션 — 공개 시작 전 · 기간이 끝난 것 · 절기가 지난 것은 뺍니다 */
 const collLive = (c) => {
-  if (c.open && daysUntil(c.open) > 0) return false; if (c.close && daysUntil(c.close) < 0) return false;
+  if (c.pv) return true; if (collState(c, dayKey(nowDate())) !== '공개중') return false;
   const si = SEASON_INFO.find((x) => x.k === c.season); return !(si && si.date && daysUntil(si.date) < 0);
 };
+const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const CollPages = ({ list, k }) => list.slice(0, k).map((p) => <span key={p.id}><ScoreThumb p={p} /></span>);
+const CollCard = ({ c, go }) => (
+  <button className="ca-card" data-tone={c.tone} onClick={() => go('collection', c.id)}>
+    <span className="ca-card-tx"><b>{c.ko}</b>{c.lead && <i>{c.lead}</i>}<em>{collShort(c)}</em></span>
+    <span className="ca-card-pg" aria-hidden="true"><CollPages list={c.ids.map((i) => PRODUCTS.find((p) => p.id === i)).filter(Boolean)} k={3} /></span>
+  </button>);
+/* 컬렉션 모음(12/24) — 메뉴 「컬렉션」의 첫 화면. 관리자 목록 순서대로, 지금 볼 수 있는 것만. 종류가 둘 이상이고 다섯 개를 넘으면 종류로 거릅니다 */
+function CollectionIndex({ go }) {
+  const [k, setK] = useState('');
+  const live = COLLECTIONS.filter((c) => !c.pv && collLive(c)); const kinds = Object.keys(COLL_KINDS).filter((x) => live.some((c) => c.kind === x));
+  const list = live.filter((c) => !k || c.kind === k);
+  return (
+    <div className="ca ci"><div className="jm-w">
+      <div className="jm-crumb jm-crumb-l"><button onClick={() => go('home')}>홈</button> <span>·</span> 컬렉션</div>
+      <h1>컬렉션</h1><p className="ci-lead">중앙아트가 고르고 순서와 이유를 붙인 악보 묶음입니다.</p>
+      {kinds.length > 1 && live.length > 5 && <div className="ci-tabs">{['', ...kinds].map((x) => <button key={x || 'all'} aria-pressed={k === x} onClick={() => setK(x)}>{x ? COLL_KINDS[x].short : '전체'}</button>)}</div>}
+      {list.length ? <div className="ca-cards ci-cards">{list.map((c) => <CollCard key={c.id} c={c} go={go} />)}</div> : <p className="ci-none">지금 열려 있는 컬렉션이 없습니다.</p>}
+    </div></div>);
+}
 /* A 배너형 컬렉션(12/24) — 중앙아트가 순서와 이유를 붙여 건네는 제안. 상품 목록과 다르게 읽히도록 곡마다 「부르는 때 · 고른 이유」를 앞에 둡니다.
+   절기 · 사람 · 주제 어느 컬렉션이든 같은 틀을 씁니다(12/24 오후) — 비어 있는 칸은 자리째 빠지고, 이름표가 같은 곡이 이어지면 한 묶음으로 보입니다.
    왼쪽은 제안(곡 순서), 오른쪽은 한 번에 담기. 곡 수가 7곡을 넘으면(data-many) 줄을 낮춰 길어지지 않게 합니다(관리자 최대 12곡).
    전(기록): 밝은 머리 + ABOUT 문단 + 상품 카드 격자. 「전체 담기 4,000원」은 글자뿐이라 담을 수 없었음 */
-function CollectionA({ c, items, sDays, go, onOpen, onPreview, onAddMany }) {
+function CollectionA({ c, items, sDays, go, onOpen, onPreview, onAddMany, onPerson }) {
   const [qty, setQty] = useState(() => choirGet() || 20);
   const [off, setOff] = useState([]); const [done, setDone] = useState(false);
   const box = useRef(null);
@@ -6144,34 +5972,43 @@ function CollectionA({ c, items, sDays, go, onOpen, onPreview, onAddMany }) {
   const step = (v) => { setDone(false); setQty(Math.max(1, Math.min(999, v || 1))); };
   const add = () => { if (!on.length) return; onAddMany(on.map((p) => ({ p, qty: n(p) }))); setDone(true); };
   const min = on.filter((p) => minQty(p) > qty);
-  const others = COLLECTIONS.filter((x) => x.id !== c.id && collLive(x));
-  const pages = (list, k) => list.slice(0, k).map((p) => <span key={p.id}><ScoreThumb p={p} /></span>);
+  /* 다른 컬렉션 — 같은 종류를 앞에 두고 세 개까지. 더 있으면 모음으로 */
+  const live = COLLECTIONS.filter((x) => x.id !== c.id && !x.pv && collLive(x));
+  const others = [...live.filter((x) => x.kind === c.kind), ...live.filter((x) => x.kind !== c.kind)].slice(0, 3);
+  const who = c.person && c.person.name ? c.person : null; const whoN = who ? PRODUCTS.filter((p) => peopleOf(p).some((x) => x.name === who.name)).length : 0;
   return (
     <div className="ca" data-tone={c.tone}>
       <section className="ca-hero">
         <div className="ca-hero-in">
           <div className="ca-hero-tx">
-            <div className="jm-crumb jm-crumb-l"><button onClick={() => go('home')}>홈</button> <span>·</span> 컬렉션</div>
-            <p className="ca-by">중앙아트가 고른 {seasonSay(c.season)} {items.length}곡{sDays !== null && sDays > 0 ? <b>{c.season}까지 {sDays}일</b> : null}</p>
+            <div className="jm-crumb jm-crumb-l"><button onClick={() => go('home')}>홈</button> <span>·</span> <button onClick={() => go('collection', '')}>컬렉션</button></div>
+            <p className="ca-by">{items.length ? collHead(c, items.length) : '악보를 넣으면 여기부터 채워집니다'}{sDays !== null && sDays > 0 ? <b>{c.season}까지 {sDays}일</b> : null}</p>
             <h1 data-len={c.ko.length > 9 ? 'l' : 's'}>{c.ko}</h1>
-            <p className="ca-lead">{c.lead}</p>
+            {c.lead && <p className="ca-lead">{c.lead}</p>}
             <div className="ca-acts">
               {items[0] && <button className="ca-bt is-main" data-listen onClick={() => onPreview({ ...items[0], _play: true })}><Play size={16} /> 첫 곡부터 듣기</button>}
-              <button className="ca-bt" onClick={() => box.current && box.current.scrollIntoView({ behavior: 'smooth', block: 'center' })}>{items.length}곡 한 번에 담기</button>
+              {items.length > 0 && <button className="ca-bt" onClick={() => box.current && box.current.scrollIntoView({ behavior: 'smooth', block: 'center' })}>{items.length > 1 ? `${items.length}곡 한 번에 담기` : '장바구니에 담기'}</button>}
             </div>
           </div>
           {/* 수록곡 첫 면을 순서대로 — 뒤 곡일수록 한 칸씩 올라갑니다 */}
-          <div className="ca-steps" data-n={Math.min(5, items.length)} aria-hidden="true">{pages(items, 5)}</div>
+          <div className="ca-steps" data-n={Math.min(5, items.length)} aria-hidden="true"><CollPages list={items} k={5} /></div>
         </div>
       </section>
 
       <div className="jm-w ca-body">
         <div className="ca-main">
           {c.body && <p className="ca-say">{c.body}</p>}
+          {who && (who.photo || who.intro || whoN > items.length) && (
+            <section className="ca-who" data-photo={who.photo ? '1' : '0'}>
+              {who.photo && <img src={who.photo} alt={`${who.name} 사진`} />}
+              <div><h2>{who.name}<span>{who.role || '편곡'}</span></h2>
+                {who.intro && <p>{who.intro}</p>}
+                {whoN > items.length && <button onClick={() => onPerson(who.name)}>{who.name} 악보 전체 {whoN}곡 보기 <ChevronRight size={16} /></button>}</div>
+            </section>)}
           <ol className="ca-list" data-flow={c.flow ? '1' : '0'} data-many={items.length > 7 ? '1' : '0'}>
-            {items.map((p) => (
-              <li key={p.id} style={{ '--tint': tintOf(p) }}>
-                {note(p).when && <p className="ca-when">{note(p).when}</p>}
+            {items.map((p, i) => (
+              <li key={p.id} style={{ '--tint': tintOf(p) }} data-head={i === 0 || note(p).label !== note(items[i - 1]).label ? '1' : '0'} data-none={note(p).label ? '0' : '1'}>
+                {note(p).label && (i === 0 || note(p).label !== note(items[i - 1]).label) && <p className="ca-when">{note(p).label}</p>}
                 <button className="ca-th" onClick={() => onPreview(p)} aria-label={`${p.title} 악보 미리보기`}><SongThumb p={p} w={118} /></button>
                 <div className="ca-tx">
                   <h2><button onClick={() => onOpen(p.id)}>{p.title}</button></h2>
@@ -6187,8 +6024,8 @@ function CollectionA({ c, items, sDays, go, onOpen, onPreview, onAddMany }) {
             ))}
           </ol>
         </div>
-        <aside className="ca-side"><div className="ca-box" ref={box}>
-          <h3>한 번에 담기</h3>
+        {items.length > 0 && <aside className="ca-side"><div className="ca-box" ref={box}>
+          <h3>{items.length > 1 ? '한 번에 담기' : '장바구니에 담기'}</h3>
           <div className="ca-q"><span>성가대 부수</span>
             <div className="jm-qty"><button onClick={() => step(qty - 1)} disabled={qty <= 1} aria-label="한 부 빼기"><Minus size={14} /></button>
               <input inputMode="numeric" aria-label="성가대 부수" value={qty} onChange={(e) => step(Number(e.target.value.replace(/\D/g, '')))} />
@@ -6199,25 +6036,24 @@ function CollectionA({ c, items, sDays, go, onOpen, onPreview, onAddMany }) {
           {done
             ? <button className="ca-add" data-done="1" onClick={() => go('cart')}><Check size={17} /> 담았습니다 · 장바구니 보기</button>
             : <button className="ca-add" disabled={!on.length} onClick={add}>{on.length ? `${on.length}곡 장바구니에 담기` : '담을 곡을 골라 주세요'}</button>}
-        </div></aside>
+        </div></aside>}
       </div>
 
       {others.length > 0 && (
         <section className="ca-more"><div className="jm-w">
-          <h2>다른 컬렉션</h2>
-          <div className="ca-cards" data-n={Math.min(3, others.length)}>
-            {others.map((x) => { const l = x.ids.map((i) => PRODUCTS.find((p) => p.id === i)).filter(Boolean); return (
-              <button key={x.id} className="ca-card" data-tone={x.tone} onClick={() => go('collection', x.id)}>
-                <span className="ca-card-tx"><b>{x.ko}</b><i>{x.lead}</i><em>{seasonSay(x.season)} {l.length}곡</em></span>
-                <span className="ca-card-pg" aria-hidden="true">{pages(l, 3)}</span>
-              </button>); })}
-          </div>
+          <div className="ca-more-h"><h2>다른 컬렉션</h2>{live.length > 3 && <button onClick={() => go('collection', '')}>컬렉션 전체 {live.length + (c.pv ? 0 : 1)}개 보기 <ChevronRight size={16} /></button>}</div>
+          <div className="ca-cards" data-n={Math.min(3, others.length)}>{others.map((x) => <CollCard key={x.id} c={x} go={go} />)}</div>
         </div></section>)}
     </div>
   );
 }
 
-function CollectionPage({ id, go, onOpen, onPreview, onAddMany, mag = false, skin = 'a' }) {
+function CollectionPage({ id, go, onOpen, onPreview, onAddMany, onPerson, mag = false, skin = 'a' }) {
+  if (IS_PV && !COLLECTIONS.some((x) => x.pv)) return <div style={{ minHeight: '80vh' }} />;
+  if (!id && skin === 'a' && !mag) return <CollectionIndex go={go} />;
+  return <CollectionOne id={id || (COLLECTIONS.find(collLive) || {}).id} {...{ go, onOpen, onPreview, onAddMany, onPerson, mag, skin }} />;
+}
+function CollectionOne({ id, go, onOpen, onPreview, onAddMany, onPerson, mag = false, skin = 'a' }) {
   const c = COLLECTIONS.find((x) => x.id === id) || {};
   if (!c.id || !collLive(c)) return (   /* 공개 전 · 끝난 컬렉션 · 없는 주소 (A-06 예외). 전(기록): 첫 컬렉션이 대신 열렸음 */
     <div className="jm-w jm-page"><div className="jm-ttl"><h2>지금은 볼 수 없는 컬렉션입니다</h2><p>공개 기간이 아니거나 주소가 바뀌었습니다.</p></div>
@@ -6227,7 +6063,7 @@ function CollectionPage({ id, go, onOpen, onPreview, onAddMany, mag = false, ski
   const sDays = sInfo && sInfo.date ? daysUntil(sInfo.date) : null;
   const items = c.ids.map((i) => PRODUCTS.find((p) => p.id === i)).filter(Boolean);
   const total = items.reduce((s2, p) => s2 + p.price, 0);
-  if (skin === 'a' && !mag) return <CollectionA key={c.id} c={c} items={items} sDays={sDays} go={go} onOpen={onOpen} onPreview={onPreview} onAddMany={onAddMany} />;
+  if (skin === 'a' && !mag) return <CollectionA key={c.id} c={c} items={items} sDays={sDays} go={go} onOpen={onOpen} onPreview={onPreview} onAddMany={onAddMany} onPerson={onPerson} />;
   if (skin === 'c') return <JcCollection c={c} items={items} total={total} sDays={sDays} go={go} onOpen={onOpen} onPreview={onPreview} />;
 
   return (
@@ -6240,7 +6076,7 @@ function CollectionPage({ id, go, onOpen, onPreview, onAddMany, mag = false, ski
               <div className="jm-crumb jm-crumb-l">
                 <button onClick={() => go('home')}>홈</button> <span>·</span> 컬렉션 <span>·</span> {c.ko}
               </div>
-              <p className="jx-label"><span>COLLECTION</span><span>{c.en}</span></p>
+              <p className="jx-label"><span>COLLECTION</span>{c.en && <span>{c.en}</span>}</p>
               <h1>{c.ko}</h1>
               <p className="jx-ch-lead">{c.lead}</p>
               <dl className="jx-stats">
@@ -6248,7 +6084,7 @@ function CollectionPage({ id, go, onOpen, onPreview, onAddMany, mag = false, ski
                 <div><dt>전체 담기</dt><dd>{total.toLocaleString('ko-KR')}<small>원</small></dd></div>
                 {sDays !== null && sDays >= 0
                   ? <div><dt>{c.season}까지</dt><dd>{sDays}<small>일</small></dd></div>
-                  : <div><dt>절기</dt><dd style={{ fontSize: 26 }}>{c.season}</dd></div>}
+                  : <div><dt>{collTag(c)[0]}</dt><dd style={{ fontSize: 26 }}>{collTag(c)[1]}</dd></div>}
               </dl>
               {items[0] && (
                 <div className="jx-acts">
@@ -6299,10 +6135,10 @@ function CollectionPage({ id, go, onOpen, onPreview, onAddMany, mag = false, ski
       )}
 
       <div className="jm-w jm-page">
-        <div className="jm-st" style={{ borderBottom: '1px solid var(--ln2)' }}>
+        {c.body && (<div className="jm-st" style={{ borderBottom: '1px solid var(--ln2)' }}>
           <div className="jm-st-h"><span>ABOUT</span><h3>이렇게 골랐습니다</h3></div>
           <div className="jm-st-b"><p>{c.body}</p></div>
-        </div>
+        </div>)}
 
         <div className="jm-sect">
           <div className="jm-sect-l">
@@ -6334,7 +6170,7 @@ function CollectionPage({ id, go, onOpen, onPreview, onAddMany, mag = false, ski
               onClick={() => go('collection', x.id)}>
               <CollArt tone={x.tone} />
               <span className="jm-coll-tx">
-                <em>{x.en}</em><b>{x.ko}</b><i>{x.ids.length}곡 · {x.season}</i>
+                <em>{x.en}</em><b>{x.ko}</b><i>{collShort(x)}</i>
               </span>
             </button>
           ))}
@@ -9037,13 +8873,13 @@ function JcCollection({ c, items, total, sDays, go, onOpen, onPreview }) {
         <section className="jc-hero jc-coll-hero">
           {items[0] && <JcArt p={items[0]} size="xl" clef="treble" />}
           <div className="jc-hero-tx">
-            <p className="jc-eyebrow">COLLECTION · {c.en}</p>
+            <p className="jc-eyebrow">COLLECTION{c.en ? ` · ${c.en}` : ''}</p>
             <h1 className="jc-coll-h">{c.ko}</h1>
             <p className="jc-hero-lead">{c.lead}</p>
             <dl className="jc-coll-st">
               <div><dt>수록곡</dt><dd>{items.length}곡</dd></div>
               <div><dt>모두 담으면</dt><dd>{won(total)}</dd></div>
-              {sDays !== null && sDays >= 0 ? <div><dt>{c.season}까지</dt><dd>D-{sDays}</dd></div> : <div><dt>절기</dt><dd>{c.season}</dd></div>}
+              {sDays !== null && sDays >= 0 ? <div><dt>{c.season}까지</dt><dd>D-{sDays}</dd></div> : <div><dt>{collTag(c)[0]}</dt><dd>{collTag(c)[1]}</dd></div>}
             </dl>
             {items[0] && (
               <div className="jc-hero-acts">
@@ -9054,11 +8890,11 @@ function JcCollection({ c, items, total, sDays, go, onOpen, onPreview }) {
           {/* 수록곡 목록은 바로 아래 「담긴 N곡」 카드에 있어 배너 안에는 두지 않습니다(홈 배너와 다른 점) */}
         </section>
 
-        <div className="jc-coll-body">
-          <section className="jc-card">
+        <div className="jc-coll-body" style={c.body ? undefined : { gridTemplateColumns: 'minmax(0,1fr)' }}>
+          {c.body && (<section className="jc-card">
             <header className="jc-sec-h"><div><p className="jc-sec-k">ABOUT</p><h2>이렇게 골랐습니다</h2></div></header>
             <p className="jc-dt-p jc-coll-why">{c.body}</p>
-          </section>
+          </section>)}
           <section className="jc-card">
             <header className="jc-sec-h"><div><p className="jc-sec-k">TRACKS</p><h2>담긴 {items.length}곡</h2></div>
               <span className="jc-coll-sum">낱곡으로 필요한 것만 고르셔도 됩니다</span></header>
@@ -9757,83 +9593,73 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
     ['워터마크가 악보를 가리지 않나요?', '악보 맨 위 여백에 작은 글씨 한 줄만 들어갑니다. 오선과 가사를 가리지 않습니다.'],
   ];
 
-  /* ── A안 악보 상세 — 배너형 (12/23) ──
-     홈의 배너 · 카드와 같은 말투: 곡집 색 바탕에 큰 곡 그림, 옆에 흰 판으로 곡명과 구매. 첫 화면에서 살 수 있습니다.
-     기록: 12/23 전에는 구매 칸이 정보 · 음역 · 가사 아래(PC 900px 아래)에 있고, 이야기 칸은 왼쪽 1/3이 비고 회색 표였음 */
+  /* ── A안 악보 상세 (12/24) ──
+     지휘자가 고르는 차례대로 다시 놓았습니다: 무슨 곡인지 · 들어 보기(머리) → 어떤 곡인지 → 우리가 부를 수 있는지(음역 · 메모) → 준비할 것(성경 · 가사 · 파트 연습) → 확인할 것.
+     구매 칸은 머리부터 끝까지 오른쪽에 따라다녀, 어디까지 읽었든 바로 살 수 있습니다. 컬렉션(A-06)의 「한 번에 담기」와 같은 자리 · 같은 모양입니다.
+     휴대폰은 곡명이 먼저 나오고(전: 그림이 먼저라 곡명이 화면 맨 아래), 구매 칸은 머리 바로 아래입니다.
+     기록: 12/23 — 옅은 곡집 색 바탕에 왼쪽 그림 · 오른쪽 흰 구매 판, 아래에 정보 6칸(편성 · 반주 · 난이도가 곡명 밑과 겹침), 「어떤 곡인가요 / 우리 성가대가 부를 수 있나요」 두 칸.
+     자동으로 붙던 「연중 주일 예배 어느 순서에나 쓰실 수 있습니다」는 곡 소개와 어긋날 때가 있어(예: 「감사절에 두루」) A에서 뺐습니다 */
   function renderDetailA() {
+    const L = p.title.length; const more = facts.filter(([k]) => !['편성', '반주', '난이도'].includes(k)).concat(p.season && seasonsOf(p)[0] !== '일반예배' ? [['절기', seasonsOf(p).join(' · ')]] : []);
+    const says = peopleOf(p).filter((x) => x.note); const hasRng = (p.range || []).length > 0; const ac = thumbAccent(p);
+    const who = peopleOf(p).filter((x) => x.name);
+    const tip = p.tip && <blockquote className="da-tip"><p>{p.tip}</p><cite>{p.tipBy || '지휘자'}의 메모</cite></blockquote>;   /* 음역이 있으면 음역 아래, 없으면 준비 칸 맨 위 */
     return (
-      <div className="jd jd-a">
-        <section className="jd-a-top" style={{ '--tint': tintOf(p, 0.26) }}>
-          <div className="jm-w">
+      <div className="jd jd-a da" style={{ '--c1': ac }}>
+        <div className="jm-w da-g">
+          <header className="da-hero">
             <nav className="jd-crumb" aria-label="위치">
               <button onClick={() => go('home')}>홈</button><ChevronRight size={13} />
-              <button onClick={() => go('list', p.cat)}>{p.cat}</button><ChevronRight size={13} />
-              {hasBook(p) ? <button onClick={() => go('book', p.book)}>{p.book}</button> : <span>낱곡</span>}
+              <button onClick={() => go('list', p.cat)}>{p.cat}</button>
             </nav>
-            <div className="jd-a-g">
-              <div className="jd-a-art">
-                <button className="jd-a-th" onClick={() => onPreview(p)} aria-label={`${p.title} 실제 악보 미리보기`}><SongThumb p={p} w={400} /></button>
-                <div className="jd-a-pv">
-                  <button className="jd-bt" onClick={() => onPreview(p)}><Search size={16} /> 실제 악보 {openLabel(p)} 미리보기</button>
-                  <button className="jd-bt is-lime" data-listen onClick={() => onPreview({ ...p, _play: true })}><Play size={15} /> 들어보기</button>
-                </div>
-              </div>
-              <div className="jd-a-card">
-                <div className="jd-a-hd"><Badges list={[...(use ? [use.t] : []), ...p.badges]} /><ShareButton p={p} /></div>
-                <h1>{p.title}</h1>
-                <p className="jd-a-line">{lineKo(p)}</p>
-                <p className="jd-a-by">
-                  {hasBook(p) ? <button onClick={() => go('book', p.book)}>{p.book}</button> : <span>낱곡</span>}
-                  {p.arr && <button onClick={() => onArranger(p.arr)}>{p.arr}</button>}
-                  <CodeTag p={p} />
-                </p>
-                {X_buy}
-                <div ref={buyRef} aria-hidden="true" />
+            <div className="da-hero-tx">
+              {(use || p.badges.length > 0) && <div className="da-bd"><Badges list={[...(use ? [use.t] : []), ...p.badges]} /></div>}
+              <h1 data-len={L <= 8 ? 's' : L <= 14 ? 'm' : 'l'}>{p.title}</h1>
+              <p className="da-line">{lineKo(p)}</p>
+              <p className="da-by">
+                {who.map((x) => <button key={x.role + x.name} onClick={() => onArranger(x.name)}><span>{x.role}</span> {x.name}</button>)}
+                {hasBook(p) ? <button onClick={() => go('book', p.book)}><span>곡집</span> {p.book}</button> : <span className="da-one">곡집에 묶이지 않은 낱곡</span>}
+              </p>
+              <div className="da-acts">
+                <button className="ca-bt is-main" data-listen onClick={() => onPreview({ ...p, _play: true })}><Play size={16} /> 들어보기{p.dur ? <em>{p.dur}</em> : null}</button>
+                <button className="ca-bt" onClick={() => onPreview(p)}>악보 {openLabel(p)} 보기</button>
               </div>
             </div>
+            <button className="da-pg" onClick={() => onPreview(p)} aria-label={`${p.title} 악보 ${openLabel(p)} 보기`}><ScoreThumb p={p} /></button>
+          </header>
+
+          <aside className="da-side"><div className="da-box">
+            {X_buy}
+            {X_assure}
+            <div className="da-box-f"><CodeTag p={p} /><ShareButton p={p} /></div>
+            <div ref={buyRef} aria-hidden="true" />
+          </div></aside>
+
+          <div className="da-main">
+            {p.desc && <p className="ca-say">{p.desc}</p>}
+            {more.length > 0 && <dl className="da-facts" data-n={more.length}>{more.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+            {inColl.map((c) => { const nt = (c.notes || {})[p.id] || {}; return (
+              <button key={c.id} className="ca-card da-coll" data-tone={c.tone} onClick={() => go('collection', c.id)}>
+                <span><i>컬렉션</i><b>{c.ko}</b>{(nt.why || c.lead) && <em>{nt.why || c.lead}</em>}</span><ChevronRight size={22} />
+              </button>); })}
+            {hasRng && <section><h2>우리 성가대가 부를 수 있나요</h2>{X_rng}{tip}</section>}
+            {((p.bible || []).length > 0 || lyricsOf(p) || practiceUrl(p) || (!hasRng && p.tip)) && <section><h2>예배와 연습 준비</h2><div className="da-prep">{!hasRng && tip}{X_bib}{X_ly}{X_prac}</div></section>}
+            {says.length > 0 && <section><h2>만든 사람의 말</h2>{says.map((x) => <figure className="da-say" key={x.role + x.name}><p>{x.note}</p><figcaption><b>{x.name}</b> {x.role}</figcaption></figure>)}</section>}
+            <section><h2>구매 전에 확인하세요</h2>
+              <div className="da-qa">{USAGE.map(([q, a], i) => <details key={q} open={i === 0}><summary>{q}<ChevronDown size={18} /></summary><p>{a}</p></details>)}</div>
+              <button className="jm-st-more" onClick={() => go('guide')}>이용 안내 전체 보기 <span>→</span></button></section>
           </div>
-        </section>
-        <div className="jm-w">
-          <dl className="jd-a-facts" style={{ '--n': facts.length }}>{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-          <div className="jd-a-two">
-            <section>
-              <h2>어떤 곡인가요</h2>
-              {p.desc && <p className="jd-lead">{p.desc}</p>}
-              <p className="jd-p">{whenKo}</p>
-              {inColl.map((c) => (
-                <button key={c.id} className="jd-coll" onClick={() => go('collection', c.id)}><b>{c.ko}</b><span>컬렉션 {c.ids.indexOf(p.id) + 1}번째 곡</span><ChevronRight size={16} /></button>
-              ))}
-              {X_bib}
-              {X_ly}
-            </section>
-            <section>
-              <h2>우리 성가대가 부를 수 있나요</h2>
-              {X_rng}
-              {p.tip && <blockquote className="jd-q">{p.tip}<cite>{p.tipBy || '지휘자'}의 메모</cite></blockquote>}
-              {X_prac}
-            </section>
-          </div>
-          {peopleOf(p).some((x) => x.note) && (
-            <section className="jd-says"><h2>만든 사람의 말</h2>
-              <div>{peopleOf(p).filter((x) => x.note).map((x) => <figure key={x.role + x.name}><p>{x.note}</p><figcaption><b>{x.name}</b> {x.role}</figcaption></figure>)}</div></section>
-          )}
         </div>
-        <div className="jm-w"><div className="jm-hx">
+        {sameBook.length + arrOthers.length > 0 && <div className="da-more"><div className="jm-w"><div className="jm-hx">
           {/* 두 묶음을 합쳐도 네 곡이 안 되면 한 칸으로 — 카드 한 장만 남는 줄을 만들지 않습니다 */}
-          {sameBook.length + arrOthers.length > 0 && sameBook.length + arrOthers.length <= 4 ? (
+          {sameBook.length + arrOthers.length <= 4 ? (
             <Section title="함께 볼 악보" sub="같은 곡집과 같은 편곡자의 악보입니다" items={[...sameBook, ...arrOthers]} onOpen={onOpen} onPreview={onPreview}
               onMore={() => (hasBook(p) ? go('book', p.book) : onArranger(p.arr))} />
           ) : (<>
           {sameBook.length > 0 && <Section title="같은 곡집의 다른 곡" sub={p.book} items={sameBook.slice(0, 4)} onOpen={onOpen} onPreview={onPreview} onMore={() => go('book', p.book)} />}
           {arrOthers.length > 0 && <Section title={`${p.arr.replace(/^arr\.\s*/, '')} 편곡의 다른 악보`} sub="같은 편곡자의 악보입니다" items={arrOthers.slice(0, 4)} onOpen={onOpen} onPreview={onPreview} onMore={() => onArranger(p.arr)} />}
           </>)}
-        </div></div>
-        <section className="jd-a-use"><div className="jm-w">
-          <h2>구매 전에 확인하세요</h2>
-          {X_assure}
-          <dl>{USAGE.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
-          <button className="jm-st-more" onClick={() => go('guide')}>이용 안내 전체 보기 <span>→</span></button>
-        </div></section>
+        </div></div></div>}
         {X_buybar}
       </div>
     );
@@ -10933,7 +10759,7 @@ function routeOf(st) {
   if (view === 'home') return '#/';
   if (view === 'detail') { const p = PRODUCTS.find((x) => x.id === openId); return p ? `#/score/${p.code}` : null; }
   if (view === 'book') return `#/book/${enc(book)}`;
-  if (view === 'collection') return `#/collection/${enc(coll)}`;
+  if (view === 'collection') return coll ? `#/collection/${enc(coll)}` : '#/collection';
   if (view === 'search') return `#/search/${enc(q || '')}`;
   if (view === 'list') {
     if (season) return `#/season/${enc(season)}`;
@@ -11060,8 +10886,17 @@ export default function JoongangArtDigitalSheet() {
     } catch (e) { return 'a'; }
   });
   const pickHome = (k) => { setHomeV(k); try { localStorage.setItem('jm-home', k); } catch (e) {} window.scrollTo?.({ top: 0 }); };
-  const [coll, setColl] = useState('easter27');
+  const [coll, setColl] = useState('');
+  const [, bump] = useState(0);
   const [q, setQ] = useState('');
+  /* 관리자에서 컬렉션을 저장하면 열려 있는 고객 화면도 바뀝니다 · 관리자 미리보기 창은 적는 대로 받습니다 */
+  useEffect(() => {
+    const st = (e) => { if (e.key === 'ja-colls') { syncColls(); bump((n) => n + 1); } };
+    const ms = (e) => { if (e.source !== window.parent || !e.data || e.data.type !== 'ja-pv' || !e.data.coll) return; syncColls(e.data.coll); setColl('__pv'); setView('collection'); bump((n) => n + 1); };
+    window.addEventListener('storage', st);
+    if (IS_PV) { window.addEventListener('message', ms); window.parent.postMessage({ type: 'ja-pv-ready' }, '*'); }
+    return () => { window.removeEventListener('storage', st); window.removeEventListener('message', ms); };
+  }, []);
   /* 주소 → 화면 — 처음 열 때와 뒤로 가기 · 앞으로 가기 */
   useEffect(() => {
     const apply = (ev) => {
@@ -11078,7 +10913,7 @@ export default function JoongangArtDigitalSheet() {
       if (r.v === 'season') { setSeason(r.season); setPreset(null); setView('list'); return; }
       if (r.v === 'filter') { setPreset(r.preset); setSeason(null); setView('list'); return; }
       if (r.v === 'book') { if (r.book) setBook(r.book); setView('book'); return; }
-      if (r.v === 'collection') { if (r.coll) setColl(r.coll); setView('collection'); return; }
+      if (r.v === 'collection') { setColl(r.coll || ''); setView('collection'); return; }
       if (r.v === 'search') { setQ(r.q); setView('search'); return; }
       setView(r.v);
     };
@@ -11108,7 +10943,7 @@ export default function JoongangArtDigitalSheet() {
   const go = (v, arg) => {
     if (v === 'book' && arg) setBook(arg);
     if (v === 'detail' && arg) setOpenId(arg);
-    if (v === 'collection' && arg) setColl(arg);
+    if (v === 'collection') setColl(arg || '');
     if (v === 'list') { if (arg) setCat(arg); setSeason(null); setPreset(null); }
     if (v === 'season') { setSeason(arg); setPreset(null); v = 'list'; }
     if (v === 'filter') { setPreset(arg); setSeason(null); v = 'list'; }
@@ -11258,7 +11093,7 @@ export default function JoongangArtDigitalSheet() {
       {view === 'book' && <BookPage book={book} go={go} onPreview={setPreview}
         onAddMany={addMany} user={user} v={['b', 'c'].includes(homeV) ? homeV : 'a'}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
-      {view === 'collection' && <CollectionPage id={coll} go={go} onPreview={setPreview} onAddMany={addMany} mag={homeV === 'b'} skin={homeV === 'c' ? 'c' : 'a'}
+      {view === 'collection' && <CollectionPage id={coll} go={go} onPreview={setPreview} onAddMany={addMany} onPerson={(n) => { setQ(n); go('search'); }} mag={homeV === 'b'} skin={homeV === 'c' ? 'c' : 'a'}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}
       {view === 'search' && <SearchPage q={q} setQ={setQ} go={go} onPreview={setPreview}
         onOpen={(id) => { setOpenId(id); go('detail'); }} />}

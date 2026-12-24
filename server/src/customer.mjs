@@ -1,4 +1,5 @@
 // 고객 API — /api/v1, 결제 통지 /api/hooks
+import { collectionsOf } from './collections.mjs';
 import { detailOut } from './catalog.mjs';
 import { E, pack, unpack, kstDate, safeEq } from './core.mjs';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
@@ -114,7 +115,7 @@ export function customerRoutes(app, { db, cfg, adapters }, h) {
     const people = await db.query('select r.role, p.name, r.note from score_right r join payee p on p.id=r.payee_id where r.score_code=$1', [s.code]);
     const [bk] = s.book_code ? await db.query('select name, practice_folder from book where code=$1', [s.book_code]) : [];
     const auto = bk?.practice_folder ? `https://joongangart.kr/${bk.practice_folder}/${String(Number(s.code.slice(5))).padStart(2, '0')}/pop1.html` : null;   // 곡집 폴더 + 순번. 곡에 따로 적은 주소가 먼저입니다
-    return h.ok(c, { ...card(s), ...detailOut(s), practiceUrl: s.practice_url || auto, bookName: bk?.name || null, people });
+    return h.ok(c, { ...card(s), ...detailOut(s), practiceUrl: s.practice_url || auto, bookName: bk?.name || null, people, collections: await collectionsOf(db, s.code) });
   });
   app.get('/api/v1/scores/:code/lyrics', async (c) => {      // 가사 보기는 누구나 (P-12)
     const [r] = await db.query("select s.title, s.arr, l.text from score s join score_lyrics l on l.score_code=s.code where s.code=$1 and s.status <> 'draft'", [c.req.param('code')]);

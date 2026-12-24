@@ -155,7 +155,7 @@ create table refund_request (                    -- 고객의 환불 요청. 처
   item_ids int[] not null, reason text not null, status text not null default 'requested' check (status in ('requested','done','rejected')),
   at timestamptz not null default now()
 );
-create table site_doc (                          -- 화면 관리: home · menu · banners · collections. 작성 중인 판과 게시한 판 (H-04 · N-01)
+create table site_doc (                          -- 화면 관리: home · menu · banners(컬렉션은 12/24부터 collection 표). 작성 중인 판과 게시한 판 (H-04 · N-01)
   key text primary key, draft jsonb not null, published jsonb, version int not null default 0, published_at timestamptz, published_by int
 );
 create table site_doc_version (                  -- 되돌리기용 지난 판
@@ -301,3 +301,29 @@ create index on wishlist(score_code);
 create index on score_right(payee_id);
 create index on order_item(score_code);
 create index on refund_request(order_no) where status = 'requested';
+
+-- ── 12/24 컬렉션 (A-06 · D-10) — 절기 · 사람 · 주제를 한 표에. 화면 틀은 하나이고 kind는 묻는 칸과 기본값만 바꿉니다 ──
+create table collection (
+  id           text primary key,
+  kind         text not null check (kind in ('season','person','theme')),
+  ko           text not null check (length(ko) between 1 and 20),
+  head         text,                            -- 제목 윗줄. 비면 화면이 만듦(「중앙아트가 고른 부활절 4곡」)
+  en           text,                            -- 매거진형(B)에서만 쓰는 영문명
+  season       text,                            -- kind=season일 때만. 분류 관리의 절기 이름
+  person_name  text, person_role text check (person_role in ('편곡','작곡','작사')), person_intro text,
+  photo_key    text,                            -- 사람 사진(저장소 열쇠). 본인이 허락한 사진만
+  tone         text not null default 'plain', lead text, body text,
+  flow         boolean not null default false,  -- 부르는 순서가 있는 묶음(곡을 선으로 이음)
+  hold         boolean not null default false,  -- 임시 저장. 고객에게 안 보임
+  open_on      date not null, close_on date,    -- 상태(예약 · 공개중 · 끝남)는 적지 않고 기간과 오늘로 셈
+  sort         int  not null default 0,         -- 고객 화면 모음의 순서
+  version      int  not null default 1,         -- 둘이 같이 고칠 때 덮어쓰지 않게
+  created_at   timestamptz not null default now(), updated_at timestamptz not null default now(),
+  check (close_on is null or close_on >= open_on)
+);
+create table collection_score (
+  collection_id text not null references collection(id) on delete cascade, score_code text not null references score(code) on delete cascade,
+  sort int not null, label text check (length(label) <= 20), why text check (length(why) <= 120),   -- 곡 앞 제목(부르는 때 · 묶음 · 이럴 때) · 이 곡을 고른 이유
+  primary key (collection_id, score_code)
+);
+create index collection_score_code on collection_score(score_code);   -- 악보 상세에서 「이 곡이 든 컬렉션」

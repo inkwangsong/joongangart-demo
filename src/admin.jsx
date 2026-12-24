@@ -1,4 +1,7 @@
 import React, { useState, useRef, useEffect, useReducer } from 'react';
+import { PRODUCTS as SHOP_SONGS, peopleOf } from '../src/products.mjs';
+import { COLL_SEED } from '../src/collections-seed.mjs';
+import { COLL_KINDS, COLL_LIMIT, COLL_ROLES, collCheck, collState, collLoad, collStore, collReset, collTouched } from '../lib/collections.mjs';
 import { statementNo, statementMail, STATEMENT_MAIL, MAIL_VARS, unknownVars } from '../lib/statement.mjs';
 import {
   LayoutDashboard, Music, Library, FolderTree, ShoppingBag, Download, Receipt,
@@ -1358,7 +1361,16 @@ textarea.ad-in{resize:vertical;min-height:80px;line-height:1.8;}
 .ad .ad-collpv[data-tone],.ad .ad-mood i[data-tone]{background:linear-gradient(115deg,#2A47B8,#141F5E);} .ad .ad-collpv[data-tone="plain"],.ad .ad-mood i[data-tone="plain"]{background:linear-gradient(115deg,#46546F,#1C2434);} .ad .ad-collpv[data-tone="dawn"],.ad .ad-mood i[data-tone="dawn"]{background:linear-gradient(115deg,#2A7FC9,#124A84);} .ad .ad-collpv[data-tone="passion"],.ad .ad-mood i[data-tone="passion"]{background:linear-gradient(115deg,#A3294C,#4A0F22);} .ad .ad-collpv[data-tone="green"],.ad .ad-mood i[data-tone="green"]{background:linear-gradient(115deg,#2F7D56,#143C2A);} .ad .ad-collpv[data-tone="advent"],.ad .ad-mood i[data-tone="advent"]{background:linear-gradient(115deg,#6A45A8,#2E1A52);} .ad .ad-collpv[data-tone="christmas"],.ad .ad-mood i[data-tone="christmas"]{background:linear-gradient(115deg,#C12C3C,#6E0F1C);} .ad .ad-collpv[data-tone="harvest"],.ad .ad-mood i[data-tone="harvest"]{background:linear-gradient(115deg,#B8741F,#6A3C0B);}
 .ad .ad-collpv[data-tone] em{color:#fff;letter-spacing:0;} .ad .ad-collpv[data-tone] b{color:#fff;font-size:26px;}
 .ad .ad-flow{border:0;background:none;padding:0;border-radius:0;}
-@media (max-width:700px){ .ad-cnote{grid-template-columns:minmax(0,1fr);padding-left:12px;} }
+.ad-ckind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;} .ad-ckind button{display:block;text-align:left;padding:16px 16px 15px;border:1px solid var(--ln);border-radius:var(--r2);background:#fff;font:inherit;} .ad-ckind button[data-on="1"]{border-color:var(--pt);box-shadow:0 0 0 1px var(--pt) inset;background:var(--tint);} .ad-ckind b{display:block;font-size:15px;color:var(--tx);} .ad-ckind span{display:block;margin-top:4px;font-size:12.5px;line-height:1.55;color:var(--tx2);word-break:keep-all;}
+.ad-cnt{float:right;font-size:12px;color:var(--tx3);} .ad-cnt[data-over="1"]{color:var(--rd);font-weight:700;}
+.ad-cwho{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;} .ad-cphoto{display:flex;align-items:center;gap:12px;} .ad-cphoto img{width:64px;height:64px;border-radius:10px;object-fit:cover;} .ad-cphoto label{cursor:pointer;} .ad-cphoto input{position:absolute;opacity:0;width:1px;height:1px;}
+.ad-cfind{margin-top:14px;padding:14px;border:1px solid var(--ln);border-radius:var(--r2);background:var(--bg,#F6F7FA);} .ad-cfind-h{display:flex;gap:8px;align-items:center;} .ad-cfind-h .ad-in{flex:1;background:#fff;} .ad-cfind p{margin:10px 0 0;font-size:13px;color:var(--tx2);} .ad-cfind ul{list-style:none;margin:8px 0 0;padding:0;max-height:330px;overflow-y:auto;} .ad-cfind li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--ln);font-size:13.5px;} .ad-cfind li span{display:block;font-size:12px;color:var(--tx3);} .ad-cfind li .ad-bt{min-width:62px;justify-content:center;}
+.ad-cmv{display:inline-flex;margin-left:auto;} .ad-pick .ad-cmv button{margin:0;} .ad-pick .ad-cmv button:disabled{opacity:.3;}
+.ad-collv{position:sticky;top:76px;} .ad-collv .ad-pv-h{display:flex;align-items:center;} .ad-collv-sw{display:inline-flex;gap:2px;margin-left:auto;padding:3px;border-radius:99px;background:#EEF0F5;} .ad-collv-sw button{border:0;background:none;border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;color:var(--tx2);} .ad-collv-sw button[data-on="1"]{background:#fff;color:var(--tx);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12);}
+.ad-collv-f{position:relative;overflow:hidden;height:min(660px,calc(100vh - 230px));min-height:420px;background:#fff;} .ad-collv-f iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff;}
+.ad-cfix{margin-right:8px;color:var(--rd);} .ad-csaved{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;}
+.ad-cfil{display:flex;gap:6px;flex-wrap:wrap;} .ad-cfil button{border:1px solid var(--ln);background:#fff;border-radius:99px;padding:6px 13px;font:inherit;font-size:13px;color:var(--tx2);} .ad-cfil button[data-on="1"]{background:var(--tx);border-color:var(--tx);color:#fff;}
+@media (max-width:700px){ .ad-cnote,.ad-ckind,.ad-cwho{grid-template-columns:minmax(0,1fr);} .ad-cnote{padding-left:12px;} .ad-collv{position:static;} }
 .ad-pick button:hover{color:var(--rd);}
 
 /* 절기 표 */
@@ -4590,266 +4602,209 @@ function HeroAdmin({ onBack, initEdit = null }) {
 
 /* ══════════ 컬렉션 기획전 ══════════ */
 /* 상태는 적어 두지 않고 공개 기간으로 정합니다(12/23) — 전에는 글자로 박혀 있어 공개일이 지나도 「예약」으로 남았습니다 */
-const collSt = (c) => (c.open && c.open > HERO_TODAY ? '예약' : c.close && c.close < HERO_TODAY ? '기간 끝남' : '공개중');
-const COLLS = [
-  { id: 'easter27', en: '2027 EASTER', ko: '이 산 위에', season: '부활절', n: 4,
-    open: '2026-11-01', close: '2027-04-30', view: 412, rev: 68000 },
-  { id: 'passion27', en: '2027 PASSION WEEK', ko: '갈보리로 가는 길', season: '부활절', n: 4,
-    open: '2026-11-01', close: '2027-03-27', view: 286, rev: 41000 },
-  { id: 'easy26', en: 'SMALL CHOIR', ko: '적은 인원으로', season: '일반예배', n: 3,
-    open: '2026-05-17', close: '', view: 1284, rev: 162000 },
-  { id: 'youth27', en: 'YOUNG CHOIR', ko: '청년부 특송', season: '일반예배', n: 3,
-    open: '2026-11-01', close: '', view: 402, rev: 54000 },
-  { id: 'xmas26', en: '2026 CHRISTMAS', ko: '밤의 노래', season: '성탄절', n: 3,
-    open: '2026-11-20', close: '2026-12-31', view: 318, rev: 47000 },
-];
-/* 소개 글 · 수록곡 — 고객 화면 컬렉션과 같은 값 (12/23. 전: 어느 컬렉션을 열어도 「이 산 위에」 내용이 나왔음) */
-const COLL_BODY = {
-  easter27: { lead: '사순절부터 부활주일까지, 절기의 흐름을 따라가는 구성입니다.', body: '사순절의 절제된 곡에서 부활주일의 환희로 이어지도록 순서를 잡았습니다.', tone: 'dawn', flow: true, codes: ['JA501024', 'JA502012', 'JA504002', 'JA052015'],
-    notes: {   /* 곡마다 부르는 때 · 고른 이유 — 고객 화면(shop.jsx COLLECTIONS.notes)과 같은 값 */
-      JA501024: { when: '종려주일 입례', why: '컬렉션의 문을 여는 곡입니다. 행진풍이라 입례에 어울리고, 3부라 남성 단원이 적어도 부르실 수 있습니다.' },
-      JA502012: { when: '사순절 · 성금요일', why: '행진이 지나간 자리에서 반주를 모두 내려놓습니다. 회중에게도 익숙한 찬송가 선율의 무반주 합창입니다.' },
-      JA504002: { when: '부활주일 새벽', why: '조용한 도입에서 할렐루야까지 점점 커지는 곡이라, 고난에서 부활로 넘어가는 자리에 놓았습니다.' },
-      JA052015: { when: '부활주일 아침', why: '독백처럼 시작해 모든 성부의 포르테로 끝납니다. 예배의 응답송으로, 컬렉션을 닫는 곡입니다.' },
-    } },
-  passion27: { lead: '종려주일부터 성금요일까지, 고난주간 한 주를 따라가는 곡입니다.', body: '종려주일 입례에서 시작해 겟세마네, 골고다, 성금요일 마지막 순서까지 이어지도록 골랐습니다. 갈보리 칸타타 전곡이 어려운 성가대는 이 네 곡만으로도 한 주를 채우실 수 있습니다.', tone: 'passion', flow: true, codes: ['JA503001', 'JA503003', 'JA509008', 'JA503006'], notes: { JA503001: { when: '종려주일 입례' }, JA503003: { when: '성목요일' }, JA509008: { when: '성금요일 전주' }, JA503006: { when: '성금요일 끝 순서' } } },
-  easy26: { lead: '단원이 열 명 안팎인 성가대를 위해 골랐습니다.', body: '3부 곡, 무반주 곡, 회중과 함께 부르는 곡을 하나씩 골랐습니다. 그 주일의 사정에 맞는 곡을 고르시면 됩니다.', tone: 'green', codes: ['JA501019', 'JA052011', 'JA501012'], notes: { JA501019: { when: '남성 단원이 적을 때' }, JA052011: { when: '반주자가 없을 때' }, JA501012: { when: '회중과 함께 부를 때' } } },
-  youth27: { lead: '익숙한 CCM 선율의 곡을 청년부 특송으로 묶었습니다.', body: '청년부가 맡는 순서마다 한 곡씩, 특송과 헌금 순서와 합창에 쓸 곡을 골랐습니다.', tone: 'night', codes: ['JA501012', 'JA509003', 'JA502007'], notes: { JA501012: { when: '회중과 함께 부를 때' }, JA509003: { when: '헌금 순서 · 묵상' }, JA502007: { when: '4부를 처음 시작할 때' } } },
-  xmas26: { lead: '성탄 전야부터 성탄 주일까지 부르는 곡입니다.', body: '', tone: 'night', codes: ['JA502003', 'JA052016', 'JA000004'] },
-};
-COLLS.forEach((c) => { Object.assign(c, COLL_BODY[c.id], { st: collSt(c), n: COLL_BODY[c.id].codes.length }); });
+const collSt = (c) => collState(c, HERO_TODAY);
+/* 원본은 src/collections-seed.mjs — 고객 화면과 같은 파일. 여기서 저장하면 같은 브라우저의 고객 화면에 바로 나옵니다(12/24) */
+const COLLS = collLoad(COLL_SEED).map((c) => ({ ...c, st: collSt(c), n: c.codes.length }));
 const COLL_TITLE = {"JA501024": "종려나무 가지 들고", "JA502012": "십자가 그 사랑", "JA052015": "살아나신 주", "JA504002": "새벽 빛 오던 날", "JA503001": "예루살렘에 들어가시니", "JA503003": "겟세마네의 기도", "JA509008": "골고다 언덕 위에", "JA503006": "다 이루었다", "JA501019": "나는 네 아버지라", "JA052011": "높은 곳에 계신 주께", "JA501012": "행복한 기쁨", "JA509003": "주 사랑 안에", "JA502007": "찬양의 하모니"};
 const songOf = (code) => { const x = SCORES.find((q) => q.code === code); return { t: x ? x.t : COLL_TITLE[code] || royTitle(code), b: x ? x.b || '낱곡' : (Object.entries(BOOK_CODE).find(([, v]) => code.startsWith(v[0])) || ['낱곡'])[0] }; };
 
+/* ── 컬렉션 (D-10) ──
+   12/24 오후 — 절기뿐 아니라 사람(편곡 · 작곡) · 주제 컬렉션도 같은 화면 틀로 만듭니다(인광님: 「신상우 편곡 컬렉션이라면 운영 페이지에서 구성이 가능한 거야?」).
+   고르는 종류는 물어보는 칸과 기본값만 바꾸고, 고객 화면은 하나입니다. 미리보기는 흉내가 아니라 고객 화면(sheet.html)을 그대로 띄웁니다 */
+const COLL_SONGS = () => {   /* 넣을 수 있는 악보 — 판매중인 것만. 관리자에서 방금 고친 상태 · 곡명이 앞섭니다 */
+  const own = new Map(SCORES.map((x) => [x.code, x]));
+  return [...SHOP_SONGS.map((p) => { const o = own.get(p.code); return { code: p.code, t: o ? o.t : p.title, b: p.book || '낱곡', who: peopleOf(p).map((x) => x.name), role: peopleOf(p).map((x) => `${x.role} ${x.name}`).join(', '), s: [].concat(p.season || []), st: o ? o.st : '판매중' }; }),
+    ...SCORES.filter((x) => !SHOP_SONGS.some((p) => p.code === x.code)).map((x) => ({ code: x.code, t: x.t, b: x.b || '낱곡', who: (RIGHTS[x.code] || []).map((r) => r.n), role: (RIGHTS[x.code] || []).map((r) => `${r.r} ${r.n}`).join(', '), s: x.season || [], st: x.st }))].filter((x) => x.st === '판매중');
+};
+const collHit = (x, q) => { const hay = [x.t, x.b, x.code, ...x.who, ...x.s].join(' ').replace(/\s+/g, '').toLowerCase(); return q.trim().toLowerCase().split(/\s+/).every((w) => hay.includes(w)); };
+
+/* 악보 찾아 넣기 — 악보가 수천 곡이어도 쓸 수 있게 고르기 목록(select) 대신 찾기로. 종류에 맞는 말이 미리 들어갑니다 */
+function CollFind({ start, picks, onAdd, onClose }) {
+  const [q, setQ] = useState(start || ''); const room = COLL_LIMIT.songs - picks.length;
+  const hits = COLL_SONGS().filter((x) => !q.trim() || collHit(x, q)); const left = hits.filter((x) => !picks.includes(x.code));
+  return (
+    <div className="ad-cfind">
+      <div className="ad-cfind-h"><input className="ad-in" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="곡명 · 사람 이름 · 곡집 · 절기 · 상품코드" aria-label="넣을 악보 찾기" />
+        <button className="ad-bt" onClick={onClose}>닫기</button></div>
+      <p>판매중 악보 {hits.length}곡{left.length > 1 && room > 0 && q.trim() ? <> · <button className="ad-bt ad-bt-sm" onClick={() => onAdd(left.slice(0, room).map((x) => x.code))}>{left.length > room ? `앞에서부터 ${room}곡 넣기` : `${left.length}곡 모두 넣기`}</button></> : null}{room <= 0 ? ` · ${COLL_LIMIT.songs}곡을 다 채웠습니다` : ''}</p>
+      <ul>{hits.slice(0, 30).map((x) => { const on = picks.includes(x.code); return (
+        <li key={x.code}><div><b>{x.t}</b><span>{x.b} · {x.role || '권리자 없음'} · {x.code}</span></div>
+          <button className="ad-bt ad-bt-sm" disabled={on || room <= 0} onClick={() => onAdd([x.code])}>{on ? '넣음' : '넣기'}</button></li>); })}</ul>
+      {hits.length > 30 && <p>앞의 30곡만 보입니다. 찾는 말을 더 적어 좁혀 주세요.</p>}
+      {!hits.length && <p>맞는 악보가 없습니다. 판매 중지했거나 작성중인 악보는 나오지 않습니다.</p>}
+    </div>
+  );
+}
+
+/* 실제 고객 화면 미리보기 — sheet.html?pv=1을 안에 띄우고, 적는 대로 값을 보냅니다 */
+function CollLive({ c }) {
+  const box = useRef(null); const fr = useRef(null); const now = useRef(c); now.current = c;
+  const [w, setW] = useState(390); const [bw, setBw] = useState(400); const ready = useRef(false);
+  const send = () => { try { fr.current.contentWindow.postMessage({ type: 'ja-pv', coll: now.current }, '*'); } catch (e) { /* 아직 안 열림 */ } };
+  useEffect(() => {
+    const m = (e) => { if (fr.current && e.source === fr.current.contentWindow && e.data && e.data.type === 'ja-pv-ready') { ready.current = true; send(); } };
+    const r = () => box.current && setBw(box.current.clientWidth); r();
+    window.addEventListener('message', m); window.addEventListener('resize', r); return () => { window.removeEventListener('message', m); window.removeEventListener('resize', r); };
+  }, []);
+  useEffect(() => { if (!ready.current) return undefined; const t = setTimeout(send, 150); return () => clearTimeout(t); }, [JSON.stringify(c)]);
+  const k = bw / w; const h = (box.current ? box.current.clientHeight : 640) / k;
+  return (
+    <div className="ad-pv ad-collv">
+      <div className="ad-pv-h"><b><Eye size={13} /> 실제 고객 화면</b>
+        <div className="ad-collv-sw">{[[390, '휴대폰'], [1440, 'PC']].map(([v, n]) => <button key={v} data-on={w === v ? '1' : '0'} onClick={() => setW(v)}>{n}</button>)}</div></div>
+      <div className="ad-collv-f" ref={box}><iframe ref={fr} title="컬렉션 고객 화면 미리보기" src="sheet.html?home=a&pv=1#/collection/__pv" style={{ width: w, height: h, transform: `scale(${k})` }} /></div>
+    </div>
+  );
+}
+const Cnt = ({ v, n }) => { const l = String(v || '').length; return l > n * 0.7 ? <i className="ad-cnt" data-over={l > n ? '1' : '0'}>{l} / {n}</i> : null; };
+/* 사진 — 긴 쪽 480px JPEG로 줄여 담습니다. 실서비스는 POST /uploads로 올립니다 */
+const photoIn = (f) => new Promise((ok, no) => { const u = URL.createObjectURL(f); const im = new Image(); im.onload = () => { const r = Math.min(1, 480 / Math.max(im.width, im.height)); const cv = document.createElement('canvas'); cv.width = Math.round(im.width * r); cv.height = Math.round(im.height * r); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); ok(cv.toDataURL('image/jpeg', 0.85)); }; im.onerror = no; im.src = u; });
+
 function CollAdmin() {
-  const [edit, setEdit] = useState(null);
-  const [d, setD] = useState({}); const [picks, setPicks] = useState([]);
-  const openColl = (id) => { const c = COLLS.find((x) => x.id === id) || { en: '', ko: '', season: '일반예배', tone: 'green', lead: '', body: '', open: ymd(adNow()), close: '', codes: [] }; setD({ ...c, notes: { ...(c.notes || {}) } }); setPicks([...c.codes]); setEdit(id); };
+  const [edit, setEdit] = useState(null); const [d, setD] = useState({}); const [picks, setPicks] = useState([]);
+  const [rows, setRows] = useState(() => [...COLLS]); const [fil, setFil] = useState(''); const [find, setFind] = useState(false); const [bad, setBad] = useState(null); const [del, setDel] = useState(false);
+  const keep = (next) => { COLLS.splice(0, COLLS.length, ...next); setRows([...COLLS]); return collStore(COLLS.map(({ st, n, ...x }) => x)); };
+  const dRow = useDragSort('colls', (fn) => keep(fn(COLLS))); const dPick = useDragSort('coll-picks', setPicks);
+  const set = (k, v) => { setBad(null); setD((p) => ({ ...p, [k]: v })); };
+  const who = (k, v) => { setBad(null); setD((p) => ({ ...p, person: { ...(p.person || {}), [k]: v } })); };
   const note = (code, k, v) => setD((p) => ({ ...p, notes: { ...p.notes, [code]: { ...((p.notes || {})[code] || {}), [k]: v } } }));
-  const saveColl = (hold) => {
-    const old = COLLS.find((x) => x.id === edit); const x = { ...d, notes: Object.fromEntries(picks.filter((k) => { const t = (d.notes || {})[k]; return t && (t.when || t.why); }).map((k) => [k, d.notes[k]])), codes: picks, n: picks.length, hold: !!hold, view: d.view || 0, rev: d.rev || 0 }; x.st = hold ? '작성중' : collSt(x);
-    if (old) Object.assign(old, x); else COLLS.unshift({ ...x, id: `c${Date.now()}` });
-    setEdit(null); adToast(hold ? '임시 저장했습니다 — 고객에게는 보이지 않습니다' : x.st === '공개중' ? '저장했습니다 — 지금 고객 화면에 나옵니다' : '저장했습니다');
+  const open = (c, id) => { setD({ ...c, person: { ...(c.person || {}) }, notes: { ...(c.notes || {}) } }); setPicks([...(c.codes || [])]); setBad(null); setDel(false); setFind(false); setEdit(id); };
+  const blank = (kind) => ({ kind, ko: '', head: '', en: '', season: kind === 'season' ? SEASON_DATA[0].n : '', person: kind === 'person' ? { name: '', role: '편곡', intro: '' } : {}, tone: COLL_KINDS[kind].tone, flow: COLL_KINDS[kind].flow, lead: '', body: '', open: ymd(adNow()), close: '', codes: [], notes: {} });
+  const K = COLL_KINDS[d.kind] || COLL_KINDS.theme;
+  /* 종류를 바꾸면 그 종류의 기본값(색 · 순서)을 넣되, 이미 적은 글과 악보는 그대로 둡니다 */
+  const toKind = (k) => { setBad(null); setD((p) => ({ ...p, kind: k, tone: COLL_KINDS[k].tone, flow: COLL_KINDS[k].flow, season: k === 'season' ? p.season || SEASON_DATA[0].n : p.season, person: k === 'person' ? { role: '편곡', ...(p.person || {}) } : p.person })); };
+  const out = () => ({ ...d, season: d.kind === 'season' ? d.season : '', person: d.kind === 'person' ? d.person : null, codes: picks, notes: Object.fromEntries(picks.filter((k) => { const t = (d.notes || {})[k]; return t && (t.label || t.why); }).map((k) => [k, d.notes[k]])) });
+  const save = (hold) => {
+    const x = { ...out(), hold: !!hold }; const err = collCheck(x, { draft: hold });
+    if (err) { setBad(err); adToast(err[1]); setTimeout(() => { const e = document.querySelector(`[data-f="${err[0]}"]`); if (e) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 30); return; }
+    const id = edit === 'new' ? `c${Date.now().toString(36)}` : edit; const row = { ...x, id, rev: d.rev || 0 }; row.st = collSt(row); row.n = picks.length;
+    const ok = keep(edit === 'new' ? [row, ...COLLS] : COLLS.map((c) => (c.id === id ? row : c))); setEdit(null);
+    adToast(!ok ? '이 브라우저에 저장하지 못했습니다 — 사진을 줄이거나 빼 주세요' : hold ? '임시 저장했습니다 — 고객에게는 보이지 않습니다' : row.st === '공개중' ? '저장했습니다 — 지금 고객 화면에 나옵니다' : `저장했습니다 — ${row.st}`);
   };
-  const [songAdd, setSongAdd] = useState(false);
-  const dPick = useDragSort('coll-picks', setPicks);
-  const set = (k, v) => setD((p) => ({ ...p, [k]: v }));
+  const names = [...new Set(COLL_SONGS().flatMap((x) => x.who))].sort((a, b) => a.localeCompare(b, 'ko'));
 
   if (!edit) {
+    const list = rows.filter((c) => !fil || c.st === fil); const kindOf = (c) => (c.kind === 'season' ? c.season : c.kind === 'person' ? `${(c.person || {}).name} ${(c.person || {}).role || ''}` : '');
     return (
       <>
         <AdNote page>
           <Sparkles size={14} />
-          <span>
-            <b>컬렉션은 곡집과 다른 묶음입니다.</b> 여러 곡집에서 절기에 맞는 곡만 골라
-            “2027 부활 — 이 산 위에”처럼 이름을 붙여 내놓는 기획전입니다.
-            매년 새 이름으로 다시 만들 수 있어 재방문 이유가 됩니다.
-          </span>
+          <span><b>컬렉션은 중앙아트가 고르고 이유를 붙여 건네는 악보 묶음입니다.</b> 절기, 편곡자 한 사람, 주제 어느 것으로도 만들 수 있고 고객 화면의 틀은 같습니다.
+            목록의 순서가 고객 화면 「컬렉션」 모음의 순서입니다. 앞의 두 개가 크게 보입니다.</span>
         </AdNote>
         <div className="ad-panel">
           <div className="ad-ph">
-            <div><b>컬렉션 {COLLS.length}개</b><span>공개 예정순</span></div>
-            <button className="ad-bt ad-bt-p" onClick={() => openColl('new')}>
-              <Plus size={13} /> 컬렉션 만들기
-            </button>
+            <div><b>컬렉션 {rows.length}개</b></div>
+            <div className="ad-cfil">{['', '공개중', '예약', '작성중', '기간 끝남'].map((x) => { const n = rows.filter((c) => !x || c.st === x).length; return x && !n ? null : <button key={x || 'all'} data-on={fil === x ? '1' : '0'} onClick={() => setFil(x)}>{x || '전체'} {n}</button>; })}</div>
+            <button className="ad-bt ad-bt-p" onClick={() => open(blank('season'), 'new')}><Plus size={13} /> 컬렉션 만들기</button>
           </div>
           <table className="ad-tbl">
-            <thead>
-              <tr><th style={{ width: 150 }}>영문명</th><th>제목</th>
-                <th className="c" style={{ width: 84 }}>절기</th>
-                <th className="c" style={{ width: 64 }}>곡수</th>
-                <th className="c" style={{ width: 170 }}>공개 기간</th>
-                <th className="c" style={{ width: 76 }}>상태</th>
-                <th className="r" style={{ width: 110 }}>매출</th>
-                <th className="c" style={{ width: 76 }}>관리</th></tr>
-            </thead>
+            <thead><tr><th style={{ width: 40 }} aria-label="순서" /><th>제목</th><th style={{ width: 170 }}>종류</th><th className="c" style={{ width: 64 }}>곡수</th><th className="c" style={{ width: 190 }}>공개 기간</th><th className="c" style={{ width: 84 }}>상태</th><th className="r" style={{ width: 100 }}>매출</th><th className="c" style={{ width: 190 }}>관리</th></tr></thead>
             <tbody>
-              {COLLS.map((c) => (
-                <tr key={c.id} {...rowGo(() => openColl(c.id), `${c.ko} 수정`)}>
-                  <td className="ad-code">{c.en}</td>
+              {list.map((c) => { const i = rows.indexOf(c); const g = dRow(i); return (
+                <tr key={c.id} {...rowGo(() => open(c, c.id), `${c.ko} 수정`)} {...g.row}>
+                  <td onClick={(e) => e.stopPropagation()}>{!fil && <span {...g.grip}><GripVertical size={14} /></span>}</td>
                   <td className="ad-tt">{c.ko}</td>
-                  <td className="c">{c.season}</td>
+                  <td>{COLL_KINDS[c.kind].short}{kindOf(c) ? ` · ${kindOf(c)}` : ''}</td>
                   <td className="c">{c.n}곡</td>
-                  <td className="c" style={{ fontSize: 11.5, color: 'var(--tx3)' }}>
-                    {c.open} ~ {c.close || '기한 없음'}
-                  </td>
+                  <td className="c" style={{ fontSize: 12, color: 'var(--tx3)' }}>{c.open} ~ {c.close || '계속'}</td>
                   <td className="c"><span className="ad-st" data-s={c.st}>{c.st}</span></td>
                   <td className="r" style={{ fontWeight: 600 }}>{c.rev ? won(c.rev) : '—'}</td>
-                  <td className="c">
-                    <button className="ad-bt ad-bt-sm" onClick={() => openColl(c.id)}>수정</button>
+                  <td className="c" onClick={(e) => e.stopPropagation()}>
+                    <button className="ad-bt ad-bt-sm" onClick={() => open(c, c.id)}>수정</button>{' '}
+                    <button className="ad-bt ad-bt-sm" title="내용과 악보를 그대로 가져와 새로 만듭니다" onClick={() => open({ ...c, ko: '', head: '', open: ymd(adNow()), close: '', rev: 0, hold: false }, 'new')}>복제</button>{' '}
+                    {c.st === '공개중' && <a className="ad-bt ad-bt-sm" href={`sheet.html?home=a#/collection/${c.id}`} target="_blank" rel="noopener noreferrer">보기</a>}
                   </td>
-                </tr>
-              ))}
+                </tr>); })}
             </tbody>
           </table>
         </div>
+        {collTouched() && <HintMore><span className="ad-csaved">시안에서는 이 브라우저에만 저장됩니다. 같은 브라우저로 악보몰을 열면 바꾼 내용이 보입니다.
+          <button className="ad-bt ad-bt-sm" onClick={() => { collReset(); COLLS.splice(0, COLLS.length, ...COLL_SEED.map((c) => ({ ...c, st: collSt(c), n: c.codes.length }))); setRows([...COLLS]); setFil(''); adToast('처음 시안 상태로 되돌렸습니다'); }}><RotateCcw size={12} /> 처음 상태로</button></span></HintMore>}
       </>
     );
   }
 
+  const F = ({ f, children }) => (bad && bad[0] === f ? <p className="ad-cfix">{bad[1]}</p> : null);
+  const start = d.kind === 'person' ? (d.person || {}).name : d.kind === 'season' ? d.season : '';
   return (
     <>
       <AdBack to={() => setEdit(null)} label="컬렉션">{d.ko || '새 컬렉션'}</AdBack>
-      <AdNote page>
-        <Calendar size={14} />
-        <span>
-          <b>공개 기간을 정해두면 그 기간에만 노출됩니다.</b> 미리 만들어 두고 날짜만 정해 두면
-          그날 저절로 열리고 닫힙니다.
-        </span>
-      </AdNote>
-
       <div className="ad-home">
         <div>
           <div className="ad-sect">
-            <div className="ad-sh"><i>1</i><b>컬렉션 정보</b></div>
-            <div className="ad-sb">
-              <div className="ad-row">
-                <span className="ad-lb">영문명<em>*</em><Tip>관리자 목록과 매거진형(B) 화면에 쓰입니다. 예: 2026 CHRISTMAS</Tip></span>
-                <div>
-                  <input className="ad-in" value={d.en} onChange={(e) => set('en', e.target.value)} />
-                </div>
-              </div>
-              <div className="ad-row">
-                <span className="ad-lb">제목<em>*</em><Tip>크게 보이는 이름입니다. 곡집 이름과 겹치지 않게 지어주세요.</Tip></span>
-                <div>
-                  <input className="ad-in" value={d.ko} onChange={(e) => set('ko', e.target.value)} />
-                </div>
-              </div>
-              <div className="ad-row">
-                <span className="ad-lb">절기</span>
-                <div className="ad-seg">
-                  {SEASONS.map((v) => (
-                    <button key={v} data-on={d.season === v ? '1' : '0'} onClick={() => set('season', v)}>{v}</button>
-                  ))}
-                </div>
-              </div>
-              <div className="ad-row">
-                <span className="ad-lb">배경 분위기<Tip>절기의 전례색을 따릅니다. 고객 화면의 컬렉션 머리와 카드 색이 이것으로 바뀝니다.</Tip></span>
-                <div className="ad-mood">
-                  {COLL_TONES.map(([k, n, sub]) => (
-                    <button key={k} data-on={d.tone === k ? '1' : '0'} onClick={() => set('tone', k)}>
-                      <i data-tone={k} /><b>{n}</b><span>{sub}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="ad-row">
-                <span className="ad-lb">공개 기간</span>
-                <div className="ad-2">
-                  <input className="ad-in" type="date" value={d.open}
-                    onChange={(e) => set('open', e.target.value)} />
-                  <input className="ad-in" type="date" value={d.close}
-                    onChange={(e) => set('close', e.target.value)} />
-                </div>
-              </div>
-            </div>
+            <div className="ad-sh"><b>어떤 컬렉션인가요</b></div>
+            <div className="ad-sb"><div className="ad-ckind" data-f="kind">{Object.entries(COLL_KINDS).map(([k, v]) => <button key={k} data-on={d.kind === k ? '1' : '0'} aria-pressed={d.kind === k} onClick={() => toKind(k)}><b>{v.n}</b><span>{v.d}</span></button>)}</div></div>
           </div>
 
           <div className="ad-sect">
-            <div className="ad-sh"><i>2</i><b>소개 문구</b></div>
+            <div className="ad-sh"><b>제목과 소개</b></div>
             <div className="ad-sb">
-              <div className="ad-row">
-                <span className="ad-lb">한 줄 소개<Tip>상단 큰 제목 아래에 표시됩니다.</Tip></span>
-                <div>
-                  <textarea className="ad-in" rows={2} value={d.lead}
-                    onChange={(e) => set('lead', e.target.value)} />
-                </div>
-              </div>
-              <div className="ad-row">
-                <span className="ad-lb">고른 이유<Tip><b>이 부분이 컬렉션의 핵심입니다.</b> 왜 이 곡들을 함께 묶었는지 적어주세요.
-                    단순 나열과 기획전을 가르는 차이입니다.</Tip></span>
-                <div>
-                  <textarea className="ad-in" rows={3} value={d.body}
-                    onChange={(e) => set('body', e.target.value)} />
-                </div>
-              </div>
+              {d.kind === 'season' && (
+                <div className="ad-row" data-f="season"><span className="ad-lb">절기<em>*</em><Tip>분류 관리의 절기입니다. 절기 날짜가 있으면 고객 화면에 「부활절까지 N일」이 나오고, 날짜가 지나면 컬렉션도 내려갑니다.</Tip></span>
+                  <div className="ad-seg">{SEASON_DATA.map((x) => <button key={x.n} data-on={d.season === x.n ? '1' : '0'} onClick={() => set('season', x.n)}>{x.n}</button>)}</div></div>)}
+              {d.kind === 'person' && (<>
+                <div className="ad-row" data-f="person"><span className="ad-lb">이름<em>*</em><Tip>악보에 등록된 권리자 이름과 같게 적으면 「악보 전체 보기」로 이어집니다.</Tip></span>
+                  <div><div className="ad-cwho"><input className="ad-in" list="coll-names" value={(d.person || {}).name || ''} onChange={(e) => who('name', e.target.value)} placeholder="예: 신상우" /><datalist id="coll-names">{names.map((n) => <option key={n} value={n} />)}</datalist>
+                    <div className="ad-seg">{COLL_ROLES.map((r) => <button key={r} data-on={(d.person || {}).role === r ? '1' : '0'} onClick={() => who('role', r)}>{r}</button>)}</div></div><F f="person" /></div></div>
+                <div className="ad-row"><span className="ad-lb">사람 소개<Tip>선택. 약력은 본인에게 확인한 내용만 적어 주세요. 비우면 자리째 빠집니다.</Tip></span>
+                  <div><textarea className="ad-in" rows={2} value={(d.person || {}).intro || ''} onChange={(e) => who('intro', e.target.value)} /><Cnt v={(d.person || {}).intro} n={COLL_LIMIT.intro} /></div></div>
+                <div className="ad-row"><span className="ad-lb">사진<Tip>선택. 본인이 쓰도록 허락한 사진만 올려 주세요. 없어도 화면이 비어 보이지 않습니다.</Tip></span>
+                  <div className="ad-cphoto">{(d.person || {}).photo && <img src={d.person.photo} alt="" />}
+                    <label className="ad-bt"><Upload size={13} /> {(d.person || {}).photo ? '바꾸기' : '사진 올리기'}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { const f = e.target.files[0]; if (f) photoIn(f).then((u) => who('photo', u)).catch(() => adToast('이 사진은 열 수 없습니다')); e.target.value = ''; }} /></label>
+                    {(d.person || {}).photo && <button className="ad-bt" onClick={() => who('photo', '')}>빼기</button>}</div></div>
+              </>)}
+              <div className="ad-row" data-f="ko"><span className="ad-lb">제목<em>*</em><Tip>가장 크게 보이는 이름입니다. 곡집 이름과 겹치지 않게 지어 주세요.</Tip></span>
+                <div><input className="ad-in" value={d.ko} placeholder={K.ko} onChange={(e) => set('ko', e.target.value)} /><Cnt v={d.ko} n={COLL_LIMIT.ko} /><F f="ko" /></div></div>
+              <div className="ad-row" data-f="lead"><span className="ad-lb">한 줄 소개</span>
+                <div><textarea className="ad-in" rows={2} value={d.lead} placeholder={K.lead} onChange={(e) => set('lead', e.target.value)} /><Cnt v={d.lead} n={COLL_LIMIT.lead} /><F f="lead" /></div></div>
+              <div className="ad-row" data-f="body"><span className="ad-lb">묶은 이유<Tip>왜 이 곡들을 함께 골랐는지 적어 주세요. 고객 화면에서 두 번째로 크게 보입니다. 비우면 바로 악보가 나옵니다.</Tip></span>
+                <div><textarea className="ad-in" rows={3} value={d.body} onChange={(e) => set('body', e.target.value)} /><Cnt v={d.body} n={COLL_LIMIT.body} /><F f="body" /></div></div>
+              <div className="ad-row" data-f="tone"><span className="ad-lb">색<Tip>머리와 카드 색입니다. 아래 작은 글씨는 어울리는 절기이고, 다른 컬렉션에도 자유롭게 쓰실 수 있습니다.</Tip></span>
+                <div className="ad-mood">{COLL_TONES.map(([k, n, x]) => <button key={k} data-on={d.tone === k ? '1' : '0'} onClick={() => set('tone', k)}><i data-tone={k} /><b>{n}</b>{d.kind === 'season' && <span>{x}</span>}</button>)}</div></div>
+              <div className="ad-row" data-f="close"><span className="ad-lb">공개 기간<Tip>그 기간에만 보입니다. 끝나는 날을 비우면 계속 보입니다.</Tip></span>
+                <div><div className="ad-2"><input className="ad-in" type="date" aria-label="시작하는 날" value={d.open} onChange={(e) => set('open', e.target.value)} /><input className="ad-in" type="date" aria-label="끝나는 날" value={d.close} onChange={(e) => set('close', e.target.value)} /></div><F f="close" /></div></div>
+              <div className="ad-row" data-f="head"><span className="ad-lb">제목 윗줄<Tip>비우면 「{d.kind === 'person' ? '신상우 편곡 6곡' : '중앙아트가 고른 6곡'}」처럼 저절로 만들어집니다. 곡 수를 직접 적으면 나중에 어긋날 수 있습니다.</Tip></span>
+                <div><input className="ad-in" value={d.head || ''} placeholder="비우면 자동" onChange={(e) => set('head', e.target.value)} /><Cnt v={d.head} n={COLL_LIMIT.head} /><F f="head" /></div></div>
             </div>
           </div>
 
-          <div className="ad-sect">
-            <div className="ad-sh"><i>3</i><b>수록 악보</b><span>{picks.length}곡</span></div>
-            <div className="ad-sb">
-              {/* 순서가 있는 묶음 — 고객 화면에서 곡과 곡을 선으로 잇습니다(12/24) */}
-              <label className="ad-ck ad-flow"><input type="checkbox" checked={!!d.flow} onChange={(e) => set('flow', e.target.checked)} />
-                <span>부르는 순서가 있는 컬렉션 <Tip>켜면 고객 화면에서 곡을 위에서 아래로 선으로 잇습니다. 고난주간처럼 순서대로 부르는 묶음에 켜고, 사정에 맞게 한 곡을 고르는 묶음에는 끄세요.</Tip></span></label>
+          <div className="ad-sect" data-f="codes">
+            <div className="ad-sh"><b>악보와 고른 이유</b><span>{picks.length} / {COLL_LIMIT.songs}곡</span></div>
+            <div className="ad-sb"><F f="codes" /><F f="notes" />
+              {picks.length > 1 && <label className="ad-ck ad-flow"><input type="checkbox" checked={!!d.flow} onChange={(e) => set('flow', e.target.checked)} />
+                <span>부르는 순서가 있는 컬렉션 <Tip>켜면 고객 화면에서 곡을 위에서 아래로 선으로 잇습니다. 순서대로 부르는 묶음에만 켜세요.</Tip></span></label>}
               <div className="ad-picks">
                 {picks.map((c, pi) => {
-                  const sc = songOf(c); const nt = (d.notes || {})[c] || {};
+                  const sc = COLL_SONGS().find((x) => x.code === c); const nt = (d.notes || {})[c] || {}; const g = dPick(pi); const mv = (to) => setPicks((p) => { const n = [...p]; const [x] = n.splice(pi, 1); n.splice(to, 0, x); return n; });
                   return (
-                    <div className="ad-cpick" key={c} {...dPick(pi).row}>
-                      <div className="ad-pick">
-                        <span {...dPick(pi).grip}><GripVertical size={14} /></span>
-                        <b>{sc.t}</b>
-                        <span>{sc.b}</span>
-                        <button onClick={() => setPicks((p) => p.filter((x) => x !== c))}
-                          aria-label={`${sc.t} 빼기`}><X size={13} /></button>
-                      </div>
+                    <div className="ad-cpick" key={c} {...g.row}>
+                      <div className="ad-pick"><span {...g.grip}><GripVertical size={14} /></span><b>{sc ? sc.t : songOf(c).t}</b><span>{sc ? sc.b : '판매중이 아니라 고객에게 보이지 않습니다'}</span>
+                        <span className="ad-cmv"><button disabled={!pi} aria-label="위로" onClick={() => mv(pi - 1)}><ChevronUp size={14} /></button><button disabled={pi === picks.length - 1} aria-label="아래로" onClick={() => mv(pi + 1)}><ChevronDown size={14} /></button>
+                          <button onClick={() => setPicks((p) => p.filter((x) => x !== c))} aria-label={`${sc ? sc.t : c} 빼기`}><X size={13} /></button></span></div>
                       <div className="ad-cnote">
-                        <label><span>부르는 때</span><input className="ad-in" maxLength={20} value={nt.when || ''} placeholder="예: 종려주일 입례" onChange={(e) => note(c, 'when', e.target.value)} /></label>
-                        <label><span>고른 이유</span><textarea className="ad-in" rows={2} maxLength={120} value={nt.why || ''} placeholder="비우면 악보의 소개 글이 나옵니다" onChange={(e) => note(c, 'why', e.target.value)} /></label>
+                        <label><span>{K.label}</span><input className="ad-in" maxLength={COLL_LIMIT.label} value={nt.label || ''} placeholder={K.labelEx} onChange={(e) => note(c, 'label', e.target.value)} /></label>
+                        <label><span>고른 이유</span><textarea className="ad-in" rows={2} maxLength={COLL_LIMIT.why} value={nt.why || ''} placeholder="비우면 악보의 소개 글이 나옵니다" onChange={(e) => note(c, 'why', e.target.value)} /></label>
                       </div>
-                    </div>
-                  );
+                    </div>);
                 })}
               </div>
-              {picks.length >= 12 ? <p className="ad-cfull">한 컬렉션에는 12곡까지 담을 수 있습니다.</p> : songAdd ? (
-                <div className="ad-addpick">
-                  <select className="ad-in" defaultValue="" onChange={(e) => { if (e.target.value) { setPicks((p) => [...p, e.target.value]); setSongAdd(false); adToast('악보를 추가했습니다'); } }}>
-                    <option value="">추가할 악보를 고르세요</option>
-                    {SCORES.filter((x) => !picks.includes(x.code)).map((x) => <option key={x.code} value={x.code}>{x.t} · {x.b || '낱곡'}</option>)}
-                  </select>
-                  <button className="ad-bt" onClick={() => setSongAdd(false)}>취소</button>
-                </div>
-              ) : (
-                <button className="ad-add" style={{ marginTop: 8 }} onClick={() => setSongAdd(true)}>
-                  <Plus size={13} /> 악보 추가
-                </button>
-              )}
-              <HintMore>
-                순서를 끌어 옮기실 수 있습니다. 예배 순서대로 배열하시면 지휘자가 이해하기 쉽습니다.
-              </HintMore>
+              {find ? <CollFind key={start} start={start} picks={picks} onAdd={(cs) => { setBad(null); setPicks((p) => [...p, ...cs.filter((x) => !p.includes(x))].slice(0, COLL_LIMIT.songs)); }} onClose={() => setFind(false)} />
+                : picks.length < COLL_LIMIT.songs ? <button className="ad-add" style={{ marginTop: 8 }} onClick={() => setFind(true)}><Plus size={13} /> {d.kind === 'person' && start ? `${start} 악보 찾아 넣기` : '악보 찾아 넣기'}</button> : <p className="ad-cfull">한 컬렉션에는 {COLL_LIMIT.songs}곡까지 담을 수 있습니다.</p>}
+              {picks.length > 0 && <HintMore>{K.label}{K.label === '묶음' ? '이' : '가'} 같은 곡이 이어져 있으면 고객 화면에서 한 묶음으로 보입니다.</HintMore>}
             </div>
           </div>
+          {edit !== 'new' && <p>{del ? <><b className="ad-cfix">지우면 되돌릴 수 없습니다. 잠시 숨기려면 임시 저장을 쓰세요.</b><button className="ad-bt" onClick={() => { keep(COLLS.filter((c) => c.id !== edit)); setEdit(null); adToast('컬렉션을 지웠습니다 — 악보는 그대로입니다'); }}>지웁니다</button> <button className="ad-bt" onClick={() => setDel(false)}>그대로 두기</button></> : <button className="ad-bt" onClick={() => setDel(true)}><Trash2 size={13} /> 컬렉션 지우기</button>}</p>}
         </div>
-
-        <div className="ad-pv">
-          <div className="ad-pv-h">
-            <b><Eye size={13} /> 고객 화면 미리보기</b>
-            <span>입력하는 대로 반영됩니다</span>
-          </div>
-          <div className="ad-pv-frame">
-            <div className="ad-pv-bar"><i /><i /><i /><span>sheet.joongangart.co.kr</span></div>
-            <div className="ad-pv-body">
-              <div className="ad-collpv" data-tone={d.tone}>
-                <em>중앙아트가 고른 {d.season} {picks.length}곡</em>
-                <b>{d.ko || '제목을 입력하세요'}</b>
-              </div>
-              <p style={{ fontSize: 12, color: 'var(--tx2)', lineHeight: 1.9, margin: '14px 0' }}>
-                {d.lead || '한 줄 소개를 입력하시면 여기에 표시됩니다.'}
-              </p>
-              <div className="ad-mini">
-                <b>고른 이유</b>
-                <span>{d.body || '고른 이유를 입력해 주세요.'}</span>
-              </div>
-              <ol className="ad-cprev" data-flow={d.flow ? '1' : '0'}>
-                {picks.map((c) => { const nt = (d.notes || {})[c] || {}; return <li key={c}>{nt.when && <em>{nt.when}</em>}<b>{songOf(c).t}</b>{nt.why && <span>{nt.why}</span>}</li>; })}
-              </ol>
-            </div>
-          </div>
-        </div>
+        <CollLive c={out()} />
       </div>
 
       <div className="ad-save">
-        <div className="ad-save-l">
-          <AlertCircle size={14} />
-          {d.open > HERO_TODAY ? `${d.open}부터 공개됩니다` : '저장하면 바로 공개됩니다'}
-        </div>
+        <div className="ad-save-l"><AlertCircle size={14} />{d.close && d.close < HERO_TODAY ? '끝나는 날이 지나 고객에게 보이지 않습니다' : d.open > HERO_TODAY ? `${d.open}부터 공개됩니다` : '저장하면 바로 공개됩니다'}</div>
         <div className="ad-save-r">
           <button className="ad-bt" onClick={() => setEdit(null)}>목록으로</button>
-          <button className="ad-bt" disabled={!d.ko} onClick={() => saveColl(true)}>임시 저장</button>
-          <button className="ad-bt ad-bt-p" disabled={!d.ko || picks.length === 0} onClick={() => saveColl(false)}>
-            <Check size={13} /> 저장
-          </button>
+          <button className="ad-bt" onClick={() => save(true)}>임시 저장</button>
+          <button className="ad-bt ad-bt-p" onClick={() => save(false)}><Check size={13} /> 저장</button>
         </div>
       </div>
     </>
@@ -5121,7 +5076,7 @@ const MENU_DATA = {
     { id: 'g-piano', label: '피아노', to: { type: 'category', key: '피아노' }, snb: [
       { id: 'n-acc', label: '예배 반주곡', to: { type: 'match', field: 'book', q: '반주' } },
     ] },
-    { id: 'g-coll', label: '컬렉션', to: { type: 'collection', key: 'xmas26' } },
+    { id: 'g-coll', label: '컬렉션', to: { type: 'collection', key: '' } },
     { id: 'g-xmas', label: '성탄 준비', to: { type: 'season', key: '성탄절' },
       from: '2026-09-01', until: '2026-12-25', hidden: true },
     { id: 'g-guide', label: '이용안내', to: { type: 'page', key: 'guide' }, lock: 'end' },
@@ -5218,7 +5173,7 @@ function MenuAdmin() {
   const target = (g) => {
     const t = g.to;
     if (t.type === 'url') return t.url;
-    if (t.type === 'collection') { const c = COLLS.find((x) => x.id === t.key); return c ? c.ko : t.key; }
+    if (t.type === 'collection') { const c = COLLS.find((x) => x.id === t.key); return c ? c.ko : t.key || '컬렉션 전체'; }
     if (t.type === 'page') { const pg = MENU_PAGES.find(([k]) => k === t.key); return pg ? pg[1] : t.key; }
     if (t.type === 'mega') return '분류 관리의 분류 트리를 펼칩니다';
     return t.key;
@@ -5309,7 +5264,7 @@ function MenuAdmin() {
                               <div className="ad-mn-to">
                                 <select className="ad-in" value={g.to.type} onChange={(e) => {
                                   const tp = e.target.value;
-                                  const first = { category: CAT_DATA[0].n, season: SEASON_DATA[0].n, collection: COLLS[0].id,
+                                  const first = { category: CAT_DATA[0].n, season: SEASON_DATA[0].n, collection: '',
                                     book: BOOK_DATA[0].n, page: MENU_PAGES[0][0] }[tp];
                                   upG(g.id, { to: tp === 'url' ? { type: 'url', url: 'https://' } : { type: tp, key: first },
                                     snb: tp === 'category' ? (g.snb || []) : [] });
@@ -5325,7 +5280,7 @@ function MenuAdmin() {
                                   <select className="ad-in" value={g.to.key} onChange={(e) => upTo(g.id, { key: e.target.value })}>
                                     {g.to.type === 'category' && CAT_DATA.map((c) => <option key={c.n} value={c.n}>{c.n}{c.on ? '' : ' (꺼짐)'}</option>)}
                                     {g.to.type === 'season' && SEASON_DATA.map((c) => <option key={c.n} value={c.n}>{c.n}</option>)}
-                                    {g.to.type === 'collection' && COLLS.map((c) => <option key={c.id} value={c.id}>{c.ko} · {c.st}</option>)}
+                                    {g.to.type === 'collection' && [<option key="all" value="">컬렉션 전체(모음)</option>].concat(COLLS.map((c) => <option key={c.id} value={c.id}>{c.ko} · {c.st}</option>))}
                                     {g.to.type === 'book' && BOOK_DATA.map((c) => <option key={c.n} value={c.n}>{c.n}</option>)}
                                     {g.to.type === 'page' && MENU_PAGES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
                                   </select>

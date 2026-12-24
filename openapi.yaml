@@ -20,6 +20,7 @@ tags:
 - name: 관리자 · 현황
 - name: 관리자 · 악보
 - name: 관리자 · 곡집
+- name: 관리자 · 컬렉션
 - name: 관리자 · 주문
 - name: 관리자 · 저작권료
 - name: 관리자 · 권리자
@@ -410,7 +411,7 @@ paths:
   /api/v1/collections:
     get:
       summary: 지금 볼 수 있는 컬렉션 목록
-      description: 공개 기간(한국 날짜) 안의 컬렉션만, 관리자가 정한 순서로. 「다른 컬렉션」과 메뉴에 씁니다
+      description: 공개 기간(한국 날짜) 안이고 판매중인 곡이 하나라도 있는 컬렉션만, 관리자가 정한 순서로. 「컬렉션」 모음 · 「다른 컬렉션」에 씁니다
       tags:
       - 고객 · 둘러보기
       responses:
@@ -426,11 +427,18 @@ paths:
                     items:
                       $ref: '#/components/schemas/Collection'
       security: []
+      parameters:
+      - name: kind
+        in: query
+        description: season(절기) · person(사람) · theme(주제)
+        schema:
+          type: string
+          enum: [season, person, theme]
       x-screen: A-06
   /api/v1/collections/{id}:
     get:
       summary: 컬렉션
-      description: 공개 전 · 기간 끝 · 임시 저장 컬렉션은 404. 판매 중지한 곡은 빠집니다
+      description: 공개 전 · 기간 끝 · 임시 저장 · 판매중인 곡이 없는 컬렉션은 404. 판매 중지한 곡은 빠집니다
       tags:
       - 고객 · 둘러보기
       responses:
@@ -442,39 +450,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    allOf:
-                    - $ref: '#/components/schemas/Collection'
-                    - type: object
-                      properties:
-                        body:
-                          type: string
-                          description: 고른 이유 (300자)
-                        scores:
-                          type: array
-                          description: 관리자가 정한 순서
-                          items:
-                            type: object
-                            properties:
-                              code:
-                                type: string
-                              title:
-                                type: string
-                              arr:
-                                type: string
-                              price:
-                                type: integer
-                              minCopies:
-                                type: integer
-                              when:
-                                type: string
-                                nullable: true
-                                maxLength: 20
-                                description: 부르는 때. 없으면 화면에서 그 줄을 뺍니다
-                              why:
-                                type: string
-                                nullable: true
-                                maxLength: 120
-                                description: 이 곡을 고른 이유. 없으면 악보의 소개 글을 보여줍니다
+                    $ref: '#/components/schemas/CollectionFull'
         '404':
           $ref: '#/components/responses/E404'
       security: []
@@ -482,7 +458,31 @@ paths:
       - name: id
         in: path
         required: true
-        description: ''
+        description: 컬렉션 id
+        schema:
+          type: string
+      x-screen: A-06
+  /api/v1/collections/{id}/photo:
+    get:
+      summary: 사람 컬렉션의 사진
+      tags:
+      - 고객 · 둘러보기
+      responses:
+        '200':
+          description: JPG 또는 PNG
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/E404'
+      security: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: 컬렉션 id
         schema:
           type: string
       x-screen: A-06
@@ -2769,7 +2769,6 @@ paths:
                         - home
                         - menu
                         - banners
-                        - collections
                       draft: {}
                       published: {}
                       version:
@@ -2790,11 +2789,11 @@ paths:
         name: key
         in: path
         required: true
-        description: home · menu · banners · collections
+        description: home · menu · banners · guide · policies (컬렉션은 /collections)
         schema:
           type: string
       x-policy: H-04 N-01
-      x-screen: D-13 D-06 D-03 D-10
+      x-screen: D-13 D-06 D-03
     put:
       summary: 작성 중인 판 저장
       tags:
@@ -3166,6 +3165,176 @@ paths:
                   items:
                     type: integer
       x-screen: D-11
+  /api/admin/v1/collections:
+    get:
+      summary: 컬렉션 목록
+      description: 순서는 고객 화면과 같음. status는 공개 기간과 오늘(한국 날짜)로 셈. visible은 판매중인 곡 수(0이면 고객에게 안 보임)
+      tags:
+      - 관리자 · 컬렉션
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CollectionRow'
+      security:
+      - admin: []
+      x-screen: D-10
+    post:
+      summary: 컬렉션 만들기
+      description: 새로 만든 것이 목록 맨 앞에 놓입니다. hold가 true면 악보가 없어도 임시 저장됩니다
+      tags:
+      - 관리자 · 컬렉션
+      responses:
+        '201':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CollectionAdmin'
+        '400':
+          $ref: '#/components/responses/E400'
+      security:
+      - admin: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionIn'
+      x-screen: D-10
+  /api/admin/v1/collections/order:
+    put:
+      summary: 컬렉션 순서
+      description: 모든 컬렉션의 id를 한 번씩 보냅니다
+      tags:
+      - 관리자 · 컬렉션
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      ids:
+                        type: array
+                        items:
+                          type: string
+        '400':
+          $ref: '#/components/responses/E400'
+      security:
+      - admin: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ids
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: string
+      x-screen: D-10
+  /api/admin/v1/collections/{id}:
+    get:
+      summary: 컬렉션 하나
+      tags:
+      - 관리자 · 컬렉션
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CollectionAdmin'
+        '404':
+          $ref: '#/components/responses/E404'
+      security:
+      - admin: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: 컬렉션 id
+        schema:
+          type: string
+      x-screen: D-10
+    put:
+      summary: 컬렉션 고치기
+      description: 읽을 때 받은 version을 함께 보냅니다. 그 사이 다른 사람이 고쳤으면 409 STALE. 저장하면 공개 중인 화면에 바로 반영됩니다
+      tags:
+      - 관리자 · 컬렉션
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CollectionAdmin'
+        '400':
+          $ref: '#/components/responses/E400'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+      security:
+      - admin: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: 컬렉션 id
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionIn'
+      x-screen: D-10
+    delete:
+      summary: 컬렉션 지우기
+      description: 악보는 지우지 않습니다. 지운 내용은 변경 기록(audit_log)에 남습니다
+      tags:
+      - 관리자 · 컬렉션
+      responses:
+        '204':
+          description: 지움
+        '404':
+          $ref: '#/components/responses/E404'
+      security:
+      - admin: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: 컬렉션 id
+        schema:
+          type: string
+      x-screen: D-10
   /api/admin/v1/books:
     get:
       summary: 곡집 목록
@@ -4017,33 +4186,238 @@ components:
       properties:
         id:
           type: string
-        en:
+        kind:
           type: string
+          enum: [season, person, theme]
+          description: 절기 · 사람 · 주제. 화면 틀은 같고 묻는 칸과 기본값만 다름
         ko:
           type: string
+          maxLength: 20
+          description: 제목
+        head:
+          type: string
+          nullable: true
+          maxLength: 30
+          description: 제목 윗줄. 고객 API는 비어 있으면 만들어서 보냄
+        en:
+          type: string
+          nullable: true
+          description: 매거진형(B)에서만 쓰는 영문명
         season:
           type: string
+          nullable: true
         tone:
           type: string
-          enum: [dawn, passion, green, night, advent, christmas, harvest, plain]
+          enum: [dawn, passion, advent, christmas, night, harvest, green, plain]
         lead:
           type: string
+          nullable: true
+          maxLength: 60
         flow:
           type: boolean
-          description: 부르는 순서가 있는 컬렉션. 화면에서 곡을 선으로 잇습니다
+          description: 부르는 순서가 있는 묶음. 화면에서 곡을 선으로 이음
         open:
           type: string
           format: date
         close:
           type: string
+          format: date
+          nullable: true
           description: 비면 계속 공개
-        codes:
+        person:
+          type: object
+          nullable: true
+          description: kind가 person일 때
+          properties:
+            name:
+              type: string
+              maxLength: 20
+            role:
+              type: string
+              enum: [편곡, 작곡, 작사]
+            intro:
+              type: string
+              nullable: true
+              maxLength: 200
+            hasPhoto:
+              type: boolean
+        n:
+          type: integer
+          description: 판매중인 곡 수
+        top:
+          type: array
+          description: 카드에 그릴 앞 세 곡
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+              title:
+                type: string
+    CollectionFull:
+      allOf:
+      - $ref: '#/components/schemas/Collection'
+      - type: object
+        properties:
+          body:
+            type: string
+            nullable: true
+            maxLength: 300
+            description: 묶은 이유
+          personTotal:
+            type: integer
+            nullable: true
+            description: 그 사람의 판매중 악보 수(「악보 전체 N곡 보기」)
+          scores:
+            type: array
+            description: 관리자가 정한 순서. 곡 카드 칸(arr · voice · acc · level · price · minCopies · intro · durationSec · hasAudio)을 함께 보냄
+            items:
+              type: object
+              properties:
+                code:
+                  type: string
+                title:
+                  type: string
+                label:
+                  type: string
+                  nullable: true
+                  maxLength: 20
+                  description: 곡 앞 제목(부르는 때 · 묶음 · 이럴 때). 앞 곡과 같으면 한 묶음으로 보임
+                why:
+                  type: string
+                  nullable: true
+                  maxLength: 120
+                  description: 이 곡을 고른 이유. 없으면 악보 소개 글(intro)을 보여 줌
+    CollectionRow:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        ko:
+          type: string
+        season:
+          type: string
+        person:
+          type: string
+        open:
+          type: string
+        close:
+          type: string
+        status:
+          type: string
+        n:
+          type: integer
+        visible:
+          type: integer
+    CollectionAdmin:
+      allOf:
+      - $ref: '#/components/schemas/CollectionFull'
+      - type: object
+        properties:
+          hold:
+            type: boolean
+          status:
+            type: string
+            enum: [공개중, 예약, 작성중, 기간 끝남]
+          version:
+            type: integer
+          visible:
+            type: integer
+    CollectionIn:
+      type: object
+      required:
+      - kind
+      - ko
+      properties:
+        version:
+          type: integer
+          description: 고칠 때만. 읽을 때 받은 값
+        kind:
+          type: string
+          enum: [season, person, theme]
+          description: 절기 · 사람 · 주제. 화면 틀은 같고 묻는 칸과 기본값만 다름
+        ko:
+          type: string
+          maxLength: 20
+          description: 제목
+        head:
+          type: string
+          nullable: true
+          maxLength: 30
+          description: 제목 윗줄. 고객 API는 비어 있으면 만들어서 보냄
+        en:
+          type: string
+          nullable: true
+          description: 매거진형(B)에서만 쓰는 영문명
+        season:
+          type: string
+          nullable: true
+        tone:
+          type: string
+          enum: [dawn, passion, advent, christmas, night, harvest, green, plain]
+        lead:
+          type: string
+          nullable: true
+          maxLength: 60
+        flow:
+          type: boolean
+          description: 부르는 순서가 있는 묶음. 화면에서 곡을 선으로 이음
+        open:
+          type: string
+          format: date
+        close:
+          type: string
+          format: date
+          nullable: true
+          description: 비면 계속 공개
+        person:
+          type: object
+          nullable: true
+          description: kind가 person일 때
+          properties:
+            name:
+              type: string
+              maxLength: 20
+            role:
+              type: string
+              enum: [편곡, 작곡, 작사]
+            intro:
+              type: string
+              nullable: true
+              maxLength: 200
+            photoUploadId:
+              type: string
+              nullable: true
+              description: POST /uploads로 올린 사진(JPG · PNG, 2MB까지). null을 보내면 사진을 뺌
+        body:
+          type: string
+          nullable: true
+          maxLength: 300
+        hold:
+          type: boolean
+          description: true면 임시 저장(고객에게 안 보임)
+        scores:
           type: array
           maxItems: 12
           items:
-            type: string
-        n:
-          type: integer
+            type: object
+            properties:
+              code:
+                type: string
+              title:
+                type: string
+              label:
+                type: string
+                nullable: true
+                maxLength: 20
+                description: 곡 앞 제목(부르는 때 · 묶음 · 이럴 때). 앞 곡과 같으면 한 묶음으로 보임
+              why:
+                type: string
+                nullable: true
+                maxLength: 120
+                description: 이 곡을 고른 이유. 없으면 악보 소개 글(intro)을 보여 줌
     ValueCount:
       type: object
       properties:

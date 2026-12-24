@@ -359,18 +359,36 @@ test('미리보기 — 공개 면만 그림으로, 원본 PDF는 내려주지 �
   const img = await client().get(r.json.data.pages[0].url); assert.equal(img.headers.get('content-type'), 'image/png'); assert.equal(img.bytes.subarray(1, 4).toString(), 'PNG');
 });
 
-test('컬렉션 — 부르는 때 · 고른 이유가 곡에 붙어 나가고, 공개 기간 밖은 안 보인다 · 12곡 · 글자 수 (A-06 · D-10)', async () => {
-  const m = await admin('manager'); const put = (draft) => m.put('/api/admin/v1/site/collections', { json: { draft } });
-  assert.equal((await put([{ id: 'x', codes: Array.from({ length: 13 }, (_, i) => `JA${i}`) }])).status, 400);
-  assert.equal((await put([{ id: 'x', codes: ['JA503006'], notes: { JA503006: { when: '가'.repeat(21) } } }])).status, 400);
-  await put([
-    { id: 'passion27', ko: '갈보리로 가는 길', flow: true, codes: ['JA503006', 'JA052001'], notes: { JA503006: { when: '성금요일 끝 순서', why: '마지막 곡입니다.' } } },
-    { id: 'later', codes: ['JA503006'], open: '2999-01-01' }, { id: 'ended', codes: ['JA503006'], close: '2020-01-01' }, { id: 'draft', codes: ['JA503006'], hold: true },
-  ]); await m.post('/api/admin/v1/site/collections/publish');
-  const r = (await client().get('/api/v1/collections/passion27')).json.data;
-  assert.equal(r.flow, true); assert.equal(r.scores[0].when, '성금요일 끝 순서'); assert.equal(r.scores[0].why, '마지막 곡입니다.'); assert.equal(r.scores[1].when, null); assert.equal(r.notes, undefined);
-  assert.deepEqual((await client().get('/api/v1/collections')).json.data.map((x) => x.id), ['passion27']);
-  for (const x of ['later', 'ended', 'draft', 'none']) assert.equal((await client().get(`/api/v1/collections/${x}`)).status, 404);
+test('컬렉션 — 절기 · 사람 · 주제를 만들고, 볼 수 있는 것만 나가고, 둘이 고치면 막는다 (A-06 · D-10)', async () => {
+  const m = await admin('manager'); const v = await admin('viewer'); const U = '/api/admin/v1/collections'; const g = client(); const S = (...x) => x.map((k) => (typeof k === 'string' ? { code: k } : k));
+  const bad = async (b, field) => { const r = await m.post(U, { json: b }); assert.equal(r.status, 400, JSON.stringify(b)); assert.equal(r.json.error.field, field); };
+  assert.equal((await v.post(U, { json: { kind: 'theme', ko: 'x', scores: S('JA503006') } })).status, 403);
+  await bad({ kind: 'mood', ko: 'x', scores: S('JA503006') }, 'kind'); await bad({ kind: 'theme', ko: '', scores: S('JA503006') }, 'ko'); await bad({ kind: 'theme', ko: 'x', scores: [] }, 'scores');
+  await bad({ kind: 'person', ko: '신상우 편곡', scores: S('JA503006') }, 'person'); await bad({ kind: 'season', ko: 'x', scores: S('JA503006') }, 'season');
+  await bad({ kind: 'theme', ko: 'x', scores: Array.from({ length: 13 }, (_, i) => ({ code: `JA${i}` })) }, 'scores'); await bad({ kind: 'theme', ko: 'x', scores: S('JA503006', 'JA999999') }, 'scores');
+  await bad({ kind: 'theme', ko: 'x', scores: [{ code: 'JA503006', label: '가'.repeat(21) }] }, 'scores'); await bad({ kind: 'theme', ko: 'x', scores: S('JA503006'), open: '2026-12-10', close: '2026-12-01' }, 'close');
+  const mk = async (b) => { const r = await m.post(U, { json: { open: '2020-01-01', ...b } }); assert.equal(r.status, 201, JSON.stringify(r.json)); return r.json.data; };
+  const s1 = await mk({ kind: 'season', season: '부활절', ko: '갈보리로 가는 길', flow: true, scores: [{ code: 'JA503006', label: '성금요일 끝 순서', why: '마지막 곡입니다.' }, { code: 'JA052001' }] });
+  const p1 = await mk({ kind: 'person', ko: '한 사람의 합창', person: { name: '신상우', role: '편곡', intro: '소개' }, scores: S('JA052001') });
+  await mk({ kind: 'theme', ko: '나중', open: '2999-01-01', scores: S('JA503006') }); await mk({ kind: 'theme', ko: '지난', close: '2020-02-01', scores: S('JA503006') }); const h1 = await mk({ kind: 'theme', ko: '임시', hold: true, scores: [] });
+  let list = (await g.get('/api/v1/collections')).json.data; assert.deepEqual(list.map((x) => x.ko), ['한 사람의 합창', '갈보리로 가는 길']); assert.equal(list[0].head, '신상우 편곡 1곡'); assert.equal(list[1].head, '중앙아트가 고른 부활절 2곡'); assert.equal(list[0].body, undefined);
+  assert.deepEqual((await g.get('/api/v1/collections?kind=person')).json.data.map((x) => x.id), [p1.id]);
+  const d = (await g.get(`/api/v1/collections/${s1.id}`)).json.data; assert.equal(d.flow, true); assert.deepEqual([d.scores[0].label, d.scores[0].why, d.scores[1].label], ['성금요일 끝 순서', '마지막 곡입니다.', null]);
+  assert.equal((await g.get(`/api/v1/collections/${h1.id}`)).status, 404);
+  assert.deepEqual((await g.get('/api/v1/scores/JA503006')).json.data.collections.map((x) => [x.ko, x.label]), [['갈보리로 가는 길', '성금요일 끝 순서']]);
+  // 순서 · 상태
+  const all = (await m.get(U)).json.data; assert.deepEqual(Object.fromEntries(all.map((x) => [x.ko, x.status])), { 임시: '작성중', 지난: '기간 끝남', 나중: '예약', '한 사람의 합창': '공개중', '갈보리로 가는 길': '공개중' });
+  assert.equal((await m.put(`${U}/order`, { json: { ids: [s1.id] } })).status, 400); await m.put(`${U}/order`, { json: { ids: [s1.id, p1.id, ...all.map((x) => x.id).filter((x) => ![s1.id, p1.id].includes(x))] } }); assert.equal((await g.get('/api/v1/collections')).json.data[0].id, s1.id);
+  // 고치기 — 먼저 저장한 쪽이 이기고, 옛 판으로 저장하면 409
+  const e = (await m.get(`${U}/${s1.id}`)).json.data; const up = await m.put(`${U}/${s1.id}`, { json: { ...e, ko: '고난주간', scores: e.scores.slice(0, 1) } }); assert.equal(up.json.data.version, 2); assert.equal(up.json.data.n, 1);
+  assert.equal(code(await m.put(`${U}/${s1.id}`, { json: { ...e, ko: '늦은 저장' } })), 'STALE');
+  // 판매 중지한 곡만 남으면 고객에게 안 보인다
+  await db.query("update score set status='stopped' where code='JA503006'"); assert.equal((await g.get(`/api/v1/collections/${s1.id}`)).status, 404); assert.equal((await m.get(`${U}/${s1.id}`)).json.data.visible, 0); await db.query("update score set status='on_sale' where code='JA503006'");
+  // 사진 — JPG · PNG만
+  const upl = async (bytes) => { const u = (await m.post('/api/admin/v1/uploads', { json: { fileName: 'p.jpg' } })).json.data; await m.put(u.putUrl, { body: bytes }); return u.uploadId; }; const pe = (await m.get(`${U}/${p1.id}`)).json.data;
+  assert.equal(code(await m.put(`${U}/${p1.id}`, { json: { ...pe, person: { ...pe.person, photoUploadId: await upl(Buffer.from('<svg onload=1>')) } } })), 'FILE_REJECTED');
+  assert.equal((await m.put(`${U}/${p1.id}`, { json: { ...pe, person: { ...pe.person, photoUploadId: await upl(Buffer.from('ffd8ffe000104a46', 'hex')) } } })).json.data.person.hasPhoto, true); assert.equal((await g.get(`/api/v1/collections/${p1.id}/photo`)).status, 200);
+  for (const x of (await m.get(U)).json.data) assert.equal((await m.del(`${U}/${x.id}`)).status, 204); assert.deepEqual((await g.get('/api/v1/collections')).json.data, []);
 });
 test('화면 관리 — 저장만으로는 고객에게 안 보이고, 게시해야 보인다 · 되돌리기 (H-04 · N-01)', async () => {
   const m = await admin('manager'); const v = await admin('viewer');
@@ -382,8 +400,7 @@ test('화면 관리 — 저장만으로는 고객에게 안 보이고, 게시해
   await m.put('/api/admin/v1/site/menu', { json: { draft: [{ label: '찬양곡' }, { label: '성가곡(일반)' }] } }); await m.post('/api/admin/v1/site/menu/publish');
   const r = await m.post('/api/admin/v1/site/menu/revert', { json: { version: 1 } }); assert.equal(r.json.data.draft.length, 1); assert.equal(r.json.data.published.length, 2);
   assert.equal((await m.get('/api/admin/v1/site/nope')).status, 404);
-  await m.put('/api/admin/v1/site/collections', { json: { draft: [{ id: 'easter27', title: '부활절', codes: ['JA503006', 'JA052001', 'JA999999'] }] } }); await m.post('/api/admin/v1/site/collections/publish');
-  assert.deepEqual((await client().get('/api/v1/collections/easter27')).json.data.scores.map((s) => s.code), ['JA503006', 'JA052001']);
+  assert.equal((await m.get('/api/admin/v1/site/collections')).status, 404);   // 12/24부터 collection 표
   assert.equal((await client().get('/api/v1/books/JA052')).json.data.scores.length > 0, true);
 });
 
