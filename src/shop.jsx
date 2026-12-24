@@ -2538,24 +2538,27 @@ html,body{overflow-anchor:none;}
 .jm-buybar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:60;
     background:rgba(255,255,255,.97);backdrop-filter:blur(8px);
     border-top:1px solid var(--ln);box-shadow:0 -4px 18px rgba(18,24,40,.08);
-    padding:10px var(--pad) 10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));-webkit-backdrop-filter:blur(8px);
+    padding:16px var(--pad);padding-bottom:calc(16px + env(safe-area-inset-bottom));-webkit-backdrop-filter:blur(8px);
     transform:translateY(102%);transition:transform .22s cubic-bezier(.2,.8,.2,1);}
   .jm-buybar[data-on="1"]{transform:translateY(0);}
-  .jm-buybar-in{display:flex;align-items:center;gap:8px;max-width:620px;margin:0 auto;}
-  .jm-buybar-q{display:flex;align-items:center;gap:2px;border:1px solid var(--ln);
-    border-radius:var(--pill);height:42px;padding:0 4px;flex-shrink:0;}
-  .jm-buybar-q button{width:28px;height:38px;border:none;background:none;font-size:15px;color:var(--tx2);}
+  /* 12/24 저녁 — 높이를 키움(인광님: 「하이트가 좀 낮은 거 같은데」). PC 88 · 휴대폰 78, 버튼 54, 부수 버튼 폭 44. PC는 왼쪽에 곡명, 휴대폰은 금액을 구매 버튼 안에.
+     전(기록): 띠 63 · 버튼 42 · 부수 버튼 폭 28, 태블릿에서는 장바구니 버튼만 길게 늘어났고 380px 이하에서는 금액이 없었음 */
+  .jm-buybar-in{display:flex;align-items:center;gap:10px;max-width:1072px;margin:0 auto;}
+  .jm-buybar-n{flex:1;min-width:0;} .jm-buybar-n b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:19px;font-weight:800;letter-spacing:-.045em;line-height:1.35;color:var(--ink);} .jm-buybar-n span{display:block;font-size:14px;color:var(--tx2);}
+  .jm-buybar-q{display:flex;align-items:center;height:54px;border:1px solid #C9CFDC;border-radius:99px;background:#fff;flex-shrink:0;}
+  .jm-buybar-q button{width:46px;height:52px;border:none;background:none;font-size:20px;color:var(--tx);}
   .jm-buybar-q button:disabled{color:#CFCFD6;}
-  .jm-buybar-q b{min-width:36px;text-align:center;font-size:13px;font-weight:700;color:var(--ink);
-    font-variant-numeric:tabular-nums;}
-  .jm-buybar-t{font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap;
-    font-variant-numeric:tabular-nums;margin-left:2px;}
-  .jm-buybar-go{flex:1;min-height:42px;margin-left:auto;white-space:nowrap;padding:0 14px;}
-  .jm-buybar-cart{min-height:42px;width:46px;padding:0;flex-shrink:0;}
-  /* 미리보기 창이 열려 있으면 악보 읽기를 방해하지 않게 내립니다 */
+  .jm-buybar-q b{min-width:46px;text-align:center;font-size:17px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .jm-buybar-t{min-width:104px;padding:0 8px;text-align:right;font-size:24px;font-weight:800;letter-spacing:-.04em;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .jm .jm-buybar .jm-buybar-go{flex:0 0 200px;min-height:54px;margin:0;padding:0 14px;white-space:nowrap;font-size:17px;} .jm-buybar-go i{display:none;}
+  .jm .jm-buybar .jm-bt{font-weight:700;}
+  .jm .jm-buybar .jm-buybar-cart{flex:0 0 54px;width:54px;min-height:54px;margin:0;padding:0;} .jm-buybar-cart span{display:none;}
+  @media (min-width:901px){ .jm .jm-buybar .jm-buybar-cart{flex:0 0 auto;width:auto;padding:0 24px;font-size:16px;} .jm-buybar-cart span{display:inline;} }
+  @media (max-width:900px){ .jm-buybar{padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom));} .jm-buybar-n{display:none;} .jm-buybar-t{margin-left:auto;} }
+  @media (max-width:620px){ .jm-buybar-in{gap:8px;} .jm-buybar-q button{width:42px;} .jm-buybar-q b{min-width:38px;font-size:16px;} .jm-buybar-t{display:none;} .jm .jm-buybar .jm-buybar-go{flex:1 1 0;min-width:0;flex-direction:column;gap:0;line-height:1.25;font-size:16px;} .jm-buybar-go i{display:block;font-style:normal;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;} }
+  /* 띠가 떠 있을 때 — 알림은 띠 위로, 바닥글 끝은 띠에 가리지 않게 */
+  body:has(.jm-buybar[data-on="1"]) .jm-toast{bottom:calc(104px + env(safe-area-inset-bottom));} body:has(.jm-buybar) .jm{padding-bottom:88px;}
   body:has(.jm-veil) .jm-buybar{transform:translateY(102%);}
-@media (min-width:901px){ .jm-buybar-in{max-width:720px;} .jm-buybar-cart{flex:0 0 46px;} }
-@media (max-width:380px){ .jm-buybar-t{display:none;} }
 
 /* ── 인쇄 ──
    화면에서는 숨기고 인쇄할 때만 꺼냅니다. 한 면씩 끊어 A4로 나갑니다.
@@ -9884,9 +9887,10 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
   );
   const X_buybar = (
     <>
-      {/* 따라붙는 구매 띠 — 휴대폰에서만 보입니다(CSS) */}
+      {/* 따라붙는 구매 띠 — 구매 칸이 화면을 벗어나면 모든 너비에서 나옵니다 */}
       <div className="jm-buybar" data-on={bar ? '1' : '0'} aria-hidden={!bar}>
         <div className="jm-buybar-in">
+          <div className="jm-buybar-n"><b>{p.title}</b><span>{lineKo(p)}</span></div>
           <div className="jm-buybar-q">
             <button onClick={() => setQty((v) => Math.max(minQty(p), v - 1))}
               disabled={qty <= minQty(p)} aria-label="부수 줄이기">−</button>
@@ -9894,10 +9898,10 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
             <button onClick={() => setQty((v) => Math.min(999, v + 1))} aria-label="부수 늘리기">＋</button>
           </div>
           <span className="jm-buybar-t">{won(p.price * qty)}</span>
-          <button className="jm-bt jm-bt-main jm-buybar-go" onClick={() => onBuy(p, qty)}>바로 구매</button>
           {/* 아래 고정 막대에서 담으면 위쪽 안내는 화면 밖이라 안 보입니다 — 알림으로 알립니다 */}
           <button className="jm-bt jm-buybar-cart" onClick={() => { const m = onAdd(p, qty); onToast && onToast({ msg: m, act: '장바구니 보기', to: 'cart' }); }}
-            aria-label="장바구니에 담기"><ShoppingCart size={17} /></button>
+            aria-label="장바구니에 담기"><ShoppingCart size={20} /><span>장바구니</span></button>
+          <button className="jm-bt jm-bt-main jm-buybar-go" onClick={() => onBuy(p, qty)}><i>{won(p.price * qty)}</i>바로 구매</button>
         </div>
       </div>
 
