@@ -1354,13 +1354,13 @@ textarea.ad-in{resize:vertical;min-height:80px;line-height:1.8;}
 /* 컬렉션 수록곡 — 곡마다 부르는 때 · 고른 이유 (12/24) */
 .ad-cpick{border:1px solid var(--ln);border-radius:var(--r1);background:#fff;} .ad-cpick .ad-pick{border:0;background:none;}
 .ad-cnote{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;padding:0 12px 12px 36px;} .ad-cnote label{display:block;min-width:0;} .ad-cnote label>span{display:block;font-size:12px;color:var(--tx3);margin-bottom:4px;} .ad-cnote .ad-in{width:100%;}
-.ad-flow{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13.5px;} .ad-cfull{margin:10px 0 0;font-size:13px;color:var(--tx3);}
+.ad-cflow{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13.5px;} .ad-cfull{margin:10px 0 0;font-size:13px;color:var(--tx3);}
 .ad-cprev{list-style:none;margin:14px 0 0;padding:0;} .ad-cprev li{position:relative;padding:0 0 12px;} .ad-cprev[data-flow="1"] li{padding-left:16px;} .ad-cprev[data-flow="1"] li::before{content:'';position:absolute;left:3px;top:6px;bottom:-6px;width:1px;background:var(--ln);} .ad-cprev[data-flow="1"] li:last-child::before{display:none;} .ad-cprev[data-flow="1"] li::after{content:'';position:absolute;left:0;top:5px;width:7px;height:7px;border-radius:50%;background:var(--pt);}
 .ad-cprev em{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--pt);} .ad-cprev b{display:block;font-size:13.5px;} .ad-cprev span{display:block;font-size:12px;line-height:1.6;color:var(--tx2);}
 /* 미리보기 · 색 견본 — 고객 A 컬렉션 머리와 같은 색(12/24). 전(기록): 새벽 · 황금은 밝은 바탕에 짙은 글자 */
 .ad .ad-collpv[data-tone],.ad .ad-mood i[data-tone]{background:linear-gradient(115deg,#2A47B8,#141F5E);} .ad .ad-collpv[data-tone="plain"],.ad .ad-mood i[data-tone="plain"]{background:linear-gradient(115deg,#46546F,#1C2434);} .ad .ad-collpv[data-tone="dawn"],.ad .ad-mood i[data-tone="dawn"]{background:linear-gradient(115deg,#2A7FC9,#124A84);} .ad .ad-collpv[data-tone="passion"],.ad .ad-mood i[data-tone="passion"]{background:linear-gradient(115deg,#A3294C,#4A0F22);} .ad .ad-collpv[data-tone="green"],.ad .ad-mood i[data-tone="green"]{background:linear-gradient(115deg,#2F7D56,#143C2A);} .ad .ad-collpv[data-tone="advent"],.ad .ad-mood i[data-tone="advent"]{background:linear-gradient(115deg,#6A45A8,#2E1A52);} .ad .ad-collpv[data-tone="christmas"],.ad .ad-mood i[data-tone="christmas"]{background:linear-gradient(115deg,#C12C3C,#6E0F1C);} .ad .ad-collpv[data-tone="harvest"],.ad .ad-mood i[data-tone="harvest"]{background:linear-gradient(115deg,#B8741F,#6A3C0B);}
 .ad .ad-collpv[data-tone] em{color:#fff;letter-spacing:0;} .ad .ad-collpv[data-tone] b{color:#fff;font-size:26px;}
-.ad .ad-flow{border:0;background:none;padding:0;border-radius:0;}
+.ad .ad-cflow{border:0;background:none;padding:0;border-radius:0;}
 .ad-ckind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;} .ad-ckind button{display:block;text-align:left;padding:16px 16px 15px;border:1px solid var(--ln);border-radius:var(--r2);background:#fff;font:inherit;} .ad-ckind button[data-on="1"]{border-color:var(--pt);box-shadow:0 0 0 1px var(--pt) inset;background:var(--tint);} .ad-ckind b{display:block;font-size:15px;color:var(--tx);} .ad-ckind span{display:block;margin-top:4px;font-size:12.5px;line-height:1.55;color:var(--tx2);word-break:keep-all;}
 .ad-cnt{float:right;font-size:12px;color:var(--tx3);} .ad-cnt[data-over="1"]{color:var(--rd);font-weight:700;}
 .ad-cwho{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;} .ad-cphoto{display:flex;align-items:center;gap:12px;} .ad-cphoto img{width:64px;height:64px;border-radius:10px;object-fit:cover;} .ad-cphoto label{cursor:pointer;} .ad-cphoto input{position:absolute;opacity:0;width:1px;height:1px;}
@@ -4776,7 +4776,7 @@ function CollAdmin() {
           <div className="ad-sect" data-f="codes">
             <div className="ad-sh"><b>악보와 고른 이유</b><span>{picks.length} / {COLL_LIMIT.songs}곡</span></div>
             <div className="ad-sb"><F f="codes" /><F f="notes" />
-              {picks.length > 1 && <label className="ad-ck ad-flow"><input type="checkbox" checked={!!d.flow} onChange={(e) => set('flow', e.target.checked)} />
+              {picks.length > 1 && <label className="ad-ck ad-cflow"><input type="checkbox" checked={!!d.flow} onChange={(e) => set('flow', e.target.checked)} />
                 <span>부르는 순서가 있는 컬렉션 <Tip>켜면 고객 화면에서 곡을 위에서 아래로 선으로 잇습니다. 순서대로 부르는 묶음에만 켜세요.</Tip></span></label>}
               <div className="ad-picks">
                 {picks.map((c, pi) => {
