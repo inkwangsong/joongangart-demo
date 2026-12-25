@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { PRODUCTS, peopleOf } from '../src/products.mjs';
 import { COLL_SEED } from '../src/collections-seed.mjs';
+import { partName, midiOf, isHigh, voiceName } from '../lib/range.mjs';
 import { COLL_KINDS, collHead, collState, collLoad, recoLoad, recoPick } from '../lib/collections.mjs';
 
 /* ── 오늘 날짜 ──
@@ -162,15 +163,7 @@ const QUICK_CONDS = [
 const PRACTICE_BASE = 'https://joongangart.kr';
 
 /* 음역 — 관리자가 악보에서 읽어 확인한 파트별 최저 · 최고음 (정책 P-10) */
-const PART_NAME = { S: '소프라노', A: '알토', T: '테너', B: '베이스', S1: '소프라노 1', S2: '소프라노 2',
-  T1: '테너 1', T2: '테너 2', B1: '베이스 1', B2: '베이스 2', V: '독창' };
-const PART_HIGH = { S: 'A5', S1: 'A5', S2: 'G5', A: 'D5', T: 'A4', T1: 'A4', T2: 'G4', B: 'E4', B1: 'E4', B2: 'D4', V: 'A5' };
-function midiOf(n) {
-  const m = /^([A-G])([#b]?)(-?\d)$/.exec(String(n || ''));
-  if (!m) return null;
-  return 12 * (Number(m[3]) + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
-}
-const RNG_LO = midiOf('E2'), RNG_HI = midiOf('C6');
+const RNG_LO = midiOf('D2'), RNG_HI = midiOf('C6');
 
 /* 성경 본문 — 관리자가 곡마다 적어 둔 장절과 관계 (정책 P-08) */
 /* ── 가사 (2026.11) ──
@@ -4184,7 +4177,7 @@ html,body{overflow-anchor:none;}
 .jm-season:not([data-picks="1"]) .jm-upc{border-radius:var(--r3);}
 @media (max-width:900px){ .jm .jm-upc{min-height:390px;border-radius:var(--r3) var(--r3) 0 0;} .jm-upc-tx{padding:26px 22px 0;} .jm-upc-tx b{font-size:44px;} .jm-upc-tx b[data-len="l"]{font-size:36px;} .jm-upc-tx i{font-size:16px;} .jm-upc .ca-card-pg>span{width:128px;} .jm-upc .ca-card-pg>span:nth-child(1){right:176px;bottom:-128px;} .jm-upc .ca-card-pg>span:nth-child(2){right:100px;bottom:-102px;} .jm-upc .ca-card-pg>span:nth-child(3){right:22px;bottom:-76px;} }
 /* ── A 악보 상세 (12/24 오후) — 흰 바탕에 왼쪽 악보, 오른쪽 설명과 구매, 그 아래 정보 ── */
-.da :is(.ca-bt,.da-by>button,.da-coll,.da-pg){font-family:inherit;cursor:pointer;}
+.da :is(.ca-bt,.da-by>button,.da-coll,.da-pg,.da-rel button){font-family:inherit;cursor:pointer;}
 .da-top{padding:10px 0 44px;background:#fff;}
 .da-g{display:grid;grid-template-columns:452px minmax(0,1fr);grid-template-areas:"cr cr" "pg tx" "pg mo" "pg bx" "in in";grid-template-rows:auto auto auto 1fr auto;column-gap:60px;reading-flow:grid-rows;}
 .da-cr{grid-area:cr;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;} .jm .da-top .jd-crumb{color:var(--tx2);}
@@ -4211,6 +4204,13 @@ html,body{overflow-anchor:none;}
 .da-colls{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0;} .da-colls[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr));}
 .da .da-coll{display:flex;align-items:center;gap:18px;width:100%;height:auto;margin:0;padding:16px 20px 16px 16px;border:1px solid var(--ln);border-radius:14px;text-align:left;color:var(--tx);background:#fff;} .da .da-coll:hover{border-color:var(--ink);} .da-coll::before{content:'';flex:none;width:52px;height:52px;border-radius:10px;background:linear-gradient(135deg,var(--c1),var(--c2));} .da-coll>span{flex:1;min-width:0;} .da-coll i{font-style:normal;font-size:14px;color:var(--tx2);} .da-coll b{margin-left:8px;font-size:18px;font-weight:800;letter-spacing:-.04em;color:var(--ink);} .da-coll em{display:block;margin-top:3px;font-style:normal;font-size:15px;line-height:1.6;color:var(--tx2);word-break:keep-all;} .da-coll svg{flex:none;color:var(--tx3);}
 .da-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px 64px;} .da-colls+.da-two{padding-top:56px;} .da-two>section:last-child:nth-child(odd){grid-column:1/-1;} .jm .da-two h2{margin:0 0 18px;font-size:clamp(23px,2.2vw,28px);font-weight:800;letter-spacing:-.05em;color:var(--ink);}
+.da .da-info .jm-rng-h b{display:none;} .da .da-info .jm-rng-h{justify-content:flex-start;}
+.da-rel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 64px;padding-top:64px;padding-bottom:12px;} .da-rel[data-n="1"]{grid-template-columns:minmax(0,1fr);}
+.da-rel header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--ink);} .jm .da-rel h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.045em;line-height:1.35;color:var(--ink);word-break:keep-all;}
+.da .da-rel header button{display:inline-flex;align-items:center;gap:2px;flex:none;min-height:44px;padding:0;border:0;background:none;font-size:14px;color:var(--tx2);} .da .da-rel header button:hover{color:var(--pt);}
+.da-rel ul{margin:0;padding:0;list-style:none;} .da-rel li{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--ln);} .da-rel li i{flex:none;font-style:normal;font-size:15px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;}
+.da .da-rel-t{flex:1;min-width:0;min-height:68px;padding:11px 0;border:0;background:none;text-align:left;} .da-rel-t b{display:block;font-size:17px;font-weight:700;letter-spacing:-.035em;line-height:1.4;color:var(--ink);word-break:keep-all;} .da-rel-t span{display:block;font-size:14px;line-height:1.5;color:var(--tx2);} .da .da-rel-t:hover b{color:var(--pt);text-decoration:underline;text-underline-offset:4px;}
+.da .da-rel-p{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid var(--ln);border-radius:50%;background:#fff;color:var(--ink);} .da .da-rel-p:hover{border-color:var(--ink);}
 .da-tip{margin:22px 0 0;padding:20px 24px;border-radius:14px;background:#F4F6FB;} .jm .da-tip p{margin:0;font-size:17px;font-weight:600;line-height:1.7;letter-spacing:-.025em;color:var(--tx);word-break:keep-all;} .da-tip cite{display:block;margin-top:5px;font-style:normal;font-size:14px;color:var(--tx2);}
 .da-prep>*{margin:0 0 12px!important;} .da .da-prep .jm-ly-open{min-height:48px;font-size:15px;} .da-prep .jm-dt-sku{display:none;}
 .da-says{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:26px 64px;} .da-say{margin:0;} .jm .da-say p{margin:0;font-size:17px;line-height:1.8;color:var(--tx);word-break:keep-all;} .da-say figcaption{margin-top:6px;font-size:15px;color:var(--tx2);}
@@ -4220,7 +4220,7 @@ html,body{overflow-anchor:none;}
   .jm .da-tx h1,.jm .da-tx h1[data-len]{font-size:clamp(25px,6.6vw,42px);} .jm .da-tx h1[data-len="l"]{font-size:clamp(21px,5.2vw,32px);} .jm .da-by{display:block;margin-top:6px;} .da .da-by>button{display:block;min-height:30px;font-size:15px;line-height:1.35;} .da-one{font-size:15px;} .jm .da-desc{margin-top:18px;font-size:16px;} .da-acts{margin-top:16px;} .da .ca-bt{flex:1 1 auto;padding:0 14px;}
   .da-spec dl>div{padding:12px 8px 13px 14px;} .da-spec dd{font-size:clamp(19px,5.6vw,25px);} .da-spec dl[data-top="0"]>div{display:block;padding-top:10px;padding-bottom:11px;}
   .da-box{margin:40px calc(var(--pad) * -1) 0;border-radius:0;padding:24px var(--pad) 26px;} .da-info{margin-top:28px;}
-  .da-colls,.da-colls[data-n="2"],.da-two{grid-template-columns:minmax(0,1fr);} .da-two{gap:44px;} .da-colls+.da-two{padding-top:40px;}
+  .da-colls,.da-colls[data-n="2"],.da-two,.da-rel{grid-template-columns:minmax(0,1fr);} .da-rel{gap:36px;padding-top:48px;padding-bottom:0;} .da-two{gap:44px;} .da-colls+.da-two{padding-top:40px;}
 }
 /* ── A 컬렉션 — 중앙아트의 제안 (12/24) ── */
 .ca,.ca-card{--c1:#2A47B8;--c2:#141F5E;--ac:#2A47B8;}
@@ -5469,7 +5469,9 @@ function SeasonNow({ go, onOpen, onPreview }) {
     .sort((a, b) => a.days - b.days)[0];
   /* 너무 이르면 남은 날을 띄우지 않습니다 — 6월에 '성탄절까지 27주'는 정보가 아니라 소음입니다 */
   const near = next && next.days <= (BEST_RULE.homeFrom[next.k] || 12) * 7 ? next : null;
-  const { coll, left } = recoPick(recoLoad(), COLLECTIONS.filter((c) => !c.pv && collLive(c)), near);
+  /* 시안 확인용 주소 — ?dday=off 이면 남은 날을 끈 모습, &reco=컬렉션 id 이면 그 컬렉션을 건 모습. 저장값은 건드리지 않습니다(12/26) */
+  const qs = (() => { try { const q = new URLSearchParams(window.location.search); return { ...(q.get('dday') ? { dday: q.get('dday') !== 'off' } : {}), ...(q.get('reco') ? { coll: q.get('reco') } : {}) }; } catch (e) { return {}; } })();
+  const { coll, left } = recoPick({ ...recoLoad(), ...qs }, COLLECTIONS.filter((c) => !c.pv && collLive(c)), near);
   if (!left) return null;
   const xmas = !!near && near.k === '성탄절';
   const d = near && localDay(near.date);
@@ -7145,7 +7147,7 @@ const seasonSay = (k) => (k === '일반예배' ? '주일예배' : k);
 /* 조사 로/으로 — 편성 이름이 늘어도 문장이 어색하지 않게 */
 const josaRo = (w) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xAC00; if (c < 0 || c > 11171) return '로'; const j = c % 28; return j && j !== 8 ? '으로' : '로'; };
 const FIT_VOICE = [['SATB', '혼성 4부'], ['SAB', '혼성 3부'], ['SSA', '여성 3부'], ['TTBB', '남성 4부']];
-const voiceKo = (v) => (FIT_VOICE.find((x) => x[0] === v) || [v, v])[1];
+const voiceKo = (v) => (FIT_VOICE.find((x) => x[0] === v) || [v, voiceName(v)])[1];
 
 /* 숫자 칸 — 직접 입력 + 줄이기 · 늘리기. 휴대폰에서는 숫자판이 뜹니다. 비우거나 최소보다 작으면 최소값으로 */
 function QtyBox({ value, onChange, min = 1, label = '부수', unit = '' }) {
@@ -9646,11 +9648,15 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
        「반주 · 반주」처럼 이름표와 값이 같아지지 않게 — 반주 악보는 「있음」, 무반주는 「없음」 */
     const TOP = ['편성', '반주', '난이도']; const spec = [facts.filter(([k]) => TOP.includes(k)), facts.filter(([k]) => !TOP.includes(k))].filter((x) => x.length);
     const marks = [...new Set([...(use ? [use.t] : []), ...seasonsOf(p).filter((x) => x !== '일반예배' && !(use && x === p.season)), ...p.badges])];
+    const rel = [
+      sameBook.length > 0 && ['같은 곡집의 다른 곡', sameBook, () => go('book', p.book)],
+      arrOthers.length > 0 && [`${p.arr.replace(/^arr\.\s*/, '')} 편곡의 다른 악보`, arrOthers, () => onArranger(p.arr)],
+    ].filter(Boolean);
     const says = peopleOf(p).filter((x) => x.note); const hasRng = (p.range || []).length > 0; const who = peopleOf(p).filter((x) => x.name);
     const tip = p.tip && <blockquote className="da-tip"><p>{p.tip}</p><cite>{p.tipBy || '지휘자'}의 메모</cite></blockquote>;   /* 음역이 있으면 음역 아래, 없으면 준비 칸 맨 위 */
     /* 아래 정보 — 있는 것만 두 칸씩. 홀수로 남는 마지막은 한 줄을 다 씁니다 */
     const info = [
-      hasRng && ['우리 성가대가 부를 수 있나요', <>{X_rng}{tip}</>],
+      hasRng && ['파트별 음역대', <>{X_rng}{tip}</>],
       ((p.bible || []).length > 0 || lyricsOf(p) || practiceUrl(p) || (!hasRng && p.tip)) && ['예배와 연습 준비', <div className="da-prep">{!hasRng && tip}{X_bib}{X_ly}{X_prac}</div>],
       says.length > 0 && ['만든 사람의 말', <div className="da-says">{says.map((x) => <figure className="da-say" key={x.role + x.name}><p>{x.note}</p><figcaption><b>{x.name}</b> {x.role}</figcaption></figure>)}</div>],
     ].filter(Boolean);
@@ -9691,16 +9697,15 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
           <div className="da-box">{X_buy}<div ref={buyRef} aria-hidden="true" /></div>
         </div></section>
 
-        {sameBook.length + arrOthers.length > 0 && <div className="jm-w"><div className="jm-hx">
-          {/* 두 묶음을 합쳐도 네 곡이 안 되면 한 칸으로 — 카드 한 장만 남는 줄을 만들지 않습니다 */}
-          {sameBook.length + arrOthers.length <= 4 ? (
-            <Section title="함께 볼 악보" sub="같은 곡집과 같은 편곡자의 악보입니다" items={[...sameBook, ...arrOthers]} onOpen={onOpen} onPreview={onPreview}
-              onMore={() => (hasBook(p) ? go('book', p.book) : onArranger(p.arr))} />
-          ) : (<>
-          {sameBook.length > 0 && <Section title="같은 곡집의 다른 곡" sub={p.book} items={sameBook.slice(0, 4)} onOpen={onOpen} onPreview={onPreview} onMore={() => go('book', p.book)} />}
-          {arrOthers.length > 0 && <Section title={`${p.arr.replace(/^arr\.\s*/, '')} 편곡의 다른 악보`} sub="같은 편곡자의 악보입니다" items={arrOthers.slice(0, 4)} onOpen={onOpen} onPreview={onPreview} onMore={() => onArranger(p.arr)} />}
-          </>)}
-        </div></div>}
+        {/* 12/26 — 다른 곡은 글로만(인광님: 「관련된 다른 곡 정보가 썸네일까지 나오니깐 너무 과한 것 같은데」).
+            기록: 12/25까지는 그림 카드를 묶음마다 네 장씩, 큰 제목과 함께 */}
+        {rel.length > 0 && <div className="jm-w da-rel" data-n={rel.length}>{rel.map(([t, xs, more]) => (
+          <section key={t}><header><h2>{t}</h2><button onClick={more}>전체 보기<ChevronRight size={16} /></button></header>
+            <ul>{xs.slice(0, 3).map((x) => <li key={x.id}>
+              <button className="da-rel-t" onClick={() => onOpen(x.id)}><b>{x.title}</b><span>{lineKo(x)}</span></button>
+              <i>{won(x.price)}</i>
+              <button className="da-rel-p" data-listen onClick={() => onPreview({ ...x, _play: true })} aria-label={`${x.title} 들어보기`}><Play size={16} /></button>
+            </li>)}</ul></section>))}</div>}
         <section className="jd-a-use"><div className="jm-w">
           <h2>구매 전에 확인하세요</h2>
           {X_assure}
@@ -9784,15 +9789,15 @@ function Detail({ p, go, onAdd, onBuy, onPreview, user, onArranger, onToast, own
           {(p.range || []).length > 0 && (
             <div className="jm-rng">
               <div className="jm-rng-h">
-                <b>음역</b>
+                <b>파트별 음역대</b>
                 <span><i className="jm-rng-c" /> 가온 도(C4) <i className="jm-rng-key" /> 높은 편</span>
               </div>
               {p.range.map(([k, lo, hi]) => {
                 const a = midiOf(lo), z = midiOf(hi), span = RNG_HI - RNG_LO;
-                const high = z >= midiOf(PART_HIGH[k] || 'C9');
+                const high = isHigh(k, hi);
                 return (
                   <div className="jm-rng-r" key={k}>
-                    <span className="jm-rng-p">{PART_NAME[k]}</span>
+                    <span className="jm-rng-p">{partName(k)}</span>
                     <span className="jm-rng-bar" aria-hidden="true">
                       <i style={{ left: `${((a - RNG_LO) / span) * 100}%`, width: `${((z - a) / span) * 100}%` }}
                         data-high={high ? '1' : '0'} />

@@ -64,3 +64,15 @@ test('ZIP: 한글 파일 이름 · CRC', () => {
   assert.equal(new DataView(z.buffer).getUint16(6, true), 0x0800);
   assert.equal(new DataView(z.buffer).getUint32(z.length - 22, true), 0x06054b50);
 });
+
+test('음역대 — 편성에서 파트를 나누고 높은 편을 가린다(P-10)', async () => {
+  const { partsOf, partName, midiOf, isHigh, voiceName } = await import('../lib/range.mjs');
+  const { PRODUCTS } = await import('../src/products.mjs');
+  assert.deepEqual(partsOf('SATB'), ['S', 'A', 'T', 'B']); assert.deepEqual(partsOf('SSATB'), ['S1', 'S2', 'A', 'T', 'B']);
+  assert.deepEqual(partsOf('TTBB'), ['T1', 'T2', 'B1', 'B2']); assert.equal(partsOf('SSAATTBB').length, 8); assert.deepEqual(partsOf('SA'), ['S', 'A']);
+  assert.equal(partsOf('총보'), null); assert.equal(partsOf('피아노'), null); assert.equal(partName('S2'), '소프라노 2');
+  assert.deepEqual(['SSATB', 'SSAA', 'TB', 'SAB', '총보'].map(voiceName), ['혼성 5부', '여성 4부', '남성 2부', '혼성 3부', '총보']);
+  assert.equal(midiOf('C4'), 60); assert.equal(isHigh('S', 'A5'), true); assert.equal(isHigh('S', 'G5'), false);
+  for (const p of PRODUCTS) { const ks = partsOf(p.voice); if (!ks) { assert.ok(!p.range, p.title); continue; }
+    assert.deepEqual(p.range.map((x) => x[0]), ks, p.title); for (const [, lo, hi] of p.range) assert.ok(midiOf(lo) < midiOf(hi), p.title); }
+});

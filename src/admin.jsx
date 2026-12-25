@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useReducer } from 'react';
 import { PRODUCTS as SHOP_SONGS, peopleOf } from '../src/products.mjs';
 import { COLL_SEED } from '../src/collections-seed.mjs';
 import { COLL_KINDS, COLL_LIMIT, COLL_ROLES, collCheck, collState, collLoad, collStore, collReset, collTouched, recoLoad, recoStore, recoPick } from '../lib/collections.mjs';
+import { partsOf, partName, midiOf, isHigh, isLow } from '../lib/range.mjs';
 import { statementNo, statementMail, STATEMENT_MAIL, MAIL_VARS, unknownVars } from '../lib/statement.mjs';
 import {
   LayoutDashboard, Music, Library, FolderTree, ShoppingBag, Download, Receipt,
@@ -526,7 +527,8 @@ const scoreDetailOf = (code) => {
   const m = SCORES.find((x) => x.code === code);
   if (!m) return null;
   const bk = BOOK_DATA.find((b) => b.n === m.b || (m.b && b.n.startsWith(m.b)));
-  return { title: m.t, book: bk ? bk.n : '', cat: m.cat || (bk ? bk.cat : '찬양곡'), arr: '',
+  const sp = SHOP_SONGS.find((x) => x.code === code) || {};   /* 고객 화면 곡에 있는 음역대는 그대로 가져와 두 화면이 같게(12/26) */
+  return { ...(sp.range ? { range: sp.range.map(([k, lo, hi]) => ({ k, lo, hi })), rangeOk: true } : {}), title: m.t, book: bk ? bk.n : '', cat: m.cat || (bk ? bk.cat : '찬양곡'), arr: '',
     voice: m.voice || '', acc: m.acc || '', level: m.level || '', season: m.season || [], key: '', dur: '',
     price: m.pr, badges: [], pages: 6, openPages: [1], desc: '', memo: '',
     orders: Math.round(m.dl / 9), dl: m.dl, since: '2026-08-01' };
@@ -5648,30 +5650,13 @@ function QuickAdd({ title, fields, onAdd, onClose, exists }) {
 
 /* ── 음역 — 올린 악보에서 파트별 최저 · 최고음을 읽어 둡니다 (정책 P-10) ──
    표기는 과학적 음높이(가온 도 = C4). 읽은 값은 관리자가 확인해야 고객에게 보입니다. */
-const PART_SETS = {
-  SATB: ['S', 'A', 'T', 'B'], SAB: ['S', 'A', 'B'], SSA: ['S1', 'S2', 'A'], TTBB: ['T1', 'T2', 'B1', 'B2'],
-  '독창': ['V'],
-};
-const PART_NAME = { S: '소프라노', A: '알토', T: '테너', B: '베이스', S1: '소프라노 1', S2: '소프라노 2',
-  T1: '테너 1', T2: '테너 2', B1: '베이스 1', B2: '베이스 2', V: '독창' };
-/* 아마추어 성가대 기준으로 ‘높은 편’이라고 알려 줄 선 — 이 음 이상이면 표시 */
-const PART_HIGH = { S: 'A5', S1: 'A5', S2: 'G5', A: 'D5', T: 'A4', T1: 'A4', T2: 'G4', B: 'E4', B1: 'E4', B2: 'D4', V: 'A5' };
-const PART_LOW = { S: 'B3', S1: 'C4', S2: 'B3', A: 'E3', T: 'B2', T1: 'C3', T2: 'B2', B: 'E2', B1: 'F2', B2: 'D2', V: 'B3' };
-function midiOf(n) {
-  const m = /^([A-Ga-g])([#b]?)(-?\d)$/.exec(String(n || '').trim());
-  if (!m) return null;
-  const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1].toUpperCase()];
-  return 12 * (Number(m[3]) + 1) + base + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
-}
-const isHigh = (part, hi) => midiOf(hi) != null && midiOf(hi) >= midiOf(PART_HIGH[part] || 'C9');
-const isLow = (part, lo) => midiOf(lo) != null && midiOf(lo) <= midiOf(PART_LOW[part] || 'C0');
 /* 시안용 ‘읽은 결과’ — 실제로는 서버가 PDF를 음표로 바꿔(악보 인식) 계산합니다 */
 function readRangeDemo(voice) {
-  const parts = PART_SETS[voice];
+  const parts = partsOf(voice);
   if (!parts) return null;
-  const v = { S: ['D4', 'G5'], A: ['G3', 'C5'], T: ['C3', 'G4'], B: ['F2', 'D4'], S1: ['F4', 'A5'], S2: ['D4', 'F5'],
+  const v = { A1: ['A3', 'D5'], A2: ['G3', 'B4'], S: ['D4', 'G5'], A: ['G3', 'C5'], T: ['C3', 'G4'], B: ['F2', 'D4'], S1: ['F4', 'A5'], S2: ['D4', 'F5'],
     T1: ['E3', 'A4'], T2: ['C3', 'F4'], B1: ['A2', 'D4'], B2: ['E2', 'B3'], V: ['D4', 'F5'] };
-  return parts.map((k) => ({ k, lo: v[k][0], hi: v[k][1],
+  return parts.map((k) => ({ k, lo: (v[k] || v[k[0] + '2'])[0], hi: (v[k] || v[k[0] + '2'])[1],
     doubt: k === 'T' || k === 'T1' ? '테너가 ‘8도 낮게 읽는 높은음자리표’로 적혀 있습니다. 한 옥타브 틀렸을 수 있으니 눈으로 확인해 주세요.' : '' }));
 }
 
@@ -5713,13 +5698,18 @@ function ScoreEditor({ onList, editCode }) {
   /* 음역 읽기 — 'idle' | 'reading' | 'done' */
   const [rdState, setRdState] = useState(src && src.range ? 'done' : 'idle');
   const readRange = (voice) => {
-    if (!PART_SETS[voice]) { setD((p) => ({ ...p, range: null, rangeOk: false })); setRdState('none'); return; }
+    if (!partsOf(voice)) { setD((p) => ({ ...p, range: null, rangeOk: false })); setRdState('none'); return; }
     setRdState('reading');
     setTimeout(() => {
       setD((p) => ({ ...p, range: readRangeDemo(voice), rangeOk: false }));
       setRdState('done');
     }, 1100);
   };
+  /* 편성을 바꿔 파트가 달라지면 확인을 풉니다 — 안 맞는 파트가 고객 화면에 나가지 않게(12/26) */
+  useEffect(() => { const ks = partsOf(d.voice); if (d.range && d.rangeOk && (!ks || ks.join() !== d.range.map((r) => r.k).join())) setD((q) => ({ ...q, rangeOk: false })); }, [d.voice]);
+  /* 직접 적기 — 읽기가 안 되거나 기다리지 않을 때. 빈 칸으로 열어 손으로 적습니다(12/26) */
+  const writeRange = (voice) => { const ks = partsOf(voice); if (!ks) { setRdState('none'); return; }
+    setD((p) => ({ ...p, range: ks.map((k) => ({ k, lo: '', hi: '', doubt: '' })), rangeOk: false })); setRdState('done'); };
   const setPart = (i, patch) => setD((p) => ({ ...p, rangeOk: false,
     range: p.range.map((x, j) => (j === i ? { ...x, ...patch, doubt: '' } : x)) }));
   const [pvOpen, setPvOpen] = useState(false);
@@ -5942,9 +5932,9 @@ function ScoreEditor({ onList, editCode }) {
                   {/* 음역 — 올린 악보에서 읽어 둡니다. 확인 전에는 고객에게 보이지 않습니다 (P-10) */}
                   <div className="ad-rng" data-st={rdState}>
                     <div className="ad-rng-h">
-                      <b>악보에서 읽은 음역</b>
+                      <b>파트별 음역대</b>
                       {rdState === 'reading' && <span className="ad-rng-st"><Loader2 size={12} className="ad-spin" /> 악보를 읽는 중…</span>}
-                      {rdState === 'done' && d.range && (d.rangeOk
+                      {rdState === 'done' && d.range && partsOf(d.voice) && (d.rangeOk
                         ? <span className="ad-rng-st" data-ok="1"><Check size={12} /> 확인함 · 고객 화면에 보입니다</span>
                         : <span className="ad-rng-st" data-ok="0">확인 전 · 고객 화면에 아직 안 보입니다</span>)}
                     </div>
@@ -5953,32 +5943,32 @@ function ScoreEditor({ onList, editCode }) {
                         <b>시안에서는 예시 값입니다.</b> 악보 인식은 서버에서 돌아가서, 실제 서비스에서는 방금 올린 PDF를 읽은 값이 들어갑니다.
                       </p>
                     )}
-                    {rdState === 'done' && d.range && PART_SETS[d.voice]
-                      && d.range.map((r) => r.k).join() !== PART_SETS[d.voice].join() && (
+                    {rdState === 'done' && d.range && partsOf(d.voice)
+                      && d.range.map((r) => r.k).join() !== partsOf(d.voice).join() && (
                       <p className="ad-rng-e" style={{ color: '#A15C07' }}>
                         편성을 {d.voice}(으)로 바꾸셨습니다. 파트가 달라져 다시 읽어야 합니다.{' '}
-                        <button className="ad-lnk" onClick={() => readRange(d.voice)}>다시 읽기</button>
+                        <button className="ad-lnk" onClick={() => readRange(d.voice)}>다시 읽기</button> · <button className="ad-lnk" onClick={() => writeRange(d.voice)}>직접 적기</button>
                       </p>
                     )}
-                    {rdState === 'none' && (
-                      <p className="ad-rng-e">합창 편성(SATB · SAB · SSA · TTBB · 독창)만 읽습니다. 이 악보는 음역을 표시하지 않습니다.</p>
+                    {(rdState === 'none' || (d.voice && !partsOf(d.voice))) && (
+                      <p className="ad-rng-e">합창과 독창 악보에만 적습니다(2부부터 8부까지, 편성을 SA · SSATB처럼 S · A · T · B로 적은 경우). 이 악보는 음역대를 표시하지 않습니다.</p>
                     )}
-                    {rdState === 'idle' && (
+                    {rdState === 'idle' && (!d.voice || partsOf(d.voice)) && (
                       <p className="ad-rng-e">
-                        악보를 올리면 파트별 가장 낮은 음 · 높은 음을 저절로 읽습니다.{' '}
-                        <button className="ad-lnk" onClick={() => readRange(d.voice)}>지금 읽기</button>
+                        악보를 올리면 파트별 가장 낮은 음 · 높은 음을 읽어 채웁니다. 직접 적으셔도 됩니다.{' '}
+                        <button className="ad-lnk" onClick={() => readRange(d.voice)}>지금 읽기</button> · <button className="ad-lnk" onClick={() => writeRange(d.voice)}>직접 적기</button>
                       </p>
                     )}
-                    {rdState === 'done' && d.range && (
+                    {rdState === 'done' && d.range && partsOf(d.voice) && (
                       <>
                         <div className="ad-rng-t">
                           {d.range.map((r, i) => (
                             <div className="ad-rng-r" key={r.k} data-doubt={r.doubt ? '1' : '0'}>
-                              <span className="ad-rng-p">{PART_NAME[r.k]}</span>
-                              <input className="ad-in" value={r.lo} aria-label={`${PART_NAME[r.k]} 가장 낮은 음`}
+                              <span className="ad-rng-p">{partName(r.k)}</span>
+                              <input className="ad-in" value={r.lo} aria-label={`${partName(r.k)} 가장 낮은 음`}
                                 onChange={(e) => setPart(i, { lo: e.target.value })} data-bad={midiOf(r.lo) == null ? '1' : '0'} />
                               <span className="ad-rng-dash">~</span>
-                              <input className="ad-in" value={r.hi} aria-label={`${PART_NAME[r.k]} 가장 높은 음`}
+                              <input className="ad-in" value={r.hi} aria-label={`${partName(r.k)} 가장 높은 음`}
                                 onChange={(e) => setPart(i, { hi: e.target.value })} data-bad={midiOf(r.hi) == null ? '1' : '0'} />
                               <span className="ad-rng-tag">
                                 {isHigh(r.k, r.hi) && <em data-k="hi">높은 편</em>}
@@ -6527,11 +6517,11 @@ function ScoreEditor({ onList, editCode }) {
               <div className="ad-mini-row" style={{ marginBottom: 12 }}>
                 <i>{d.voice}</i><i>{d.acc}</i><i>{d.level}</i>
               </div>
-              {d.range && d.rangeOk && (
+              {d.range && d.rangeOk && partsOf(d.voice) && (
                 <div className="ad-mini-rng">
-                  <span>음역</span>
+                  <span>음역대</span>
                   {d.range.map((r) => (
-                    <em key={r.k}>{PART_NAME[r.k].replace('소프라노', 'S').replace('알토', 'A').replace('테너', 'T').replace('베이스', 'B').replace(' ', '')} {r.lo}~<b data-high={isHigh(r.k, r.hi) ? '1' : '0'}>{r.hi}</b></em>
+                    <em key={r.k}>{r.k === 'V' ? '독창' : r.k} {r.lo}~<b data-high={isHigh(r.k, r.hi) ? '1' : '0'}>{r.hi}</b></em>
                   ))}
                 </div>
               )}
