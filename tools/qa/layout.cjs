@@ -1,11 +1,12 @@
 // 배치가 깨졌는지 (12/24 — 저작권료 화면이 옆으로 밀려났는데, 넘친 부분이 가려져 있어 다른 점검이 못 잡은 일) — node tools/qa/layout.cjs [주소] · 실패하면 종료 코드 1
-// 보는 것: ① 화면 오른쪽 밖으로 나간 요소(옆으로 미는 칸 안과, 일부러 흘러넘치게 그린 B안은 제외) ② 두 줄로 쪼개진 금액 ③ 너무 좁게 눌린 글 ④ 로그인한 머리의 검색창 너비
+// 보는 것: ① 화면 오른쪽 밖으로 나간 요소(옆으로 미는 칸 안과, 일부러 흘러넘치게 그린 B안은 제외) ② 두 줄로 쪼개진 금액 ③ 너무 좁게 눌린 글 ④ 로그인한 머리의 검색창 너비 ⑤ 너비가 눌린 아이콘
 const E=require('./env.cjs');const W=ms=>new Promise(r=>setTimeout(r,ms));let bad=0;const base=process.argv[2]||'file://'+E.ROOT;
 const look=p=>p.evaluate(()=>{const out=[];const vis=e=>{const r=e.getBoundingClientRect();const c=getComputedStyle(e);return r.width>1&&r.height>1&&c.visibility!=='hidden'&&Number(c.opacity)>0};
 const free=e=>{for(let x=e;x&&x!==document.body;x=x.parentElement){const c=getComputedStyle(x);if(/(auto|scroll)/.test(c.overflowX)&&x.scrollWidth>x.clientWidth+1)return true;if(c.position==='fixed'||x.getAttribute('aria-hidden')==='true')return true}return false};
 for(const e of document.querySelectorAll('button,input,select,textarea,h1,h2,h3,h4,b,p,td,dd,strong')){if(!vis(e)||e.closest('svg'))continue;const r=e.getBoundingClientRect();const t=(e.innerText||e.placeholder||'').trim().replace(/\s+/g,' ').slice(0,24);
 if(r.right>innerWidth+2&&r.left<innerWidth*3&&!free(e)&&!e.closest('.jx'))out.push('밖으로 나감: '+t);
 if(!e.children.length){const g=document.createRange();g.selectNodeContents(e);const lines=new Set([...g.getClientRects()].map(x=>Math.round(x.top/4))).size;if(/^[₩\d,]+원?$/.test(t)&&lines>1&&e.tagName!=='BUTTON')out.push('쪼개진 숫자: '+t);if(e.tagName==='P'&&t.length>12&&r.width<70)out.push('눌린 글: '+t)}}
+for(const s of document.querySelectorAll('svg.lucide')){if(!s.parentElement?.offsetParent)continue;const c=getComputedStyle(s);if(c.display!=='none'&&parseFloat(c.width)<parseFloat(c.height)-1)out.push('눌린 아이콘: '+((s.closest('button,a')||s.parentElement).innerText||(s.closest('button,a')||s.parentElement).className||'').trim().slice(0,24))}
 return [...new Set(out)].slice(0,4)});
 (async()=>{const b=await E.pw.chromium.launch({executablePath:E.EXE});const errs=[];let n=0;const chk=async(p,w,nm)=>{n+=1;const r=await look(p);if(r.length){bad+=1;console.log(`실패 [${w}] ${nm} — ${r.join(' / ')}`)}};
 const only=process.env.ONLY;   // ONLY=head — 로그인한 머리만

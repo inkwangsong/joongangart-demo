@@ -821,6 +821,7 @@ const CSS = `
 .ad-crumb{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--tx3);}
 .ad-crumb b{color:var(--ink);font-weight:700;font-size:15px;letter-spacing:-.4px;}
 .ad-topr{display:flex;align-items:center;gap:var(--s3);}
+.ad svg.lucide{flex-shrink:0;}   /* 12/25 — 좁은 칸에서 아이콘이 눌리지 않게 */
 .ad-srch{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--ln);
   padding:8px 14px;border-radius:var(--pill);}
 /* 테두리 안쪽 전체가 눌려야 합니다. 글자 높이만 과녁이면 옆을 눌러도 커서가 안 들어옵니다 */
